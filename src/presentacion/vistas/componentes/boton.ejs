@@ -1,0 +1,20 @@
+<%#
+  Botón. Parámetros:
+  { texto, variante?: 'primario'|'secundario'|'fantasma'|'peligro'|'acento'|'exito', tamano?: 'normal'|'pequeno',
+    icono?, iconoFinal?, tipo?: 'button'|'submit'|'reset', href?, cargando?, deshabilitado?,
+    soloIcono?, etiqueta? (aria-label; obligatoria si soloIcono), bloque?, id?, clase?, atributos? (objeto) }
+  Con href se pinta <a> con aspecto de botón. cargando → spinner + "Procesando…" y deshabilitado.
+-%>
+<%
+  const _variantes = { primario: 'btn-primary', secundario: 'btn-outline-primary', fantasma: 'btn-dd-fantasma', peligro: 'btn-danger', acento: 'btn-dd-acento', exito: 'btn-success' };
+  const _cargando = Boolean(locals.cargando);
+  const _deshab = Boolean(locals.deshabilitado) || _cargando;
+  const _clases = ui.clases('btn', _variantes[locals.variante] || 'btn-primary', locals.tamano === 'pequeno' && 'btn-sm',
+    locals.soloIcono && 'dd-boton-icono', locals.bloque && 'w-100', _cargando && 'dd-cargando', locals.href && _deshab && 'disabled', locals.clase);
+  const _attrs = { id: locals.id, class: _clases, 'aria-label': locals.etiqueta, 'aria-busy': _cargando ? 'true' : null, ...(locals.atributos || {}) };
+  if (locals.href) Object.assign(_attrs, { href: _deshab ? null : locals.href, role: _deshab ? 'link' : null, 'aria-disabled': _deshab ? 'true' : null, tabindex: _deshab ? '-1' : null });
+  else Object.assign(_attrs, { type: locals.tipo || 'button', disabled: _deshab });
+  const _tag = locals.href ? 'a' : 'button';
+-%>
+<<%= _tag %> <%- ui.atributos(_attrs) %>><% if (_cargando) { %><span class="spinner-border" aria-hidden="true"></span><span>Procesando…</span><% } else { -%>
+<% if (locals.icono) { %><%- include('icono', { nombre: locals.icono, clase: '', etiqueta: null, relleno: false }) %><% } %><% if (!locals.soloIcono) { %><span><%= locals.texto %></span><% } %><% if (locals.iconoFinal) { %><%- include('icono', { nombre: locals.iconoFinal, clase: '', etiqueta: null, relleno: false }) %><% } %><% } %></<%= _tag %>>

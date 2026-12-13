@@ -1,6 +1,6 @@
 # Plan del frontend — Zapatería Don David
 
-> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 2 (fase 1 aprobada; ver §9).
+> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 3 (fases 1 y 2 aprobadas; ver §9).
 > Fuentes: `docs/Equipo5_GTI174.pdf`, `docs/especificacion-funcional.md` (fuente única de verdad), `docs/datos-semilla.json`, `agents/frontend/01–15` y `agents/backend/01–11`.
 > Las decisiones citadas como **D-xx** están en `docs/decisiones.md`.
 
@@ -214,7 +214,9 @@ Un archivo tiene un solo dueño. Esta tabla **reemplaza** la de `agents/frontend
 
 **Territorio de módulo** `<m>`: `src/aplicacion/casos-uso/<m>/**`, `src/presentacion/modulos/<m>/**`, `src/presentacion/vistas/paginas/<m>/**`, `src/presentacion/publico/js/<m>/**`, `pruebas/unitarias/<m>/**`, `pruebas/api/<m>/**`.
 
-Cada agente es dueño de su reporte `docs/reportes/frontend-NN-<nombre>.md`.
+Cada agente es dueño de su reporte `docs/reportes/frontend-NN-<nombre>.md` y de sus capturas en `docs/reportes/capturas/frontend-NN/**` (D-21).
+
+`src/presentacion/publico/img/logo-don-david.png` lo entregó 03; su dueño es 05, como el resto de `img/**` (D-21).
 
 ### 5.1 Cambio de dueño al pasar al backend (D-09)
 
@@ -296,6 +298,7 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | R7 | Clave del límite de intentos (IP o IP + usuario) | Se usa IP + usuario; confirmar | D-05 |
 | R8 | 9 mensajes de extensión fuera de la §10 | Aprobados como provisionales; agregarlos a la §10 | D-16 |
 | R9 | CSP sin scripts en línea | 03–13 cargan todo el JS desde archivos (`/js/<modulo>/…`), sin `<script>` en línea ni `onclick`; el orquestador lo revisa en cada fase | D-18 |
+| R10 | El borde de campo de la §13.1 (`#CFC6B0`, 1.70:1) no cumple el 3:1 de WCAG 1.4.11 | Se mantiene el valor de la especificación; propuesta `#8A7F66` (3.96:1) pendiente del equipo; el cambio es de un solo token | D-22 |
 
 ---
 
@@ -304,8 +307,9 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | Fase | Agente | Estado | Fecha | Decisión | Observaciones |
 |---|---|---|---|---|---|
 | 1 | 02 Arquitecto | **Aprobado con observaciones** | 13/12/2026 | D-15 a D-19 | O-1: quitar del reporte `docs/reportes/frontend-02-arquitecto.md` el valor de `CONTRASENA_SEMILLA` (§7) antes del commit (D-19). O-2: la página "En construcción" usa estilos en línea y fuente del sistema; la reemplaza 05/06, no se corrige. |
-| 2 | 03 Diseño UI | **Habilitada** (puede iniciar) | 13/12/2026 | D-15 | Condición cumplida: `npm run dev` arranca y existe `docs/contratos/`. Consume `atributosHtml()` / `atributosHtmlTexto()` de `src/dominio/reglas-campos/motor.js` y respeta la CSP (D-18). |
-| 3–7 | 04–15 | Pendiente | — | — | — |
+| 2 | 03 Diseño UI | **Aprobado con observaciones** | 13/12/2026 | D-20 a D-23 | 6/6 criterios. O-1: borde de campo bajo 3:1, pendiente del equipo (D-22, R10). O-2: la cabecera de `catalogo-componentes.ejs` (línea 32) usa un color fijo en `style`; es página solo de desarrollo, no se corrige ahora. O-3: `porcentaje()` de `js/ui/formato.js` interpreta `1` como 100 %; 12 debe pasar siempre fracciones. O-4: la entrega no está en commit; la sube el equipo humano. |
+| 3 | 04 Autenticación → 05 Navegación | **Habilitada** (puede iniciar) | 13/12/2026 | D-20 | Condición cumplida: catálogo de componentes publicado (`componentes.md` v1.0). **Antes de 04:** 02 aplica P-2 (`view options` en `app.js`, D-23) y lo anota en `docs/contratos/CAMBIOS.md`. **Para 05:** incluir `recursos-cabeza` y `recursos-pie` en los 3 layouts, colocar `panel-accesibilidad` (barra o `flotante: true` en el layout simple), usar `body.dd-con-barra-inferior` en el sitio público y agregar el favicon (D-21). |
+| 4–7 | 06–15 | Pendiente | — | — | — |
 
 ### 9.1 Contratos publicados
 
@@ -315,7 +319,12 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | `docs/contratos/api.md` + `openapi.yaml` (48 operaciones, 24 esquemas, formato de error §11) | 02 | 1.0 | Aprobado |
 | `docs/contratos/puertos.md` (14 repositorios, `AlmacenFotos`, `UnidadDeTrabajo`, `reloj`) | 02 | 1.0 | Aprobado |
 | `/js/dominio/` (dominio servido al navegador) | 02 | 1.0 | Aprobado |
+| `docs/contratos/componentes.md` (23 parciales EJS, 11 módulos de `/js/ui/`, `res.locals.ui`, guía responsiva y de accesibilidad) | 03 | 1.0 | Aprobado |
 
 ### 9.2 Escenarios cerrados en la fase 1
 
 Pruebas unitarias del dominio y de contrato con el simulado: pasan (124/124). El descuento atómico del último par (base del escenario 13) está cubierto por la suite de contrato `existencias`; el escenario 13 completo lo cierra 10 en la fase 4.
+
+### 9.3 Escenarios cerrados en la fase 2
+
+Catálogo `/dev/componentes` a 360 y 1280 px (también a 768 y 1440 px y al imprimir): sin desplazamiento horizontal, tabla como tarjetas por debajo de 768 px y como tabla al imprimir, 0 errores de consola. Las partes de componente de los escenarios **21** (panel de accesibilidad 90–130 %, se conserva, Esc devuelve el foco) y **22** (tabla responsiva) quedan listas; los cierra 05 en la fase 3 con los layouts reales.

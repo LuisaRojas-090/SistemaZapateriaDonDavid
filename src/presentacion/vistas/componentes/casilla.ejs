@@ -1,0 +1,12 @@
+<%#
+  Casilla de verificación. Parámetros: { nombre, valor? ('1'), etiqueta, marcada?, deshabilitada?, conteo?, id?, clase?, atributos? }
+  Varias casillas con el mismo nombre forman un grupo (filtros del catálogo: Marca, Categoría…, con conteo).
+-%>
+<% const _id = locals.id || ui.idUnico('casilla-' + locals.nombre); -%>
+<div class="<%= ui.clases('form-check dd-casilla', locals.clase) %>">
+  <input <%- ui.atributos({ class: 'form-check-input', type: 'checkbox', id: _id, name: locals.nombre, value: locals.valor ?? '1', checked: Boolean(locals.marcada), disabled: Boolean(locals.deshabilitada), ...(locals.atributos || {}) }) %>>
+  <label class="form-check-label" for="<%= _id %>"><%= locals.etiqueta %></label>
+<% if (locals.conteo !== undefined && locals.conteo !== null) { %>  <span class="dd-casilla__conteo" aria-hidden="true"><%= locals.conteo %></span>
+  <span class="dd-visualmente-oculto">(<%= locals.conteo %>)</span>
+<% } -%>
+</div>

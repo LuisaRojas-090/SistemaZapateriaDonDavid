@@ -1,0 +1,8 @@
+<%#
+  Ícono Material Symbols Rounded. Prohibidos los emojis.
+  Parámetros: { nombre, clase?, etiqueta?, relleno? }
+  - etiqueta: solo si el ícono transmite información por sí solo (role="img"); si no, queda aria-hidden.
+  - relleno: variante rellena (estado activo).
+-%>
+<% const _et = locals.etiqueta; -%>
+<span class="<%= ['material-symbols-rounded', 'dd-icono', locals.relleno ? 'dd-icono--relleno' : '', locals.clase || ''].filter(Boolean).join(' ') %>"<% if (_et) { %> role="img" aria-label="<%= _et %>"<% } else { %> aria-hidden="true"<% } %>><%= locals.nombre %></span>

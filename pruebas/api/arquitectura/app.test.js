@@ -17,6 +17,7 @@ const errores = pathToFileURL(path.join(SRC, 'dominio', 'errores.js')).href;
 const entornoBase = { NODE_ENV: 'test', CONTRASENA_SEMILLA: 'x', SECRETO_SESION: 's'.repeat(32), RUTA_FOTOS: os.tmpdir() };
 
 let modulos;
+let vistasPrueba;
 let app;
 let appProduccion;
 const registro = [];
@@ -28,6 +29,7 @@ function escribirModulo(dir, nombre, archivos) {
 
 before(async () => {
   modulos = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-modulos-'));
+  vistasPrueba = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-vistas-'));
   escribirModulo(modulos, 'demo', {
     'api.js': `import { ErrorConflicto, ErrorValidacion } from '${errores}';
 export default function (router, { contenedor }) {
@@ -42,6 +44,7 @@ export default function (router) {
   router.get('/demo-pagina', (req, res) => res.send('pagina demo'));
   router.get('/demo-prohibida', () => { throw new ErrorSinPermiso('M-PERM-01', { rol: 'vendedor', pantalla: 'Inventario' }); });
   router.get('/demo-rota', () => { throw new Error('detalle técnico secreto'); });
+  router.get('/demo-include', (req, res) => res.render(${JSON.stringify(path.join(vistasPrueba, 'a', 'b', 'pagina.ejs'))}));
 }`,
     'tareas.js': `export default [
   { nombre: 'inicio', alIniciar: true, ejecutar: async (deps) => { deps.registro.push('inicio'); } },
@@ -49,6 +52,12 @@ export default function (router) {
   { nombre: 'falla', alIniciar: true, ejecutar: async () => { throw new Error('falla controlada'); } },
 ];`,
   });
+  // Vista anidada que incluye un componente real sin ruta relativa (P-2, D-23).
+  fs.mkdirSync(path.join(vistasPrueba, 'a', 'b'), { recursive: true });
+  fs.writeFileSync(
+    path.join(vistasPrueba, 'a', 'b', 'pagina.ejs'),
+    `<%- include('componentes/icono', { nombre: 'check' }) %>`,
+  );
   escribirModulo(modulos, '_ignorado', { 'api.js': 'export default () => { throw new Error("no debe cargarse"); }' });
 
   const entorno = leerEntorno(entornoBase);
@@ -58,12 +67,22 @@ export default function (router) {
   appProduccion = await crearApp({ contenedor, entorno: entornoProd }, { directorioModulos: modulos });
 });
 
-after(() => fs.rmSync(modulos, { recursive: true, force: true }));
+after(() => {
+  fs.rmSync(modulos, { recursive: true, force: true });
+  fs.rmSync(vistasPrueba, { recursive: true, force: true });
+});
 
 test('"En construcción" en la portada mientras ningún módulo la atienda', async () => {
   const r = await request(app).get('/');
   assert.equal(r.status, 200);
   assert.match(r.text, /En construcción/);
+});
+
+test('vistas: include("componentes/x") funciona desde cualquier profundidad (P-2, D-23)', async () => {
+  assert.deepEqual(app.get('views'), [path.join(SRC, 'presentacion', 'vistas')]);
+  const r = await request(app).get('/demo-include');
+  assert.equal(r.status, 200);
+  assert.match(r.text, /<span class="material-symbols-rounded dd-icono" aria-hidden="true">check<\/span>/);
 });
 
 test('GET /api/v1/salud', async () => {

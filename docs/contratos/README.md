@@ -67,6 +67,7 @@ src/
 - `dominio` → nada. `aplicacion` → `dominio`. `infraestructura` → `dominio` y `aplicacion/puertos`. `presentacion` → `aplicacion`, `dominio` y `configuracion`. Lo verifica `pruebas/unitarias/dominio/capas.test.js`.
 - **Nadie** importa `infraestructura/*` salvo `configuracion/contenedor.js` (y las pruebas).
 - En el navegador: `import { F4 } from '/js/dominio/reglas-campos/index.js'` (módulos ES, sin empaquetador). Usa `atributosHtml(F4.campos.pares)` para pintar `required`, `min`, `maxlength`… y `F4.validar(valores)` para validar.
+- **Includes de EJS** (D-23): `app.set('views', [<src/presentacion/vistas>])` es un arreglo, así que `include('componentes/boton', …)` o `include('parciales/x', …)` funciona desde cualquier vista sin `../`. EJS busca primero relativo al archivo que incluye y después en `vistas/`; las rutas relativas siguen funcionando. `res.render('paginas/<m>/x')` no cambia.
 
 ## 4. Contenedor
 

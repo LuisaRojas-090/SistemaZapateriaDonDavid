@@ -81,8 +81,11 @@ export async function crearApp(deps, { directorioModulos } = {}) {
   app.use('/fotos', express.static(entorno.rutaFotos, estaticos));
   app.use(express.static(path.join(PRESENTACION, 'publico'), { ...estaticos, maxAge: 0 }));
 
-  // Vistas EJS
-  app.set('views', path.join(PRESENTACION, 'vistas'));
+  // Vistas EJS. `views` es un arreglo a propósito (P-2, D-23): EJS solo busca un include en la carpeta
+  // de vistas cuando la recibe como arreglo, así `include('componentes/x', …)` funciona desde cualquier
+  // profundidad. Las rutas relativas (`../componentes/x`) se resuelven primero y siguen funcionando.
+  // Nota: `app.set('view options', …)` no sirve para esto; ni Express 4 ni EJS 7 leen esa opción.
+  app.set('views', [path.join(PRESENTACION, 'vistas')]);
   app.set('view engine', 'ejs');
   app.locals.produccion = entorno.produccion;
   app.locals.version = entorno.version;

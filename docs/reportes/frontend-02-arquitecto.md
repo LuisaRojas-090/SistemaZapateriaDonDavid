@@ -212,7 +212,36 @@ El WhatsApp de sucursal reutiliza M-AUT-05.
 Si no se aprueban, los muevo a `pruebas/contratos/`.
 
 **Otros pendientes:**
-- **`.env` local:** creé uno (git lo ignora) con un `SECRETO_SESION` aleatorio y `CONTRASENA_SEMILLA=DonDavid2026`, solo para desarrollo. Cambiarla antes de compartir el entorno.
+- **`.env` local:** creé uno (git lo ignora) con un `SECRETO_SESION` aleatorio y una `CONTRASENA_SEMILLA` de desarrollo (su valor no se anota aquí, D-19). Cada integrante crea su `.env` desde `.env.example`.
 - **Para 04:** crear `src/presentacion/middlewares/sesion.js` con el contrato de `docs/contratos/README.md` §7. Mientras no exista, la app funciona sin sesión.
 - **Para 05:** las vistas `vistas/paginas/errores/{404,403,solo-personal,500,error}.ejs`. Mientras no existan, se muestra una página mínima.
 - **Para el backend:** `src/infraestructura/postgres/index.js` y `pruebas/contratos/postgres.test.js` según `README.md` §5. Las dependencias `pg` y `connect-pg-simple` se piden por D-14.
+
+## Corrección (13/12/2026)
+
+Encargo del orquestador: D-23 (P-2 de 03) y `docs/plan.md` §9, fase 3 ("Antes de 04").
+
+**Qué se pidió:** agregar en `src/app.js` `app.set('view options', { views: [<ruta de vistas>] })` para que `include('componentes/x', …)` funcione desde cualquier profundidad, y anotarlo en `docs/contratos/CAMBIOS.md`.
+
+**Qué hice y por qué cambia la forma:**
+- Comprobé que `view options` **no funciona** con las versiones instaladas: ni Express 4.22.3 ni EJS 7.0.2 leen esa opción. Con ella, el include desde una vista anidada falla con "Could not find the include file".
+- EJS sí recibe `settings.views` de Express y busca en esas carpetas **solo si es un arreglo**. Por eso cambié `app.set('views', path)` por `app.set('views', [path])`, con la misma carpeta. El efecto es el que pedía P-2.
+- Express 4 acepta `views` como arreglo para `res.render`. Nada del proyecto lee `app.get('views')` como texto.
+
+**Archivos (todos de mi territorio, salvo `CAMBIOS.md`):**
+
+| Archivo | Cambio |
+|---|---|
+| `src/app.js` | `views` como arreglo, con un comentario que explica por qué no se usa `view options` |
+| `pruebas/api/arquitectura/app.test.js` | Prueba nueva: una vista en una carpeta temporal anidada hace `include('componentes/icono')` y obtiene el ícono real; también verifica que `app.get('views')` es el arreglo |
+| `docs/contratos/README.md` §3 | Regla de includes para 04–13 |
+| `docs/contratos/CAMBIOS.md` | Archivo creado con la primera entrada. Es de 01 (plan §5); lo edité porque el encargo de D-23 y del plan §9 me lo pide. 01 puede reformatearlo |
+| `docs/reportes/frontend-02-arquitecto.md` | Esta sección. Además, quité de §7 el valor de `CONTRASENA_SEMILLA` (O-1 de la fase 1, D-19) |
+
+**Verificación:**
+- `npm test`: 125/125 (124 anteriores + 1 nueva).
+- En desarrollo, `/dev/componentes` (incluye componentes con rutas relativas) responde 200, `/` responde 200 y una ruta inexistente responde 404.
+
+**Para el orquestador:**
+- D-23 dice `view options`. Conviene corregir el texto a "`views` como arreglo" o remitir a `CAMBIOS.md`.
+- La nota de `componentes.md` ("Ruta relativa a la vista que incluye… ver P-2") es de 03. Ahora puede decir que `include('componentes/x')` funciona desde cualquier profundidad.

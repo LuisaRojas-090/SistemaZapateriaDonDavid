@@ -1,0 +1,8 @@
+<%#
+  Indicador de pasos (P4: 1 Producto · 2 Resumen · 3 WhatsApp). Parámetros: { pasos: string[], actual: número (1..n), etiqueta? }
+-%>
+<% const _act = Number(locals.actual) || 1; -%>
+<ol class="dd-pasos" aria-label="<%= locals.etiqueta || 'Pasos' %>">
+<% (locals.pasos || []).forEach((p, i) => { %>  <li<%- i + 1 === _act ? ' aria-current="step"' : (i + 1 < _act ? ' class="dd-hecho"' : '') %>><span class="text-truncate"><%= p %></span></li>
+<% }) -%>
+</ol>

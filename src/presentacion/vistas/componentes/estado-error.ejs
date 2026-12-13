@@ -1,0 +1,18 @@
+<%#
+  Estado de error. Parámetros: { mensaje? ('M-GEN-05' | 'M-GEN-06' | texto; por omisión M-GEN-06), reintentar? (href o true), titulo?, nivel? }
+  reintentar = true → botón con data-dd-reintentar (la pantalla escucha el clic y vuelve a cargar su parte).
+  reintentar = '<url>' → enlace (recarga completa).
+-%>
+<%
+  const _m = locals.mensaje || 'M-GEN-06';
+  const _texto = /^M-[A-Z]+-\d+$/.test(_m) ? ui.mensaje(_m) : _m;
+  const _sinRed = _m === 'M-GEN-05';
+  const _nivel = /^h[1-6]$/.test(locals.nivel || '') ? locals.nivel : 'h2';
+-%>
+<div class="dd-estado dd-estado--error" role="alert" data-dd-estado="error">
+  <div class="dd-estado__icono"><%- include('icono', { nombre: _sinRed ? 'cloud_off' : 'cancel', clase: '', etiqueta: null, relleno: false }) %></div>
+  <<%= _nivel %> class="dd-estado__titulo"><%= locals.titulo || (_sinRed ? 'Sin conexión' : 'Algo salió mal') %></<%= _nivel %>>
+  <p class="dd-estado__texto"><%= _texto %></p>
+<% if (locals.reintentar) { %>  <%- include('boton', { texto: 'Reintentar', icono: 'restart_alt', variante: 'primario', href: typeof locals.reintentar === 'string' ? locals.reintentar : null, atributos: typeof locals.reintentar === 'string' ? {} : { 'data-dd-reintentar': '' }, tamano: 'normal', tipo: 'button', cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, iconoFinal: null, bloque: false, id: null, clase: null }) %>
+<% } -%>
+</div>

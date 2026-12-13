@@ -1,0 +1,17 @@
+<%#
+  Esqueleto de carga. Obligatorio en toda pantalla y en cada recarga parcial.
+  Parámetros: { tipo?: 'tarjetas'|'tabla'|'lista', cantidad? (3), etiqueta? ('Cargando…') }
+-%>
+<% const _tipo = ['tarjetas', 'tabla', 'lista'].includes(locals.tipo) ? locals.tipo : 'lista'; const _n = Math.max(1, Number(locals.cantidad) || 3); -%>
+<div class="dd-esqueletos dd-esqueletos--<%= _tipo %>" role="status" aria-live="polite" aria-busy="true" data-dd-esqueleto>
+  <span class="dd-visualmente-oculto"><%= locals.etiqueta || 'Cargando…' %></span>
+<% for (let i = 0; i < _n; i++) { -%>
+<% if (_tipo === 'tarjetas') { -%>
+  <div class="dd-tarjeta p-3" aria-hidden="true"><span class="dd-esqueleto dd-esqueleto--imagen"></span><span class="dd-esqueleto dd-esqueleto--texto w-50"></span><span class="dd-esqueleto dd-esqueleto--titulo"></span><span class="dd-esqueleto dd-esqueleto--texto w-25"></span></div>
+<% } else if (_tipo === 'tabla') { -%>
+  <span class="dd-esqueleto dd-esqueleto--fila" aria-hidden="true"></span>
+<% } else { -%>
+  <div class="dd-tarjeta p-3 d-flex gap-3 align-items-center" aria-hidden="true"><span class="dd-esqueleto dd-esqueleto--circulo"></span><div class="flex-grow-1"><span class="dd-esqueleto dd-esqueleto--titulo"></span><span class="dd-esqueleto dd-esqueleto--texto mb-0 w-75"></span></div></div>
+<% } -%>
+<% } -%>
+</div>

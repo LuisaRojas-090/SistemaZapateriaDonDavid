@@ -1,0 +1,7 @@
+<%#
+  Insignia (badge). Parámetros: { texto, tono?, grupo?, icono? }
+  tono: neutro | exito | exito-fuerte | info | advertencia | peligro | acento.
+  Sin tono: se toma de ui.tonoDe(texto, grupo) con los mapas de §7 (grupo: 'apartado'|'traspaso'|'movimiento'|'otros').
+-%>
+<% const _tono = ui.TONOS.includes(locals.tono) ? locals.tono : ui.tonoDe(locals.texto, locals.grupo || undefined); -%>
+<span class="dd-insignia dd-insignia--<%= _tono %>"><% if (locals.icono) { %><%- include('icono', { nombre: locals.icono, clase: '', etiqueta: null, relleno: true }) %><% } %><%= locals.texto %></span>

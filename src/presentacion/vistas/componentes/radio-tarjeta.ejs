@@ -1,0 +1,17 @@
+<%#
+  Tarjeta seleccionable (radio). Parámetros:
+  { nombre, valor, titulo, texto?, insignia? ({ texto, tono }), marcada?, deshabilitada?, id?, clase?, atributos? }
+  Agrupa varias dentro de <fieldset> con <legend> (lo hace la pantalla). Las flechas mueven la selección (radio nativo).
+-%>
+<% const _id = locals.id || ui.idUnico('radio-' + locals.nombre); -%>
+<div class="<%= ui.clases('dd-radio-tarjeta', locals.clase) %>">
+  <input <%- ui.atributos({ class: 'dd-radio-tarjeta__entrada', type: 'radio', id: _id, name: locals.nombre, value: locals.valor, checked: Boolean(locals.marcada), disabled: Boolean(locals.deshabilitada), 'aria-describedby': locals.texto ? _id + '-texto' : null, ...(locals.atributos || {}) }) %>>
+  <label class="dd-radio-tarjeta__caja" for="<%= _id %>">
+    <span class="dd-radio-tarjeta__marca"><%- include('icono', { nombre: 'radio_button_unchecked', clase: 'dd-marca-no', etiqueta: null, relleno: false }) %><%- include('icono', { nombre: 'radio_button_checked', clase: 'dd-marca-si', etiqueta: null, relleno: true }) %></span>
+    <span class="dd-radio-tarjeta__cuerpo">
+      <span class="dd-radio-tarjeta__cabeza"><span class="dd-radio-tarjeta__titulo"><%= locals.titulo %></span><% if (locals.insignia) { %><%- include('insignia', { texto: locals.insignia.texto, tono: locals.insignia.tono, icono: null, grupo: null }) %><% } %></span>
+<% if (locals.texto) { %>      <span class="dd-radio-tarjeta__texto" id="<%= _id %>-texto"><%= locals.texto %></span>
+<% } -%>
+    </span>
+  </label>
+</div>
