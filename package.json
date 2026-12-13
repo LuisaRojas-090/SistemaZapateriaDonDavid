@@ -1,0 +1,35 @@
+{
+  "name": "zapateria-don-david",
+  "version": "0.1.0",
+  "description": "Punto de venta, inventario multisucursal, apartados y catálogo público de la Zapatería Don David",
+  "private": true,
+  "type": "module",
+  "main": "src/servidor.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "nodemon --watch src --ext js,ejs,json --ignore src/presentacion/publico src/servidor.js",
+    "start": "node src/servidor.js",
+    "test": "node --test pruebas/unitarias pruebas/contratos pruebas/api",
+    "test:e2e": "playwright test",
+    "datos:reiniciar": "node src/infraestructura/simulado/reiniciar.js"
+  },
+  "dependencies": {
+    "animate.css": "^4.1.1",
+    "bcrypt": "^6.0.0",
+    "bootstrap": "~5.3.9",
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
+    "helmet": "^9.0.0",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.2"
+  }
+}

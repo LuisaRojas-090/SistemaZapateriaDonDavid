@@ -1,0 +1,3495 @@
+# Generado a partir del contrato docs/contratos/api.md. No editar a mano sin actualizar api.md.
+openapi: "3.0.3"
+info:
+  title: "Zapatería Don David — API"
+  version: "1.0.0"
+  description: "Contrato de la API REST /api/v1 (especificación §11). Documento humano: docs/contratos/api.md. Dueño: agente 02 Arquitecto."
+servers:
+  - url: "/api/v1"
+tags:
+  - name: "Sesión y cuentas"
+  - name: "Catálogo"
+  - name: "Inventario"
+  - name: "Administración"
+  - name: "Punto de venta"
+  - name: "Apartados"
+  - name: "Traspasos y movimientos"
+  - name: "Informes"
+  - name: "Sistema"
+paths:
+  "/sesion":
+    post:
+      tags:
+        - "Sesión y cuentas"
+      summary: "Iniciar sesión (F1)"
+      description: "**Quién:** público.\n\nRegenera el id de sesión. `redireccion`: /cambiar-contrasena si la contraseña es temporal; si no, la pantalla inicial del rol o `siguiente` (cliente)."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                usuario:
+                  type: "string"
+                  minLength: 3
+                  maxLength: 30
+                contrasena:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 72
+                siguiente:
+                  type: "string"
+              required:
+                - "usuario"
+                - "contrasena"
+      responses:
+        "200":
+          description: "Sesión iniciada"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  usuario:
+                    $ref: "#/components/schemas/UsuarioPublico"
+                  rol:
+                    type: "string"
+                  debeCambiarContrasena:
+                    type: "boolean"
+                  redireccion:
+                    type: "string"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "demasiadas_peticiones"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags:
+        - "Sesión y cuentas"
+      summary: "Cerrar sesión"
+      description: "**Quién:** sesión."
+      responses:
+        "204":
+          description: "Sesión cerrada"
+      security:
+        - cookieSesion: []
+    get:
+      tags:
+        - "Sesión y cuentas"
+      summary: "Usuario actual y sucursal de trabajo"
+      description: "**Quién:** sesión."
+      responses:
+        "200":
+          description: "Sesión"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Sesion"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/sesion/contrasena":
+    put:
+      tags:
+        - "Sesión y cuentas"
+      summary: "Cambiar contraseña (F3)"
+      description: "**Quién:** sesión."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                actual:
+                  type: "string"
+                nueva:
+                  type: "string"
+                  minLength: 6
+                  maxLength: 72
+                confirmacion:
+                  type: "string"
+              required:
+                - "actual"
+                - "nueva"
+                - "confirmacion"
+      responses:
+        "200":
+          description: "Contraseña actualizada"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  mensaje:
+                    type: "string"
+                  redireccion:
+                    type: "string"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/sesion/sucursal-trabajo":
+    put:
+      tags:
+        - "Sesión y cuentas"
+      summary: "Cambiar \"Trabajando en\" (6.10)"
+      description: "**Quién:** encargado, vendedor."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                sucursalId:
+                  type: "integer"
+                  description: "Identificador numérico"
+              required:
+                - "sucursalId"
+      responses:
+        "200":
+          description: "Sesión"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Sesion"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/clientes":
+    post:
+      tags:
+        - "Sesión y cuentas"
+      summary: "Crear cuenta de cliente (F2) e iniciar sesión"
+      description: "**Quién:** público."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                nombre:
+                  type: "string"
+                  minLength: 3
+                  maxLength: 80
+                usuario:
+                  type: "string"
+                  pattern: "^[a-z0-9._-]+$"
+                  minLength: 3
+                  maxLength: 30
+                telefono:
+                  type: "string"
+                  description: "10 dígitos (se quitan espacios y guiones)"
+                contrasena:
+                  type: "string"
+                  minLength: 6
+                  maxLength: 72
+                siguiente:
+                  type: "string"
+              required:
+                - "nombre"
+                - "usuario"
+                - "telefono"
+                - "contrasena"
+      responses:
+        "201":
+          description: "Cuenta creada"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  usuario:
+                    $ref: "#/components/schemas/UsuarioPublico"
+                  rol:
+                    type: "string"
+                  redireccion:
+                    type: "string"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+    get:
+      tags:
+        - "Administración"
+      summary: "Clientes con incumplimientos (K7)"
+      description: "**Quién:** admin."
+      parameters:
+        - name: "buscar"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Nombre, usuario o teléfono"
+      responses:
+        "200":
+          description: "Clientes"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  clientes:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/ClienteResumen"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/catalogo/productos":
+    get:
+      tags:
+        - "Catálogo"
+      summary: "Catálogo con filtros F6 y disponibilidad por sucursal activa"
+      description: "**Quién:** público.\n\nListas separadas por coma o repetidas. Valores inválidos se ignoran. 24 por página."
+      parameters:
+        - name: "buscar"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        - name: "cat"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Categorías"
+        - name: "gen"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Géneros"
+        - name: "mat"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Materiales"
+        - name: "marca"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Marcas"
+        - name: "tal"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Tallas 22–30"
+        - name: "suc"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Ids de sucursales activas"
+        - name: "min"
+          in: "query"
+          required: false
+          schema:
+            type: "number"
+        - name: "max"
+          in: "query"
+          required: false
+          schema:
+            type: "number"
+        - name: "solo"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "1"
+        - name: "top"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "1"
+        - name: "ord"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "vendidos"
+              - "precio-asc"
+              - "precio-desc"
+              - "nombre"
+        - name: "pagina"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+      responses:
+        "200":
+          description: "Página del catálogo"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  productos:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/ProductoCatalogo"
+                  total:
+                    type: "integer"
+                  totalModelos:
+                    type: "integer"
+                  pagina:
+                    type: "integer"
+                  porPagina:
+                    type: "integer"
+                  paginas:
+                    type: "integer"
+                  masVendidos:
+                    type: "array"
+                    items:
+                      type: "string"
+  "/catalogo/productos/{sku}":
+    get:
+      tags:
+        - "Catálogo"
+      summary: "Detalle del modelo con existencias por sucursal activa"
+      description: "**Quién:** público."
+      parameters:
+        - name: "sku"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "Detalle"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  producto:
+                    allOf:
+                      - $ref: "#/components/schemas/ProductoCatalogo"
+                      - type: "object"
+                        properties:
+                          todasLasTallas:
+                            type: "array"
+                            items:
+                              type: "integer"
+                  anticipoSugerido:
+                    type: "number"
+                    description: "Pesos con decimales"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+  "/catalogo/filtros":
+    get:
+      tags:
+        - "Catálogo"
+      summary: "Opciones de filtro con conteos"
+      description: "**Quién:** público."
+      responses:
+        "200":
+          description: "Opciones"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  marcas:
+                    type: "array"
+                    items:
+                      type: "object"
+                      properties:
+                        valor:
+                          type: "string"
+                        conteo:
+                          type: "integer"
+                  categorias:
+                    type: "array"
+                    items:
+                      type: "object"
+                      properties:
+                        valor:
+                          type: "string"
+                        conteo:
+                          type: "integer"
+                  generos:
+                    type: "array"
+                    items:
+                      type: "object"
+                      properties:
+                        valor:
+                          type: "string"
+                        conteo:
+                          type: "integer"
+                  materiales:
+                    type: "array"
+                    items:
+                      type: "object"
+                      properties:
+                        valor:
+                          type: "string"
+                        conteo:
+                          type: "integer"
+                  tallas:
+                    type: "array"
+                    items:
+                      type: "integer"
+                  sucursales:
+                    type: "array"
+                    items:
+                      type: "object"
+                      properties:
+                        id:
+                          type: "integer"
+                          description: "Identificador numérico"
+                        nombre:
+                          type: "string"
+                  precioMin:
+                    type: "number"
+                    description: "Pesos con decimales"
+                  precioMax:
+                    type: "number"
+                    description: "Pesos con decimales"
+  "/productos":
+    get:
+      tags:
+        - "Inventario"
+      summary: "Inventario de las sucursales visibles (K2)"
+      description: "**Quién:** admin, encargado."
+      parameters:
+        - name: "buscar"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        - name: "categoria"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "Inventario"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  productos:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/ProductoInventario"
+                  indicadores:
+                    type: "object"
+                    properties:
+                      productos:
+                        type: "integer"
+                      pares:
+                        type: "integer"
+                  sucursales:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/Sucursal"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+    post:
+      tags:
+        - "Inventario"
+      summary: "Alta de producto (F5); suma si el SKU existe y confirmarSuma=true (6.14)"
+      description: "**Quién:** admin, encargado."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/F5Producto"
+      responses:
+        "200":
+          description: "Pares sumados a un SKU existente"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  producto:
+                    $ref: "#/components/schemas/ProductoInventario"
+                  sumado:
+                    type: "boolean"
+                    enum:
+                      - true
+        "201":
+          description: "Producto nuevo"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  producto:
+                    $ref: "#/components/schemas/ProductoInventario"
+                  sumado:
+                    type: "boolean"
+                    enum:
+                      - false
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/productos/{sku}":
+    put:
+      tags:
+        - "Inventario"
+      summary: "Edición (reemplaza existencias de las sucursales manejables)"
+      description: "**Quién:** admin, encargado."
+      parameters:
+        - name: "sku"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/F5Producto"
+      responses:
+        "200":
+          description: "Producto"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  producto:
+                    $ref: "#/components/schemas/ProductoInventario"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/productos/{sku}/existencias":
+    delete:
+      tags:
+        - "Inventario"
+      summary: "Baja de producto (6.15)"
+      description: "**Quién:** admin, encargado."
+      parameters:
+        - name: "sku"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "Producto agotado en las sucursales manejables"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  producto:
+                    $ref: "#/components/schemas/ProductoInventario"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/productos/{sku}/fotos/{ranura}":
+    put:
+      tags:
+        - "Inventario"
+      summary: "Subir foto (6.17)"
+      description: "**Quién:** admin."
+      parameters:
+        - name: "sku"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "ranura"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 0
+            maximum: 3
+      requestBody:
+        required: true
+        content:
+          "multipart/form-data":
+            schema:
+              type: "object"
+              properties:
+                foto:
+                  type: "string"
+                  format: "binary"
+              required:
+                - "foto"
+      responses:
+        "200":
+          description: "Fotos"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  fotos:
+                    type: "array"
+                    items:
+                      type: "string"
+                      nullable: true
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+    delete:
+      tags:
+        - "Inventario"
+      summary: "Quitar foto"
+      description: "**Quién:** admin."
+      parameters:
+        - name: "sku"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "ranura"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 0
+            maximum: 3
+      responses:
+        "200":
+          description: "Fotos"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  fotos:
+                    type: "array"
+                    items:
+                      type: "string"
+                      nullable: true
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/sucursales":
+    get:
+      tags:
+        - "Administración"
+      summary: "Sucursales"
+      description: "**Quién:** personal."
+      parameters:
+        - name: "activas"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "1"
+      responses:
+        "200":
+          description: "Sucursales"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  sucursales:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/Sucursal"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+    post:
+      tags:
+        - "Administración"
+      summary: "Nueva sucursal (F10)"
+      description: "**Quién:** admin."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                nombre:
+                  type: "string"
+                  minLength: 2
+                  maxLength: 60
+                whatsapp:
+                  type: "string"
+              required:
+                - "nombre"
+      responses:
+        "201":
+          description: "Sucursal"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  sucursal:
+                    $ref: "#/components/schemas/Sucursal"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/sucursales/{id}":
+    patch:
+      tags:
+        - "Administración"
+      summary: "Activar/desactivar o editar WhatsApp"
+      description: "**Quién:** admin."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                activa:
+                  type: "boolean"
+                whatsapp:
+                  type: "string"
+      responses:
+        "200":
+          description: "Sucursal"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  sucursal:
+                    $ref: "#/components/schemas/Sucursal"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/empleados":
+    get:
+      tags:
+        - "Administración"
+      summary: "Personal (admin) o empleados de una sucursal para F9 (todo el personal)"
+      description: "**Quién:** admin; personal con ?sucursal."
+      parameters:
+        - name: "sucursal"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          description: "Empleados"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  empleados:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/Empleado"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+    post:
+      tags:
+        - "Administración"
+      summary: "Nuevo empleado (F11)"
+      description: "**Quién:** admin."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                nombre:
+                  type: "string"
+                usuario:
+                  type: "string"
+                rol:
+                  type: "string"
+                  enum:
+                    - "vendedor"
+                    - "encargado"
+                sucursal:
+                  type: "integer"
+                  description: "Identificador numérico"
+              required:
+                - "nombre"
+                - "usuario"
+                - "rol"
+                - "sucursal"
+      responses:
+        "201":
+          description: "Empleado y su contraseña temporal (se muestra una sola vez)"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  empleado:
+                    $ref: "#/components/schemas/Empleado"
+                  contrasenaTemporal:
+                    type: "string"
+                    pattern: "^[A-Za-z0-9]{8}$"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/empleados/{usuario}":
+    patch:
+      tags:
+        - "Administración"
+      summary: "Reasignar sucursal"
+      description: "**Quién:** admin."
+      parameters:
+        - name: "usuario"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                sucursalId:
+                  type: "integer"
+                  description: "Identificador numérico"
+              required:
+                - "sucursalId"
+      responses:
+        "200":
+          description: "Empleado"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  empleado:
+                    $ref: "#/components/schemas/Empleado"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+    delete:
+      tags:
+        - "Administración"
+      summary: "Desactivar acceso"
+      description: "**Quién:** admin."
+      parameters:
+        - name: "usuario"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "204":
+          description: "Acceso eliminado"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/usuarios/{usuario}/contrasena-temporal":
+    post:
+      tags:
+        - "Administración"
+      summary: "Asignar contraseña temporal"
+      description: "**Quién:** admin."
+      parameters:
+        - name: "usuario"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "Contraseña temporal"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  contrasenaTemporal:
+                    type: "string"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/clientes/{usuario}/desbloqueo":
+    post:
+      tags:
+        - "Administración"
+      summary: "Desbloquear cliente (6.7)"
+      description: "**Quién:** admin."
+      parameters:
+        - name: "usuario"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "Cliente"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  cliente:
+                    $ref: "#/components/schemas/ClienteResumen"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/ventas":
+    post:
+      tags:
+        - "Punto de venta"
+      summary: "Venta en mostrador (F13), idempotente"
+      description: "**Quién:** personal."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                sucursalId:
+                  type: "integer"
+                  description: "Identificador numérico"
+                formaPago:
+                  type: "string"
+                  enum:
+                    - "Efectivo"
+                    - "Tarjeta de débito"
+                    - "Tarjeta de crédito"
+                    - "Transferencia"
+                partidas:
+                  type: "array"
+                  minItems: 1
+                  items:
+                    type: "object"
+                    properties:
+                      sku:
+                        type: "string"
+                      talla:
+                        type: "integer"
+                      pares:
+                        type: "integer"
+                        minimum: 1
+                    required:
+                      - "sku"
+                      - "talla"
+                      - "pares"
+                idOperacion:
+                  type: "string"
+                  format: "uuid"
+                  description: "UUID v4 para idempotencia (§12)"
+              required:
+                - "sucursalId"
+                - "formaPago"
+                - "partidas"
+                - "idOperacion"
+      responses:
+        "200":
+          description: "Operación repetida: misma venta"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  venta:
+                    $ref: "#/components/schemas/Venta"
+        "201":
+          description: "Venta registrada"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  venta:
+                    $ref: "#/components/schemas/Venta"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+    get:
+      tags:
+        - "Punto de venta"
+      summary: "Ventas de las sucursales visibles"
+      description: "**Quién:** admin, encargado."
+      parameters:
+        - name: "desde"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date-time"
+        - name: "hasta"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date-time"
+          description: "Exclusivo"
+        - name: "sucursal"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          description: "Ventas"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  ventas:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/Venta"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/punto-de-venta/productos":
+    get:
+      tags:
+        - "Punto de venta"
+      summary: "Productos con existencia por talla en una sucursal"
+      description: "**Quién:** personal."
+      parameters:
+        - name: "sucursal"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          description: "Productos"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  sucursal:
+                    $ref: "#/components/schemas/Sucursal"
+                  productos:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/ProductoPuntoDeVenta"
+                  marcas:
+                    type: "array"
+                    items:
+                      type: "string"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/apartados":
+    post:
+      tags:
+        - "Apartados"
+      summary: "Solicitar apartado (F4)"
+      description: "**Quién:** cliente."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                sku:
+                  type: "string"
+                sucursalId:
+                  type: "integer"
+                  description: "Identificador numérico"
+                talla:
+                  type: "integer"
+                pares:
+                  type: "integer"
+                  minimum: 1
+                  maximum: 5
+              required:
+                - "sku"
+                - "sucursalId"
+                - "talla"
+                - "pares"
+      responses:
+        "200":
+          description: "Ya tenías esta solicitud (6.8)"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  apartado:
+                    $ref: "#/components/schemas/Apartado"
+                  duplicado:
+                    type: "boolean"
+        "201":
+          description: "Solicitud registrada"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  apartado:
+                    $ref: "#/components/schemas/Apartado"
+                  duplicado:
+                    type: "boolean"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+    get:
+      tags:
+        - "Apartados"
+      summary: "Apartados de las sucursales visibles (K4)"
+      description: "**Quién:** personal."
+      parameters:
+        - name: "estado"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "vivos (predeterminado), todos o un estado"
+        - name: "buscar"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Folio o usuario del cliente"
+      responses:
+        "200":
+          description: "Apartados"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  apartados:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/Apartado"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/mis-apartados":
+    get:
+      tags:
+        - "Apartados"
+      summary: "Apartados del cliente (P5)"
+      description: "**Quién:** cliente."
+      responses:
+        "200":
+          description: "Mis apartados"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  apartados:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/Apartado"
+                  cliente:
+                    type: "object"
+                    properties:
+                      bloqueado:
+                        type: "boolean"
+                      motivoBloqueo:
+                        type: "string"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/apartados/{folio}/whatsapp":
+    post:
+      tags:
+        - "Apartados"
+      summary: "Marcar \"WhatsApp abierto\" y obtener la URL"
+      description: "**Quién:** cliente dueño."
+      parameters:
+        - name: "folio"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+          description: "AP-000001 / T-000001"
+      responses:
+        "200":
+          description: "URL de WhatsApp"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  apartado:
+                    $ref: "#/components/schemas/Apartado"
+                  urlWhatsApp:
+                    type: "string"
+                    nullable: true
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/apartados/{folio}/confirmacion":
+    post:
+      tags:
+        - "Apartados"
+      summary: "Confirmar"
+      description: "**Quién:** personal."
+      parameters:
+        - name: "folio"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+          description: "AP-000001 / T-000001"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                idOperacion:
+                  type: "string"
+                  format: "uuid"
+                  description: "UUID v4 para idempotencia (§12)"
+      responses:
+        "200":
+          description: "Apartado actualizado"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  apartado:
+                    $ref: "#/components/schemas/Apartado"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/apartados/{folio}/anticipo":
+    post:
+      tags:
+        - "Apartados"
+      summary: "Anticipo recibido (F7)"
+      description: "**Quién:** personal."
+      parameters:
+        - name: "folio"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+          description: "AP-000001 / T-000001"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                monto:
+                  type: "number"
+                  description: "Pesos con decimales"
+                formaPago:
+                  type: "string"
+                  enum:
+                    - "Efectivo"
+                    - "Tarjeta de débito"
+                    - "Tarjeta de crédito"
+                    - "Transferencia"
+                idOperacion:
+                  type: "string"
+                  format: "uuid"
+                  description: "UUID v4 para idempotencia (§12)"
+              required:
+                - "monto"
+                - "formaPago"
+                - "idOperacion"
+      responses:
+        "200":
+          description: "Anticipo registrado"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  apartado:
+                    $ref: "#/components/schemas/Apartado"
+                  anticipo:
+                    $ref: "#/components/schemas/Anticipo"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/apartados/{folio}/entrega":
+    post:
+      tags:
+        - "Apartados"
+      summary: "Marcar recogido: cobra el saldo (F8)"
+      description: "**Quién:** personal."
+      parameters:
+        - name: "folio"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+          description: "AP-000001 / T-000001"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                formaPago:
+                  type: "string"
+                  enum:
+                    - "Efectivo"
+                    - "Tarjeta de débito"
+                    - "Tarjeta de crédito"
+                    - "Transferencia"
+                idOperacion:
+                  type: "string"
+                  format: "uuid"
+                  description: "UUID v4 para idempotencia (§12)"
+              required:
+                - "formaPago"
+                - "idOperacion"
+      responses:
+        "200":
+          description: "Apartado entregado"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  apartado:
+                    $ref: "#/components/schemas/Apartado"
+                  venta:
+                    $ref: "#/components/schemas/Venta"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/apartados/{folio}/extension":
+    post:
+      tags:
+        - "Apartados"
+      summary: "Extender plazo (+30 días, una vez)"
+      description: "**Quién:** admin, encargado."
+      parameters:
+        - name: "folio"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+          description: "AP-000001 / T-000001"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                idOperacion:
+                  type: "string"
+                  format: "uuid"
+                  description: "UUID v4 para idempotencia (§12)"
+      responses:
+        "200":
+          description: "Apartado actualizado"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  apartado:
+                    $ref: "#/components/schemas/Apartado"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/apartados/{folio}/cancelacion":
+    post:
+      tags:
+        - "Apartados"
+      summary: "Cancelar apartado"
+      description: "**Quién:** admin, encargado."
+      parameters:
+        - name: "folio"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+          description: "AP-000001 / T-000001"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                idOperacion:
+                  type: "string"
+                  format: "uuid"
+                  description: "UUID v4 para idempotencia (§12)"
+      responses:
+        "200":
+          description: "Apartado actualizado"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  apartado:
+                    $ref: "#/components/schemas/Apartado"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/apartados/{folio}/vencimiento-simulado":
+    post:
+      tags:
+        - "Apartados"
+      summary: "Vencer (simulación); 404 en producción"
+      description: "**Quién:** admin, encargado."
+      parameters:
+        - name: "folio"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+          description: "AP-000001 / T-000001"
+      responses:
+        "200":
+          description: "Apartado vencido"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  apartado:
+                    $ref: "#/components/schemas/Apartado"
+                  cliente:
+                    $ref: "#/components/schemas/ClienteResumen"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/traspasos":
+    get:
+      tags:
+        - "Traspasos y movimientos"
+      summary: "Historial de traspasos (K5)"
+      description: "**Quién:** personal."
+      parameters:
+        - name: "estado"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "todos"
+              - "En tránsito"
+              - "Recibido"
+              - "Cancelado"
+      responses:
+        "200":
+          description: "Traspasos"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  traspasos:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/Traspaso"
+                  enTransito:
+                    type: "integer"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+    post:
+      tags:
+        - "Traspasos y movimientos"
+      summary: "Nuevo envío (F9)"
+      description: "**Quién:** personal."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                origen:
+                  type: "integer"
+                  description: "Identificador numérico"
+                destino:
+                  type: "integer"
+                  description: "Identificador numérico"
+                sku:
+                  type: "string"
+                talla:
+                  type: "integer"
+                pares:
+                  type: "integer"
+                  minimum: 1
+                paraUsuario:
+                  type: "integer"
+                  description: "Identificador numérico"
+                  nullable: true
+                nota:
+                  type: "string"
+                  maxLength: 120
+              required:
+                - "destino"
+                - "sku"
+                - "talla"
+                - "pares"
+      responses:
+        "201":
+          description: "Traspaso enviado"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  traspaso:
+                    $ref: "#/components/schemas/Traspaso"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/traspasos/{folio}/recepcion":
+    post:
+      tags:
+        - "Traspasos y movimientos"
+      summary: "Confirmar recepción"
+      description: "**Quién:** admin, o sucursal de trabajo = destino."
+      parameters:
+        - name: "folio"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+          description: "AP-000001 / T-000001"
+      responses:
+        "200":
+          description: "Recepción confirmada"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  traspaso:
+                    $ref: "#/components/schemas/Traspaso"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/traspasos/{folio}/cancelacion":
+    post:
+      tags:
+        - "Traspasos y movimientos"
+      summary: "Cancelar envío"
+      description: "**Quién:** admin, o sucursal de trabajo = origen."
+      parameters:
+        - name: "folio"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+          description: "AP-000001 / T-000001"
+      responses:
+        "200":
+          description: "Traspaso cancelado"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  traspaso:
+                    $ref: "#/components/schemas/Traspaso"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "no_encontrado"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "conflicto — duplicado, existencia insuficiente o estado inválido"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/movimientos":
+    get:
+      tags:
+        - "Traspasos y movimientos"
+      summary: "Bitácora (K6), 50 por página"
+      description: "**Quién:** personal."
+      parameters:
+        - name: "sucursal"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+          description: "Coincide con origen o destino"
+        - name: "empleado"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+        - name: "tipo"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "Entrada"
+              - "Salida"
+              - "Venta"
+              - "Traspaso"
+              - "Apartado"
+        - name: "pagina"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+      responses:
+        "200":
+          description: "Movimientos"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  movimientos:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/Movimiento"
+                  total:
+                    type: "integer"
+                  pagina:
+                    type: "integer"
+                  porPagina:
+                    type: "integer"
+                  hayMas:
+                    type: "boolean"
+                  empleados:
+                    type: "array"
+                    items:
+                      type: "object"
+                      properties:
+                        id:
+                          type: "integer"
+                          description: "Identificador numérico"
+                        usuario:
+                          type: "string"
+                        nombre:
+                          type: "string"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/informes/resumen":
+    get:
+      tags:
+        - "Informes"
+      summary: "Indicadores, top 3, corte de caja, ventas de hoy y stock crítico (K1)"
+      description: "**Quién:** admin, encargado."
+      responses:
+        "200":
+          description: "Resumen"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  alcance:
+                    type: "string"
+                  accesos:
+                    type: "object"
+                    properties:
+                      apartadosPendientes:
+                        type: "integer"
+                      traspasosPorRecibir:
+                        type: "integer"
+                  indicadores:
+                    type: "object"
+                    properties:
+                      dineroVendidoHoy:
+                        type: "number"
+                        description: "Pesos con decimales"
+                      paresEnApartado:
+                        type: "integer"
+                      alertasStockCritico:
+                        type: "integer"
+                  top3:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/Ranking"
+                  corteDeCaja:
+                    type: "object"
+                    properties:
+                      filas:
+                        type: "array"
+                        items:
+                          type: "object"
+                          properties:
+                            sucursalId:
+                              type: "integer"
+                              description: "Identificador numérico"
+                            sucursal:
+                              type: "string"
+                            concepto:
+                              type: "string"
+                              enum:
+                                - "Venta"
+                                - "Anticipo"
+                            formaPago:
+                              type: "string"
+                              enum:
+                                - "Efectivo"
+                                - "Tarjeta de débito"
+                                - "Tarjeta de crédito"
+                                - "Transferencia"
+                            tickets:
+                              type: "integer"
+                            total:
+                              type: "number"
+                              description: "Pesos con decimales"
+                      totalGeneral:
+                        type: "number"
+                        description: "Pesos con decimales"
+                      ticketsTotales:
+                        type: "integer"
+                  ventasHoy:
+                    type: "array"
+                    items:
+                      type: "object"
+                      properties:
+                        folio:
+                          type: "string"
+                        sucursal:
+                          type: "string"
+                        sku:
+                          type: "string"
+                        articulo:
+                          type: "string"
+                        talla:
+                          type: "integer"
+                        pares:
+                          type: "integer"
+                        subtotal:
+                          type: "number"
+                          description: "Pesos con decimales"
+                  stockCritico:
+                    type: "array"
+                    items:
+                      type: "object"
+                      properties:
+                        sku:
+                          type: "string"
+                        nombre:
+                          type: "string"
+                        marca:
+                          type: "string"
+                        sucursalId:
+                          type: "integer"
+                          description: "Identificador numérico"
+                        sucursal:
+                          type: "string"
+                        pares:
+                          type: "integer"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/informes/reporte":
+    get:
+      tags:
+        - "Informes"
+      summary: "Reporte de ventas y más vendidos"
+      description: "**Quién:** admin, encargado."
+      parameters:
+        - name: "periodo"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "hoy"
+              - "7"
+              - "30"
+              - "todo"
+      responses:
+        "200":
+          description: "Reporte"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  periodo:
+                    type: "string"
+                  etiqueta:
+                    type: "string"
+                  alcance:
+                    type: "string"
+                  generado:
+                    type: "string"
+                    format: "date-time"
+                  totales:
+                    type: "object"
+                    properties:
+                      vendido:
+                        type: "number"
+                        description: "Pesos con decimales"
+                      tickets:
+                        type: "integer"
+                      pares:
+                        type: "integer"
+                  ranking:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/Ranking"
+                  ventas:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/Venta"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/informes/reporte.csv":
+    get:
+      tags:
+        - "Informes"
+      summary: "Reporte en CSV (UTF-8 con BOM)"
+      description: "**Quién:** admin, encargado."
+      parameters:
+        - name: "periodo"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "hoy"
+              - "7"
+              - "30"
+              - "todo"
+      responses:
+        "200":
+          description: "reporte-ventas-AAAA-MM-DD.csv"
+          content:
+            "text/csv":
+              schema:
+                type: "string"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "sin_permiso"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/sincronizacion":
+    post:
+      tags:
+        - "Sistema"
+      summary: "Cola de operaciones sin conexión (§12)"
+      description: "**Quién:** personal."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                operaciones:
+                  type: "array"
+                  items:
+                    type: "object"
+                    properties:
+                      idOperacion:
+                        type: "string"
+                        format: "uuid"
+                        description: "UUID v4 para idempotencia (§12)"
+                      tipo:
+                        type: "string"
+                        enum:
+                          - "venta"
+                          - "confirmacion"
+                          - "anticipo"
+                          - "entrega"
+                          - "extension"
+                          - "cancelacion"
+                      datos:
+                        type: "object"
+                      creadaEn:
+                        type: "string"
+                        format: "date-time"
+                      usuario:
+                        type: "string"
+                      sucursalId:
+                        type: "integer"
+                        description: "Identificador numérico"
+                      folio:
+                        type: "string"
+                    required:
+                      - "idOperacion"
+                      - "tipo"
+                      - "datos"
+              required:
+                - "operaciones"
+      responses:
+        "200":
+          description: "Resultado por operación, en el mismo orden"
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/ResultadoOperacion"
+        "400":
+          description: "validacion — algún campo no cumple su regla (todos los errores en `campos`)"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "no_autenticado o sesion_expirada"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookieSesion: []
+  "/salud":
+    get:
+      tags:
+        - "Sistema"
+      summary: "Salud del servicio"
+      description: "**Quién:** público."
+      responses:
+        "200":
+          description: "En servicio"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  estado:
+                    type: "string"
+                  baseDatos:
+                    type: "string"
+                    enum:
+                      - "ok"
+                      - "error"
+                  version:
+                    type: "string"
+        "503":
+          description: "Base de datos no disponible"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  estado:
+                    type: "string"
+                  baseDatos:
+                    type: "string"
+                  version:
+                    type: "string"
+components:
+  securitySchemes:
+    cookieSesion:
+      type: "apiKey"
+      in: "cookie"
+      name: "dd.sid"
+  schemas:
+    Error:
+      type: "object"
+      properties:
+        error:
+          type: "object"
+          properties:
+            tipo:
+              type: "string"
+              enum:
+                - "validacion"
+                - "no_autenticado"
+                - "sesion_expirada"
+                - "sin_permiso"
+                - "no_encontrado"
+                - "conflicto"
+                - "demasiadas_peticiones"
+                - "interno"
+            mensaje:
+              type: "string"
+            campos:
+              type: "object"
+              additionalProperties:
+                type: "string"
+          required:
+            - "tipo"
+            - "mensaje"
+            - "campos"
+      required:
+        - "error"
+    Sucursal:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          description: "Identificador numérico"
+        nombre:
+          type: "string"
+        principal:
+          type: "boolean"
+        activa:
+          type: "boolean"
+        whatsapp:
+          type: "string"
+          description: "10 dígitos o vacío"
+        creadaEn:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        modelos:
+          type: "integer"
+          description: "Solo admin en GET /sucursales"
+        pares:
+          type: "integer"
+          description: "Solo admin en GET /sucursales"
+      required:
+        - "id"
+        - "nombre"
+        - "principal"
+        - "activa"
+        - "whatsapp"
+    UsuarioPublico:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          description: "Identificador numérico"
+        usuario:
+          type: "string"
+        nombre:
+          type: "string"
+        rol:
+          type: "string"
+          enum:
+            - "admin"
+            - "encargado"
+            - "vendedor"
+            - "cliente"
+        nombreRol:
+          type: "string"
+        sucursalId:
+          type: "integer"
+          description: "Identificador numérico"
+          nullable: true
+        telefono:
+          type: "string"
+        contrasenaTemporal:
+          type: "boolean"
+        activo:
+          type: "boolean"
+        creadoEn:
+          type: "string"
+          format: "date-time"
+          nullable: true
+      required:
+        - "id"
+        - "usuario"
+        - "nombre"
+        - "rol"
+    Pantalla:
+      type: "object"
+      properties:
+        clave:
+          type: "string"
+        titulo:
+          type: "string"
+        ruta:
+          type: "string"
+        icono:
+          type: "string"
+    Sesion:
+      type: "object"
+      properties:
+        usuario:
+          $ref: "#/components/schemas/UsuarioPublico"
+        rol:
+          type: "string"
+        debeCambiarContrasena:
+          type: "boolean"
+        sucursalTrabajo:
+          allOf:
+            - $ref: "#/components/schemas/Sucursal"
+          nullable: true
+        opcionesTrabajandoEn:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Sucursal"
+        pantallas:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Pantalla"
+        pantallaInicial:
+          type: "string"
+    TallaPares:
+      type: "object"
+      properties:
+        talla:
+          type: "integer"
+        pares:
+          type: "integer"
+      required:
+        - "talla"
+        - "pares"
+    ExistenciaSucursal:
+      type: "object"
+      properties:
+        sucursalId:
+          type: "integer"
+          description: "Identificador numérico"
+        nombre:
+          type: "string"
+        activa:
+          type: "boolean"
+        pares:
+          type: "integer"
+        tallas:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/TallaPares"
+    Producto:
+      type: "object"
+      properties:
+        sku:
+          type: "string"
+        nombre:
+          type: "string"
+        marca:
+          type: "string"
+        categoria:
+          type: "string"
+        genero:
+          type: "string"
+        material:
+          type: "string"
+        precio:
+          type: "number"
+          description: "Pesos con decimales"
+        descripcion:
+          type: "string"
+        tallas:
+          type: "array"
+          items:
+            type: "integer"
+        fotos:
+          type: "array"
+          minItems: 4
+          maxItems: 4
+          items:
+            type: "string"
+            nullable: true
+        masVendidoSemilla:
+          type: "boolean"
+        creadoEn:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        actualizadoEn:
+          type: "string"
+          format: "date-time"
+          nullable: true
+      required:
+        - "sku"
+        - "nombre"
+        - "precio"
+    ProductoCatalogo:
+      allOf:
+        - $ref: "#/components/schemas/Producto"
+        - type: "object"
+          properties:
+            masVendido:
+              type: "boolean"
+            disponible:
+              type: "boolean"
+            sucursales:
+              type: "array"
+              items:
+                $ref: "#/components/schemas/ExistenciaSucursal"
+              description: "Solo sucursales activas con al menos un par"
+    ProductoInventario:
+      allOf:
+        - $ref: "#/components/schemas/Producto"
+        - type: "object"
+          properties:
+            existencias:
+              type: "array"
+              items:
+                $ref: "#/components/schemas/ExistenciaSucursal"
+    ProductoPuntoDeVenta:
+      type: "object"
+      properties:
+        sku:
+          type: "string"
+        nombre:
+          type: "string"
+        marca:
+          type: "string"
+        categoria:
+          type: "string"
+        genero:
+          type: "string"
+        precio:
+          type: "number"
+          description: "Pesos con decimales"
+        fotos:
+          type: "array"
+          items:
+            type: "string"
+            nullable: true
+        tallas:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/TallaPares"
+    Partida:
+      type: "object"
+      properties:
+        sku:
+          type: "string"
+        nombre:
+          type: "string"
+        talla:
+          type: "integer"
+        pares:
+          type: "integer"
+        precioUnitario:
+          type: "number"
+          description: "Pesos con decimales"
+        subtotal:
+          type: "number"
+          description: "Pesos con decimales"
+    Venta:
+      type: "object"
+      properties:
+        folio:
+          type: "string"
+          example: "V-000001"
+        sucursalId:
+          type: "integer"
+          description: "Identificador numérico"
+        sucursal:
+          type: "string"
+        usuarioId:
+          type: "integer"
+          description: "Identificador numérico"
+        registro:
+          type: "string"
+        formaPago:
+          type: "string"
+          enum:
+            - "Efectivo"
+            - "Tarjeta de débito"
+            - "Tarjeta de crédito"
+            - "Transferencia"
+        origen:
+          type: "string"
+          enum:
+            - "Mostrador"
+            - "Apartado"
+        apartadoFolio:
+          type: "string"
+          nullable: true
+        total:
+          type: "number"
+          description: "Pesos con decimales"
+        fecha:
+          type: "string"
+          format: "date-time"
+        partidas:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Partida"
+        idOperacion:
+          type: "string"
+          format: "uuid"
+          description: "UUID v4 para idempotencia (§12)"
+          nullable: true
+    Anticipo:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          description: "Identificador numérico"
+        apartadoFolio:
+          type: "string"
+        sucursalId:
+          type: "integer"
+          description: "Identificador numérico"
+        usuarioId:
+          type: "integer"
+          description: "Identificador numérico"
+        monto:
+          type: "number"
+          description: "Pesos con decimales"
+        formaPago:
+          type: "string"
+          enum:
+            - "Efectivo"
+            - "Tarjeta de débito"
+            - "Tarjeta de crédito"
+            - "Transferencia"
+        fecha:
+          type: "string"
+          format: "date-time"
+    EntradaHistorial:
+      type: "object"
+      properties:
+        fecha:
+          type: "string"
+          format: "date-time"
+        usuario:
+          type: "string"
+        accion:
+          type: "string"
+    Apartado:
+      type: "object"
+      properties:
+        folio:
+          type: "string"
+          example: "AP-000001"
+        clienteId:
+          type: "integer"
+          description: "Identificador numérico"
+        cliente:
+          type: "object"
+          properties:
+            usuario:
+              type: "string"
+            nombre:
+              type: "string"
+        sku:
+          type: "string"
+        nombre:
+          type: "string"
+        talla:
+          type: "integer"
+        pares:
+          type: "integer"
+          minimum: 1
+          maximum: 5
+        sucursalId:
+          type: "integer"
+          description: "Identificador numérico"
+        sucursal:
+          type: "string"
+        total:
+          type: "number"
+          description: "Pesos con decimales"
+        anticipoSugerido:
+          type: "number"
+          description: "Pesos con decimales"
+        anticipoPagado:
+          type: "number"
+          description: "Pesos con decimales"
+        saldo:
+          type: "number"
+          description: "Pesos con decimales"
+        estado:
+          type: "string"
+          enum:
+            - "Registrada"
+            - "WhatsApp abierto"
+            - "Confirmada"
+            - "Apartado"
+            - "Recogido"
+            - "Cancelado"
+            - "Vencido"
+        color:
+          type: "string"
+        fechaSolicitud:
+          type: "string"
+          format: "date-time"
+        fechaLimite:
+          type: "string"
+          format: "date-time"
+        extendido:
+          type: "boolean"
+        paresSeparados:
+          type: "boolean"
+        cuentaIncumplimiento:
+          type: "boolean"
+        ventaFolio:
+          type: "string"
+          nullable: true
+        historial:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/EntradaHistorial"
+        acciones:
+          type: "array"
+          items:
+            type: "string"
+            enum:
+              - "confirmar"
+              - "anticipo"
+              - "entregar"
+              - "extender"
+              - "cancelar"
+              - "vencerSimulado"
+    Firma:
+      type: "object"
+      properties:
+        usuario:
+          type: "string"
+        nombre:
+          type: "string"
+        sucursalBase:
+          type: "string"
+        fecha:
+          type: "string"
+          format: "date-time"
+    Traspaso:
+      type: "object"
+      properties:
+        folio:
+          type: "string"
+          example: "T-000001"
+        origenId:
+          type: "integer"
+          description: "Identificador numérico"
+        origen:
+          type: "string"
+        destinoId:
+          type: "integer"
+          description: "Identificador numérico"
+        destino:
+          type: "string"
+        sku:
+          type: "string"
+        nombre:
+          type: "string"
+        talla:
+          type: "integer"
+        pares:
+          type: "integer"
+        nota:
+          type: "string"
+        paraUsuarioId:
+          type: "integer"
+          description: "Identificador numérico"
+          nullable: true
+        para:
+          type: "string"
+          nullable: true
+        estado:
+          type: "string"
+          enum:
+            - "En tránsito"
+            - "Recibido"
+            - "Cancelado"
+        color:
+          type: "string"
+        envio:
+          allOf:
+            - $ref: "#/components/schemas/Firma"
+          nullable: true
+        recepcion:
+          allOf:
+            - $ref: "#/components/schemas/Firma"
+          nullable: true
+        cancelacion:
+          allOf:
+            - $ref: "#/components/schemas/Firma"
+          nullable: true
+        puedeRecibir:
+          type: "boolean"
+        puedeCancelar:
+          type: "boolean"
+    Movimiento:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          description: "Identificador numérico"
+        fecha:
+          type: "string"
+          format: "date-time"
+        tipo:
+          type: "string"
+          enum:
+            - "Entrada"
+            - "Salida"
+            - "Venta"
+            - "Traspaso"
+            - "Apartado"
+        color:
+          type: "string"
+        usuarioId:
+          type: "integer"
+          description: "Identificador numérico"
+        usuario:
+          type: "string"
+        nombre:
+          type: "string"
+        rol:
+          type: "string"
+        sucursalBase:
+          type: "string"
+        sucursalId:
+          type: "integer"
+          description: "Identificador numérico"
+          nullable: true
+        sucursal:
+          type: "string"
+        destinoId:
+          type: "integer"
+          description: "Identificador numérico"
+          nullable: true
+        destino:
+          type: "string"
+        recibe:
+          type: "string"
+        sku:
+          type: "string"
+          nullable: true
+        nombreProducto:
+          type: "string"
+        talla:
+          type: "integer"
+          nullable: true
+        pares:
+          type: "integer"
+          nullable: true
+        motivo:
+          type: "string"
+    ClienteResumen:
+      type: "object"
+      properties:
+        usuario:
+          type: "string"
+        nombre:
+          type: "string"
+        telefono:
+          type: "string"
+        bloqueado:
+          type: "boolean"
+        bloqueadoDesde:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        motivoBloqueo:
+          type: "string"
+        incumplimientos:
+          type: "array"
+          items:
+            type: "string"
+        incumplimientosActivos:
+          type: "integer"
+        apartados:
+          type: "integer"
+        historial:
+          type: "array"
+          items:
+            type: "string"
+    Empleado:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          description: "Identificador numérico"
+        usuario:
+          type: "string"
+        nombre:
+          type: "string"
+        rol:
+          type: "string"
+        nombreRol:
+          type: "string"
+        sucursalId:
+          type: "integer"
+          description: "Identificador numérico"
+          nullable: true
+        sucursal:
+          type: "string"
+        activo:
+          type: "boolean"
+        contrasenaTemporal:
+          type: "boolean"
+    Ranking:
+      type: "object"
+      properties:
+        posicion:
+          type: "integer"
+        sku:
+          type: "string"
+        nombre:
+          type: "string"
+        marca:
+          type: "string"
+        pares:
+          type: "integer"
+        importe:
+          type: "number"
+          description: "Pesos con decimales"
+    ResultadoOperacion:
+      type: "object"
+      properties:
+        idOperacion:
+          type: "string"
+          format: "uuid"
+          description: "UUID v4 para idempotencia (§12)"
+        resultado:
+          type: "string"
+          enum:
+            - "aplicada"
+            - "rechazada"
+        folio:
+          type: "string"
+        error:
+          type: "object"
+          properties:
+            tipo:
+              type: "string"
+            mensaje:
+              type: "string"
+            campos:
+              type: "object"
+              additionalProperties:
+                type: "string"
+      required:
+        - "idOperacion"
+        - "resultado"
+    F5Producto:
+      type: "object"
+      properties:
+        sku:
+          type: "string"
+          pattern: "^[A-Z0-9-]+$"
+          minLength: 3
+          maxLength: 20
+        nombre:
+          type: "string"
+          minLength: 3
+          maxLength: 60
+        marca:
+          type: "string"
+          minLength: 2
+          maxLength: 40
+        categoria:
+          type: "string"
+          enum:
+            - "Casual"
+            - "Trabajo"
+            - "Vaquera"
+            - "Guarache"
+            - "Fútbol"
+        genero:
+          type: "string"
+          enum:
+            - "Caballero"
+            - "Dama"
+            - "Unisex"
+        material:
+          type: "string"
+          maxLength: 40
+        precio:
+          type: "number"
+          minimum: 1
+          maximum: 99999
+        descripcion:
+          type: "string"
+          maxLength: 500
+        sucursales:
+          type: "array"
+          minItems: 1
+          items:
+            type: "integer"
+            description: "Identificador numérico"
+        filas:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              talla:
+                type: "integer"
+                minimum: 18
+                maximum: 35
+              pares:
+                type: "object"
+                additionalProperties:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 999
+                description: "sucursalId → pares"
+        confirmarSuma:
+          type: "boolean"
+          description: "Solo en POST: confirma sumar a un SKU existente"
+      required:
+        - "nombre"
+        - "marca"
+        - "categoria"
+        - "genero"
+        - "precio"
+        - "sucursales"
+        - "filas"

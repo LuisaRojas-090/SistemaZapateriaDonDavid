@@ -1,6 +1,6 @@
 # Plan del frontend — Zapatería Don David
 
-> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 1.
+> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 2 (fase 1 aprobada; ver §9).
 > Fuentes: `docs/Equipo5_GTI174.pdf`, `docs/especificacion-funcional.md` (fuente única de verdad), `docs/datos-semilla.json`, `agents/frontend/01–15` y `agents/backend/01–11`.
 > Las decisiones citadas como **D-xx** están en `docs/decisiones.md`.
 
@@ -197,7 +197,7 @@ Un archivo tiene un solo dueño. Esta tabla **reemplaza** la de `agents/frontend
 | Agente | Dueño de |
 |---|---|
 | 01 Orquestador | `docs/plan.md`, `docs/decisiones.md`, `docs/contratos/CAMBIOS.md`, `docs/reportes/frontend-01-orquestador.md` |
-| 02 Arquitecto | `package.json`, `.env.example`, ➕`.gitignore`, `src/servidor.js`, `src/app.js`, `src/configuracion/**`, `src/dominio/**`, `src/aplicacion/puertos/**`, `src/aplicacion/comun/**`, `src/infraestructura/simulado/**` (incluye ➕`reiniciar.js`), `src/presentacion/rutas/index.js` (cargador de rutas y ➕de tareas), `src/presentacion/middlewares/errores.js`, `pruebas/contratos/**`, ➕`pruebas/unitarias/dominio/**`, `docs/contratos/**` **excepto** los archivos asignados abajo a otros agentes |
+| 02 Arquitecto | `package.json`, `.env.example`, ➕`.gitignore`, `src/servidor.js`, `src/app.js`, `src/configuracion/**`, `src/dominio/**`, `src/aplicacion/puertos/**`, `src/aplicacion/comun/**`, `src/infraestructura/simulado/**` (incluye ➕`reiniciar.js`), `src/presentacion/rutas/index.js` (cargador de rutas y ➕de tareas), `src/presentacion/middlewares/errores.js`, `pruebas/contratos/**`, ➕`pruebas/unitarias/dominio/**`, ➕`src/aplicacion/casos-uso/_ejemplo/**`, ➕`pruebas/unitarias/comun/**`, ➕`pruebas/unitarias/infraestructura/**`, ➕`pruebas/api/arquitectura/**` (D-17), `docs/contratos/**` **excepto** los archivos asignados abajo a otros agentes |
 | 03 Diseño UI | `src/presentacion/publico/css/**`, `src/presentacion/vistas/componentes/**` (**excepto** `tarjeta-producto.ejs`), `src/presentacion/publico/js/ui/**`, `src/presentacion/vistas/paginas/catalogo-componentes.ejs`, ➕`src/presentacion/modulos/dev/**`, ➕`docs/contratos/componentes.md` |
 | 04 Autenticación | `src/aplicacion/casos-uso/autenticacion/**`, `src/presentacion/modulos/autenticacion/**`, `src/presentacion/middlewares/sesion.js`, `src/presentacion/middlewares/guardias.js`, `src/seguridad/contrasenas.js`, ➕`src/seguridad/limitadores.js` (etapa A), `src/presentacion/vistas/paginas/autenticacion/**`, `src/presentacion/publico/js/autenticacion/**`, ➕`pruebas/unitarias/autenticacion/**`, ➕`pruebas/api/autenticacion/**`, ➕`docs/contratos/guardias.md` |
 | 05 Navegación | `src/presentacion/vistas/layouts/**`, `src/presentacion/vistas/parciales/**` (**excepto** `parciales/sincronizacion/**`), `src/presentacion/modulos/navegacion/**`, `src/presentacion/vistas/paginas/errores/**`, `src/presentacion/publico/js/navegacion/**`, `src/presentacion/publico/img/**`, ➕`pruebas/unitarias/navegacion/**`, ➕`pruebas/api/navegacion/**`, ➕`docs/contratos/rutas.md`, ➕`docs/contratos/layouts.md` |
@@ -294,3 +294,28 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | R5 | Archivos que cambian de dueño en la etapa B | Tabla §5.1; todo cambio se anota en `docs/contratos/CAMBIOS.md` | D-09 |
 | R6 | Escenario 13 en el simulado (un proceso) puede pasar sin probar la concurrencia real | Prueba de contrato del descuento atómico con promesas en paralelo; la concurrencia real la verifica backend/10 | — |
 | R7 | Clave del límite de intentos (IP o IP + usuario) | Se usa IP + usuario; confirmar | D-05 |
+| R8 | 9 mensajes de extensión fuera de la §10 | Aprobados como provisionales; agregarlos a la §10 | D-16 |
+| R9 | CSP sin scripts en línea | 03–13 cargan todo el JS desde archivos (`/js/<modulo>/…`), sin `<script>` en línea ni `onclick`; el orquestador lo revisa en cada fase | D-18 |
+
+---
+
+## 9. Estado de las fases
+
+| Fase | Agente | Estado | Fecha | Decisión | Observaciones |
+|---|---|---|---|---|---|
+| 1 | 02 Arquitecto | **Aprobado con observaciones** | 13/12/2026 | D-15 a D-19 | O-1: quitar del reporte `docs/reportes/frontend-02-arquitecto.md` el valor de `CONTRASENA_SEMILLA` (§7) antes del commit (D-19). O-2: la página "En construcción" usa estilos en línea y fuente del sistema; la reemplaza 05/06, no se corrige. |
+| 2 | 03 Diseño UI | **Habilitada** (puede iniciar) | 13/12/2026 | D-15 | Condición cumplida: `npm run dev` arranca y existe `docs/contratos/`. Consume `atributosHtml()` / `atributosHtmlTexto()` de `src/dominio/reglas-campos/motor.js` y respeta la CSP (D-18). |
+| 3–7 | 04–15 | Pendiente | — | — | — |
+
+### 9.1 Contratos publicados
+
+| Contrato | Dueño | Versión | Estado |
+|---|---|---|---|
+| `docs/contratos/README.md` (integración: módulos `rutas.js`/`api.js`/`tareas.js`, middleware de sesión, vistas de error, CSP, cambio a PostgreSQL) | 02 | 1.0 | Aprobado |
+| `docs/contratos/api.md` + `openapi.yaml` (48 operaciones, 24 esquemas, formato de error §11) | 02 | 1.0 | Aprobado |
+| `docs/contratos/puertos.md` (14 repositorios, `AlmacenFotos`, `UnidadDeTrabajo`, `reloj`) | 02 | 1.0 | Aprobado |
+| `/js/dominio/` (dominio servido al navegador) | 02 | 1.0 | Aprobado |
+
+### 9.2 Escenarios cerrados en la fase 1
+
+Pruebas unitarias del dominio y de contrato con el simulado: pasan (124/124). El descuento atómico del último par (base del escenario 13) está cubierto por la suite de contrato `existencias`; el escenario 13 completo lo cierra 10 en la fase 4.
