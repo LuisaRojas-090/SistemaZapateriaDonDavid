@@ -1,6 +1,6 @@
 # Plan del frontend — Zapatería Don David
 
-> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 9 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4: 09 (D-33), 10 (D-36), 11 (D-38) y 12 (D-40) aprobados con observaciones; la fase 4 se cierra con la verificación de enlaces de 05 (D-41c), ver §9).
+> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 10 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4: 09 (D-33), 10 (D-36), 11 (D-38) y 12 (D-40) aprobados con observaciones; la fase 4 se cierra con la verificación de enlaces de 05 (D-41c); fase 5: 13 rechazado con corrección acotada (D-42, D-43), ver §9.10).
 > Fuentes: `docs/Equipo5_GTI174.pdf`, `docs/especificacion-funcional.md` (fuente única de verdad), `docs/datos-semilla.json`, `agents/frontend/01–15` y `agents/backend/01–11`.
 > Las decisiones citadas como **D-xx** están en `docs/decisiones.md`.
 
@@ -317,7 +317,7 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | 4 | 11 Traspasos y movimientos | **Aprobado con observaciones** | 13/12/2026 | D-38, D-39 | 4/4 criterios y 4/4 criterios de fase. Escenarios 14 y 16 cerrados; 12 cumplido en K6, solo falta K1 (12). Revisión en §9.8. Observaciones: texto del 409 provisional y encargo menor a 02 para M-TR-06 y M-TR-05 en F9 (D-39); textos A11-9 provisionales. |
 | 4 | 12 Dashboard (Informes) | **Aprobado con observaciones** | 13/12/2026 | D-40, D-41 | 4/4 criterios y 4/4 criterios de fase. Escenarios 8, 12 y 18 cerrados. Revisión en §9.9. Observaciones: A12-6 (periodos en días calendario) pendiente de confirmación del equipo humano; estilos de impresión y en línea temporales hasta que 05 y 03 publiquen sus clases (D-41a, b); registro de extensiones de API por 02 (D-41d); textos A12-10 provisionales. |
 | 4 | (cierre de fase) | **Pendiente** | 13/12/2026 | D-41c | Los 7 módulos están entregados. Falta que 05 haga la verificación final de enlaces (incluye los accesos directos de K1) y que el equipo humano confirme el estado de 06, 07 y 08 (ver la fila de 09). |
-| 5 | 13 Sincronización local | **Habilitado** (condicionado) | 13/12/2026 | D-40 | Condición: "Punto de venta y apartados aprobados". 10 está aprobado (D-36). 07 se integró con el PR #6, pero su revisión no está registrada en esta copia: el equipo humano lo confirma antes de lanzar 13. 13 consume `/js/punto-de-venta/enviar-venta.js` (D-37) y las acciones con `idOperacion` de 07. |
+| 5 | 13 Sincronización local | **Rechazado (corrección acotada)** | 13/12/2026 | D-42 a D-44 | Cumple sus 4 criterios, `npm test` 411/411, `npm run dev` y Playwright sin conexión 24/24. Falla el estándar visual: con el SW controlando la página, Google Fonts falla aun con red (CSP `connect-src 'self'` en el worker) y todo el panel pierde la fuente y los íconos. Encargo: C-0 para 02 (D-43), y C-1 a C-3 para 13 en §9.10. Escenario 19 **cumplido en lo funcional**; se cierra al aprobar la corrección. |
 | 6–7 | 14–15 | Pendiente | — | — | — |
 
 ### 9.1 Contratos publicados
@@ -537,3 +537,62 @@ Catálogo `/dev/componentes` a 360 y 1280 px (también a 768 y 1440 px y al impr
 **Escenarios:** 8, 12 y 18 cerrados. Con esto, todos los escenarios de la fase 4 tienen responsable cerrado.
 
 **Siguiente paso:** se cierra la fase 4 cuando 05 termine la verificación final de enlaces (D-41c). **13 Sincronización local** queda habilitado si el equipo humano confirma que 07 Apartados está aprobado.
+
+### 9.10 Revisión de 13 Sincronización local (13/12/2026) — RECHAZADO, corrección acotada
+
+**Verificación propia del orquestador:**
+- `npm test`: 411/411.
+- `npm run dev`: arranca en modo simulado. `/` → 200; `/sw.js` y `/js/sincronizacion/indicador.js` se sirven como JavaScript; `/panel/sin-conexion` sin sesión → 401; `POST /api/v1/sincronizacion` sin sesión → 401 `no_autenticado`. El servidor sigue vivo a los 30 s; el "app crashed" de nodemon solo aparece al detenerlo con `timeout`.
+- `node pruebas/api/sincronizacion/navegador-sin-conexion.mjs`: 24/24 con Chrome (1280 y 360 px).
+- Diagnóstico de fuentes con Playwright: sin SW cargan Montserrat y Material Symbols. Con la página controlada, `cargadas: []` y `requestfailed` en las dos hojas de `fonts.googleapis.com` (`net::ERR_FAILED`). La CSP de `/sw.js` incluye `connect-src 'self'`.
+
+**Criterios de `agents/frontend/13-sincronizacion-local.md`:**
+
+| Criterio | Estado | Verificación |
+|---|---|---|
+| Escenario 19 de la §15 | ✅ | En navegador: venta sin red con `V-PEND-1`, sincronización única con el folio definitivo y conflicto por existencia. Por API: reenvío y dos reenvíos simultáneos dejan una sola venta |
+| Ninguna operación se aplica dos veces aunque se reenvíe | ✅ | Pruebas unitarias, de API en paralelo y en navegador; el servidor usa el mismo caso de uso con `ejecutarIdempotente` |
+| Los errores de validación nunca se encolan; solo los de red | ✅ | `esFallaDeRed` descarta todo error con estado HTTP; los 4xx y 5xx llegan a la pantalla |
+| El sitio público no queda bajo el Service Worker | ✅ | Alcance `/panel/`; en `/catalogo` no hay controlador (Playwright) |
+| Proceso: caso de uso y endpoint con pruebas (lote mixto, reenvío, existencia insuficiente, usuario distinto) | ✅ | 8 unitarias y 5 de API |
+| Proceso: cola, envoltorio y sincronizador conectados a K3 y K4 | ✅ con observación | K3 con `envolverEnviarVenta`; K4 con una envoltura de `fetch` temporal (D-44c) |
+| Proceso: SW y página "Sin conexión" | ❌ | Funcionan sin red, pero **rompen las fuentes con red** (C-1) |
+| Proceso: prueba con Playwright sin conexión | ✅ con observación | 24/24, pero no comprueba las fuentes. Por eso no detectó el defecto (C-2) |
+| Reporte: tabla del flujo, archivos, endpoint, pruebas y limitaciones | ✅ con observación | Completo, pero §4 atribuye los íconos rotos al entorno (C-3) |
+| **Fase:** `npm run dev` arranca | ✅ | — |
+| **Fase:** `npm test` sin errores | ✅ | 411/411 (398 antes; 13 nuevas) |
+| **Fase:** reporte en el formato acordado | ✅ | `docs/reportes/frontend-13-sincronizacion-local.md` + 14 capturas |
+| **Fase:** estándar visual en celular y escritorio | ❌ | Íconos como texto y sin Montserrat en todo el panel controlado por el SW (capturas de 13 frente a las de 10) |
+| **Reglas:** territorio, dependencias, CSP sin scripts en línea | ✅ | Solo archivos nuevos en su territorio (D-08); sin dependencias; script externo; sin `style` ni `onclick` |
+| **Reglas:** reglas de negocio solo en el dominio | ✅ | El apartado optimista usa `aplicarAnticipo`, `extenderPlazo` y `accionesPermitidas` del dominio |
+| **Reglas:** todo texto visible sale de la especificación | ⚠️ | Hay textos provisionales (D-44) |
+
+**Encargo de corrección** (en este orden):
+
+- **C-0 · 02 Arquitecto (D-43).**
+  - En `directivasCsp` de `src/app.js`, `connectSrc` pasa a `["'self'", 'https://fonts.googleapis.com', 'https://fonts.gstatic.com']`.
+  - Agregar una prueba en `pruebas/api/arquitectura/` que lea el encabezado CSP de `/sw.js` y compruebe esos dos orígenes en `connect-src`.
+  - Anotar el cambio en `docs/contratos/CAMBIOS.md`.
+- **C-1 · 13: el SW nunca debe empeorar el caso con red.**
+  - Con C-0 aplicado, comprobar que la precarga de `FUENTES_CSS` se completa y que las fuentes cargan en una página controlada.
+  - En `cachePrimero` de `sw.js`, si una petición a otro origen no está en caché y el `fetch` del worker falla, debe responder con el resultado de un segundo intento (`fetch(request)` sin modificar), no con `Response.error()`. Si también falla, entonces sí con error.
+  - Cuidar las peticiones `no-cors` de las hojas (`<link>` sin `crossorigin`): guardar la respuesta opaca o la `cors`, pero que la página la acepte.
+- **C-2 · 13: prueba que detecte el defecto.** En `navegador-sin-conexion.mjs`, en cada ancho:
+  - con red y página controlada: `document.fonts.check('24px "Material Symbols Rounded"')` es `true`, Montserrat aparece entre las fuentes `loaded` y no hay `requestfailed` hacia `fonts.googleapis.com` ni `fonts.gstatic.com`;
+  - sin red, tras `reload()` de K3: Material Symbols sigue cargada (desde la caché del SW).
+  - Repetir las 14 capturas con `--capturas`: los íconos deben verse como íconos.
+- **C-3 · 13: reporte.** Corregir §4 (la causa de los íconos rotos era el SW y no el entorno), agregar las comprobaciones de fuentes al conteo y anotar la corrección en una sección "Corrección (D-42)". `npm test` y la prueba de Playwright deben seguir sin errores.
+
+**Observaciones (no bloquean; dueños en D-44):**
+- O-1: doble toast en K4 sin red (07).
+- O-2: el aviso ámbar de K3 sigue en pantalla después de sincronizar (10).
+- O-3: la envoltura de `fetch` de K4 es temporal (07 y 13).
+- O-4: textos provisionales.
+- O-5: registros de contrato (02 y 05).
+- O-6: la prueba de Playwright pasa a `pruebas/e2e/` (14).
+- O-7: en desarrollo, el SW sirve `/js/**` primero desde la caché. Tras editar código del panel, hay que recargar dos veces o usar "Update on reload" en DevTools. Avisar al equipo.
+- O-8: la entrega no está en commit; la sube el equipo humano.
+
+**Escenario 19:** cumplido en lo funcional. Se cierra cuando se apruebe la corrección.
+
+**Siguiente paso:** primero 02 aplica C-0; después 13 aplica C-1 a C-3 y vuelve a entregar. La fase 6 (14 QA) no inicia hasta que 13 quede aprobado y se cierre la fase 4 (D-41c).

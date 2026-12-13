@@ -1,0 +1,31 @@
+<%#
+  Indicador de sincronización del panel (agente 13 · §12 · layouts.md §3). Lo incluye la barra del panel entre
+  "Trabajando en" y accesibilidad. Compacto (≤ 44 px de alto): oculto con red y sin pendientes; insignia ámbar
+  "Sin conexión" (cloud_off) sin red; "n pendientes" (sync, gira mientras envía) con operaciones en la cola.
+  Al tocarlo abre el modal de la cola. Comportamiento: /js/sincronizacion/indicador.js (registra también el
+  Service Worker con alcance /panel/). Locales: sesion (contexto), version (app.locals).
+-%>
+<%
+  const _s = locals.sesion || {};
+  const _u = _s.usuario || {};
+  const _pie =
+    include('componentes/boton', { texto: 'Sincronizar ahora', variante: 'primario', tamano: 'normal', icono: 'sync', iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: { 'data-dd-sinc-ahora': true } }) +
+    include('componentes/boton', { texto: 'Cerrar', variante: 'secundario', tamano: 'normal', icono: null, iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: { 'data-dd-cerrar': 'cerrar' } });
+  const _cuerpo =
+    '<p class="mb-3" data-dd-sinc-red></p>' +
+    '<div data-dd-sinc-lista><p class="text-atenuado mb-0">No hay operaciones pendientes en este equipo.</p></div>';
+-%>
+<div class="d-flex align-items-center" data-dd-sinc
+     data-usuario="<%= _u.usuario || '' %>" data-rol="<%= _s.rol || '' %>"
+     data-sucursal="<%= (_s.sucursalTrabajo && _s.sucursalTrabajo.id) || '' %>"
+     data-version="<%= locals.version || '0' %>">
+  <button type="button" class="btn dd-barra__boton border-0 px-1" data-dd-sinc-boton hidden aria-haspopup="dialog" aria-controls="dd-modal-sincronizacion">
+    <span class="dd-insignia dd-insignia--advertencia" data-dd-sinc-insignia>
+      <span class="material-symbols-rounded dd-icono" aria-hidden="true" data-dd-sinc-icono>cloud_off</span>
+      <span data-dd-sinc-cifra></span><span class="dd-barra__texto" data-dd-sinc-texto>Sin conexión</span>
+    </span>
+  </button>
+  <p class="dd-visualmente-oculto" role="status" aria-live="polite" data-dd-sinc-anuncio></p>
+  <%- include('componentes/modal', { id: 'dd-modal-sincronizacion', titulo: 'Operaciones sin sincronizar', cuerpo: _cuerpo, parcial: null, datos: null, pie: _pie, tamano: 'normal', peligro: false }) %>
+</div>
+<script type="module" src="/js/sincronizacion/indicador.js"></script>

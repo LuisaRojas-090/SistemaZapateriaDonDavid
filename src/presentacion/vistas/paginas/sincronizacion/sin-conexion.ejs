@@ -1,0 +1,17 @@
+<%#
+  Página "Sin conexión" (agente 13, §12 · rutas.md "(sin conexión)"). La sirve el Service Worker cuando una página
+  del panel no responde y no hay copia guardada. El enlace "Reintentar" usa href="" (vuelve a pedir la URL que se
+  intentó abrir, que es la del documento). Sin JS.
+-%>
+<% usarLayout('simple', { titulo: 'Sin conexión' }) %>
+<div class="dd-pagina-error text-center">
+  <%- include('componentes/icono', { nombre: 'cloud_off', clase: 'dd-icono--grande dd-pagina-error__icono', etiqueta: null, relleno: false }) %>
+  <h1 class="h2 mt-3 mb-2">Sin conexión</h1>
+  <p class="mb-2"><%= textos.necesitaInternet %></p>
+  <p class="small text-atenuado mb-0"><%= textos.mientras %></p>
+  <div class="dd-pagina-error__acciones">
+    <a class="btn btn-primary" href=""><%- include('componentes/icono', { nombre: 'refresh', clase: '', etiqueta: null, relleno: false }) %><span>Reintentar</span></a>
+    <a class="btn btn-outline-primary" href="/panel/punto-de-venta"><%- include('componentes/icono', { nombre: 'point_of_sale', clase: '', etiqueta: null, relleno: false }) %><span>Punto de venta</span></a>
+    <a class="btn btn-outline-primary" href="/panel/apartados"><%- include('componentes/icono', { nombre: 'bookmark', clase: '', etiqueta: null, relleno: false }) %><span>Apartados</span></a>
+  </div>
+</div>
