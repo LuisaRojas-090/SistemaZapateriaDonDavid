@@ -1,0 +1,140 @@
+<%#
+  K2 Inventario (agente 08, §8.2). Locales: k2 (vistaInventario + textos), F5, reglasFiltro (F14 inventario),
+  contextoF5, datosJson. La tabla, los filtros (en el navegador) y la matriz de tallas los pinta
+  /js/inventario/panel.js; los controles de datos generales salen de las reglas F5 del dominio.
+-%>
+<%
+  const _k = k2;
+  const _t = _k.textos;
+  const _boton = (o) => include('../../componentes/boton', Object.assign({ texto: null, variante: 'primario', tamano: 'normal', icono: null, iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: {} }, o));
+  const _campo = (regla, o = {}) => include('../../componentes/campo', Object.assign({ regla, valor: null, error: null, contexto: contextoF5, id: null, icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }, o));
+  const _selector = (regla, o = {}) => include('../../componentes/selector', Object.assign({ regla, valor: null, error: null, contexto: contextoF5, id: null, opciones: null, placeholder: undefined, etiqueta: null, ayuda: null, icono: null, deshabilitado: false, clase: null, atributos: {} }, o));
+  const _esEncargado = _k.rol === 'encargado';
+-%>
+<% usarLayout('panel', { titulo: _t.titulo, pantalla: 'inventario' }) %>
+<% agregarScript('/js/inventario/panel.js') %>
+<div hidden id="dd-datos-inventario" data-json="<%= datosJson %>"></div>
+<h1 class="mb-4"><%= _t.titulo %></h1>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="dd-tarjeta p-3 h-100">
+      <p class="dd-indicador__titulo">Productos</p>
+      <p class="dd-indicador__cifra" data-dd-indicador="productos"><%= _k.indicadores.productos %></p>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="dd-tarjeta p-3 h-100">
+      <p class="dd-indicador__titulo">Pares en stock</p>
+      <p class="dd-indicador__cifra" data-dd-indicador="pares"><%= _k.indicadores.pares %></p>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <div>
+    <h2 class="h3 mb-0"><%= _t.encabezado %></h2>
+    <p class="small text-atenuado mb-0" aria-live="polite" data-dd-contador-productos></p>
+  </div>
+  <%- _boton({ texto: 'Agregar producto', icono: 'add', atributos: { 'data-dd-agregar-producto': '' } }) %>
+</div>
+
+<form class="dd-tarjeta p-3 mb-3" role="search" aria-label="Filtrar productos" data-dd-filtros-inventario>
+  <div class="row g-3 align-items-end">
+    <div class="col-md-7">
+      <%- include('../../componentes/buscador', { regla: reglasFiltro.buscar, nombre: 'buscar', valor: '', etiqueta: 'Buscar por SKU, nombre o marca', placeholder: 'SKU, nombre o marca', etiquetaVisible: true, id: 'dd-inv-buscar', contexto: {}, clase: null, atributos: {} }) %>
+    </div>
+    <div class="col-md-5">
+      <%- include('../../componentes/selector', { regla: reglasFiltro.categoria, valor: '', error: null, contexto: {}, id: 'dd-inv-categoria', opciones: null, placeholder: null, etiqueta: null, ayuda: null, icono: 'filter_list', deshabilitado: false, clase: 'mb-0', atributos: {} }) %>
+    </div>
+  </div>
+</form>
+
+<div aria-live="polite" data-dd-lista-inventario>
+  <%- include('../../componentes/esqueleto', { tipo: 'tabla', cantidad: 4, etiqueta: 'Cargando inventario…' }) %>
+</div>
+<template data-dd-plantilla-vacio>
+  <div class="dd-tarjeta p-4">
+    <%- include('../../componentes/estado-vacio', { icono: 'inventory_2', titulo: _t.vacioTitulo, texto: _t.vacioTexto, accion: { texto: 'Agregar producto', icono: 'add', atributos: { 'data-dd-agregar-producto': '' } }, nivel: 'h3' }) %>
+  </div>
+</template>
+<template data-dd-plantilla-sin-resultados>
+  <div class="dd-tarjeta p-4">
+    <%- include('../../componentes/estado-vacio', { icono: 'search_off', titulo: 'Ningún producto coincide con la búsqueda.', texto: 'Prueba con otro SKU, nombre, marca o categoría.', accion: null, nivel: 'h3' }) %>
+  </div>
+</template>
+
+<datalist id="dd-sugerencias-marca"><% for (const m of _k.sugerencias.marcas) { %><option value="<%= m %>"></option><% } %></datalist>
+<datalist id="dd-sugerencias-material"><% for (const m of _k.sugerencias.materiales) { %><option value="<%= m %>"></option><% } %></datalist>
+
+<%# Modal F5 (alta y edición) %>
+<dialog id="dd-modal-producto" class="dd-modal dd-modal--grande" aria-labelledby="dd-modal-producto-titulo">
+  <div class="dd-modal__encabezado">
+    <h2 class="dd-modal__titulo" id="dd-modal-producto-titulo"><%= _t.titulos.alta %></h2>
+    <button type="button" class="btn btn-dd-fantasma dd-boton-icono" data-dd-cerrar="cerrar" aria-label="Cerrar"><%- include('../../componentes/icono', { nombre: 'close', clase: '', etiqueta: null, relleno: false }) %></button>
+  </div>
+  <div class="dd-modal__cuerpo">
+    <form id="dd-form-producto" novalidate data-dd-form-producto>
+      <%- include('../../componentes/resumen-errores', { errores: [], id: 'dd-producto-resumen' }) %>
+      <fieldset class="mb-4">
+        <legend class="h4 mb-3">Datos generales</legend>
+        <div class="row g-3">
+          <div class="col-sm-6 col-lg-4"><%- _campo(F5.reglas.sku, { id: 'dd-producto-sku', icono: 'qr_code' }) %></div>
+          <div class="col-sm-6 col-lg-8"><%- _campo(F5.reglas.nombre, { id: 'dd-producto-nombre' }) %></div>
+          <div class="col-sm-6 col-lg-4"><%- _campo(F5.reglas.marca, { id: 'dd-producto-marca', atributos: { list: 'dd-sugerencias-marca' } }) %></div>
+          <div class="col-sm-6 col-lg-4"><%- _selector(F5.reglas.categoria, { id: 'dd-producto-categoria' }) %></div>
+          <div class="col-sm-6 col-lg-4"><%- _selector(F5.reglas.genero, { id: 'dd-producto-genero' }) %></div>
+          <div class="col-sm-6 col-lg-4"><%- _campo(F5.reglas.material, { id: 'dd-producto-material', atributos: { list: 'dd-sugerencias-material' } }) %></div>
+          <div class="col-sm-6 col-lg-4"><%- _campo(F5.reglas.precio, { id: 'dd-producto-precio', icono: 'attach_money' }) %></div>
+          <div class="col-12"><%- _campo(F5.reglas.descripcion, { id: 'dd-producto-descripcion' }) %></div>
+        </div>
+      </fieldset>
+
+<% if (_k.puedeFotos) { -%>
+      <fieldset class="mb-4" data-dd-bloque-fotos>
+        <legend class="h4 mb-1">Fotos</legend>
+        <p class="small text-atenuado mb-3"><%= F5.FOTOS.ayuda %></p>
+        <div class="row g-3">
+<% F5.FOTOS.etiquetas.forEach((etiqueta, i) => { -%>
+          <div class="col-6 col-lg-3">
+            <div data-dd-ranura="<%= i %>">
+              <p class="small fw-semibold mb-2"><%= etiqueta %></p>
+              <div class="ratio ratio-1x1 border rounded overflow-hidden bg-body-tertiary mb-2"><img alt="" class="object-fit-cover w-100 h-100" hidden data-dd-vista><span class="d-flex align-items-center justify-content-center text-atenuado" data-dd-sin-foto><%- include('../../componentes/icono', { nombre: 'image', clase: '', etiqueta: null, relleno: false }) %></span></div>
+              <input type="file" class="visually-hidden" id="dd-foto-<%= i %>" accept="<%= F5.FOTOS.aceptar %>" data-dd-archivo>
+              <label class="btn btn-outline-primary btn-sm w-100 mb-1" for="dd-foto-<%= i %>"><%- include('../../componentes/icono', { nombre: 'upload', clase: '', etiqueta: null, relleno: false }) %> Seleccionar archivo</label>
+              <p class="small text-atenuado text-truncate mb-1" data-dd-nombre-archivo><%= F5.FOTOS.placeholder %></p>
+              <button type="button" class="btn btn-dd-fantasma btn-sm w-100" data-dd-quitar-foto hidden><%- include('../../componentes/icono', { nombre: 'delete', clase: '', etiqueta: null, relleno: false }) %> Quitar</button>
+              <p class="dd-campo__error small" role="alert" data-dd-error-foto></p>
+            </div>
+          </div>
+<% }) -%>
+        </div>
+      </fieldset>
+<% } -%>
+
+      <fieldset class="mb-4">
+        <legend class="h4 mb-1"><%= F5.reglas.sucursales.etiqueta %></legend>
+        <p class="small text-atenuado mb-2" id="dd-producto-sucursales-ayuda" data-dd-ayuda-sucursales></p>
+        <div class="dd-chips" data-dd-grupo="sucursales" aria-describedby="dd-producto-sucursales-ayuda">
+<% for (const s of _k.sucursales) { -%>
+          <%- include('../../componentes/chip-casilla', { nombre: 'sucursales', valor: s.id, etiqueta: s.nombre, marcada: _esEncargado, deshabilitada: _esEncargado, id: 'dd-producto-suc-' + s.id, atributos: { 'data-dd-sucursal': s.id } }) %>
+<% } -%>
+        </div>
+        <p class="dd-campo__error small" role="alert" id="dd-producto-sucursales-error" data-dd-error-de="sucursales"></p>
+      </fieldset>
+
+      <fieldset class="mb-2">
+        <legend class="h4 mb-1">Existencias por talla y sucursal</legend>
+        <p class="small text-atenuado mb-3"><%= F5.NOTA_MATRIZ %></p>
+        <div data-dd-matriz></div>
+        <p class="small text-atenuado mb-2" data-dd-matriz-sin-sucursales hidden>Marca al menos una sucursal para capturar pares.</p>
+        <%- _boton({ texto: 'Agregar talla', icono: 'add', variante: 'secundario', tamano: 'pequeno', atributos: { 'data-dd-agregar-talla': '' } }) %>
+        <p class="dd-campo__error small mt-2" role="alert" id="dd-producto-existencias-error" data-dd-error-de="existencias"></p>
+      </fieldset>
+    </form>
+  </div>
+  <div class="dd-modal__pie">
+    <%- _boton({ texto: 'Cancelar', variante: 'secundario', atributos: { 'data-dd-cerrar': 'cancelar' } }) %>
+    <%- _boton({ texto: 'Guardar producto', tipo: 'submit', icono: 'save', atributos: { form: 'dd-form-producto', 'data-dd-guardar-producto': '' } }) %>
+  </div>
+</dialog>

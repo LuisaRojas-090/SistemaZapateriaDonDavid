@@ -67,7 +67,13 @@ export function abrirModal(dialogoOId, { disparador, enfocar } = {}) {
 export function cerrarModal(dialogoOId, motivo = 'cerrar') {
   const dialogo = typeof dialogoOId === 'string' ? document.getElementById(dialogoOId) : dialogoOId;
   if (!dialogo?.open || dialogo.classList.contains('dd-modal--cerrando')) return;
+  let terminado = false;
   const terminar = () => {
+    // Una sola vez: si el respaldo de 400 ms se adelanta a `animationend`, ese listener no debe quedar
+    // colgado y cerrar el modal al terminar la animación de la SIGUIENTE apertura.
+    if (terminado) return;
+    terminado = true;
+    dialogo.removeEventListener('animationend', terminar);
     dialogo.classList.remove('dd-modal--cerrando', 'animate__animated', 'animate__fadeInUp');
     dialogo.close(motivo);
     if (!document.querySelector('dialog[open]')) document.body.classList.remove('dd-sin-desplazamiento');
