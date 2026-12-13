@@ -1,6 +1,6 @@
 # Plan del frontend — Zapatería Don David
 
-> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 8 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4: 09 (D-33), 10 (D-36) y 11 (D-38) aprobados con observaciones y 12 habilitado, ver §9).
+> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 9 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4: 09 (D-33), 10 (D-36), 11 (D-38) y 12 (D-40) aprobados con observaciones; la fase 4 se cierra con la verificación de enlaces de 05 (D-41c), ver §9).
 > Fuentes: `docs/Equipo5_GTI174.pdf`, `docs/especificacion-funcional.md` (fuente única de verdad), `docs/datos-semilla.json`, `agents/frontend/01–15` y `agents/backend/01–11`.
 > Las decisiones citadas como **D-xx** están en `docs/decisiones.md`.
 
@@ -315,8 +315,10 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | 4 | 09 Administración | **Aprobado con observaciones** | 13/12/2026 | D-33 a D-35 | 4/4 criterios y 4/4 criterios de fase. Escenarios 9 y 17 cerrados; 16 cumplido en la parte de 09, se cierra con 11. Revisión en §9.6. Observaciones: textos provisionales y 3 estilos en línea (D-34); registro de extensiones de API por 02 (D-35). Las revisiones de 06, 07 y 08 no están registradas en esta copia del plan (sus entregas se integraron con el PR #6); el equipo humano debe confirmar su estado. |
 | 4 | 10 Punto de venta | **Aprobado con observaciones** | 13/12/2026 | D-36, D-37 | 3/4 criterios completos; el 4.º (venta visible en K1 y K6) se cumple en datos y API, y la parte de pantalla la cierran 11 y 12. 4/4 criterios de fase. Escenario 13 cerrado; 12 cumplido en la parte de 10, se cierra con 11 y 12. Revisión en §9.7. Entrega `enviarVenta` para 13. |
 | 4 | 11 Traspasos y movimientos | **Aprobado con observaciones** | 13/12/2026 | D-38, D-39 | 4/4 criterios y 4/4 criterios de fase. Escenarios 14 y 16 cerrados; 12 cumplido en K6, solo falta K1 (12). Revisión en §9.8. Observaciones: texto del 409 provisional y encargo menor a 02 para M-TR-06 y M-TR-05 en F9 (D-39); textos A11-9 provisionales. |
-| 4 | 12 Dashboard (Informes) | **Habilitado** | 13/12/2026 | D-38 | Siguiente en el orden de la fase 4. Además de su encargo: cerrar el escenario 12 en K1 y mostrar "Traspasos por recibir (n)" con `repos.traspasos.listar({ estado: 'En tránsito' })` o `listarTraspasos(...).traspasos.filter(t => t.puedeRecibir)` (reporte de 11 §6); el acceso va a `/panel/traspasos`. |
-| 5–7 | 13–15 | Pendiente | — | — | 12: K1 debe mostrar las ventas de mostrador en "Dinero vendido hoy", corte de caja, "Ventas realizadas hoy" y reporte (escenario 12), usando `listarVentas`/`GET /ventas` o `RepositorioInformes`; el acceso "Nueva venta" va a `/panel/punto-de-venta`. 13: consume `/js/punto-de-venta/enviar-venta.js` (D-37). |
+| 4 | 12 Dashboard (Informes) | **Aprobado con observaciones** | 13/12/2026 | D-40, D-41 | 4/4 criterios y 4/4 criterios de fase. Escenarios 8, 12 y 18 cerrados. Revisión en §9.9. Observaciones: A12-6 (periodos en días calendario) pendiente de confirmación del equipo humano; estilos de impresión y en línea temporales hasta que 05 y 03 publiquen sus clases (D-41a, b); registro de extensiones de API por 02 (D-41d); textos A12-10 provisionales. |
+| 4 | (cierre de fase) | **Pendiente** | 13/12/2026 | D-41c | Los 7 módulos están entregados. Falta que 05 haga la verificación final de enlaces (incluye los accesos directos de K1) y que el equipo humano confirme el estado de 06, 07 y 08 (ver la fila de 09). |
+| 5 | 13 Sincronización local | **Habilitado** (condicionado) | 13/12/2026 | D-40 | Condición: "Punto de venta y apartados aprobados". 10 está aprobado (D-36). 07 se integró con el PR #6, pero su revisión no está registrada en esta copia: el equipo humano lo confirma antes de lanzar 13. 13 consume `/js/punto-de-venta/enviar-venta.js` (D-37) y las acciones con `idOperacion` de 07. |
+| 6–7 | 14–15 | Pendiente | — | — | — |
 
 ### 9.1 Contratos publicados
 
@@ -501,3 +503,37 @@ Catálogo `/dev/componentes` a 360 y 1280 px (también a 768 y 1440 px y al impr
 **Escenarios:** 14 y 16 cerrados; 12 cumplido en K6 (10 y 11), se cierra con 12 (K1).
 
 **Siguiente paso:** se habilita **12 Dashboard (Informes)**.
+
+### 9.9 Revisión de 12 Dashboard (Informes) (13/12/2026) — APROBADO con observaciones
+
+**Criterios de `agents/frontend/12-dashboard.md`:**
+
+| Criterio | Estado | Verificación del orquestador |
+|---|---|---|
+| Escenario 8 de la §15 (corte de caja) | ✅ | Prueba unitaria, prueba de API y recorrido HTTP propio con el servidor real. `AP-000001` ($1,199) con anticipo de $180: "Productos en apartado" = 1 y "Dinero vendido hoy" no cambia. La entrega cobra solo el saldo (`V-000003` $1,019). En el corte aparecen "Venta · Efectivo" y "Anticipo · Transferencia". **Cerrado** |
+| Escenario 18 de la §15 (CSV y PDF) | ✅ | CSV de 30 días por HTTP: `text/csv; charset=utf-8`, `Content-Disposition` con `reporte-ventas-2026-12-13.csv`, BOM, `\r\n` y acentos correctos. En la captura `k1-impresion` el PDF solo muestra el encabezado "Zapatería Don David — Reporte de ventas", la línea, los totales y el ranking, sin barra ni controles. **Cerrado** (QA lo repite en e2e) |
+| Ninguna gráfica en la pantalla | ✅ | Todo son tablas y listas; prueba de página y capturas. El ícono `bar_chart` del título es un ícono, no una gráfica |
+| Los totales cuadran (corte = ventas del día + anticipos del día) | ✅ | Medición propia: $2,997 = $2,817 + $180; prueba de invariante del agente; captura `k1-admin-1280` ($27,900 = $27,435 + $465) |
+| El encargado nunca ve datos de otra sucursal | ✅ | Encargado en Don David con una venta en Her-Vaz el mismo día: ni el resumen (corte, ventas del día y stock crítico) ni el CSV contienen Her-Vaz; pruebas unitarias, de API y de página |
+| Proceso: pruebas con reloj fijo (hoy/ayer, anticipo, apartado vencido, stock con 0 y 4 pares, encargado, empate) | ✅ | Todas presentes y en verde, incluido el borde de medianoche en México |
+| Proceso: carga, vacío, error; tablas como tarjetas en celular; impresión | ✅ | Capturas `k1-cargando`, `k1-vacio`, `k1-error` (M-GEN-05 con "Reintentar"), `k1-admin-360` (tarjetas, sin desborde) e `k1-impresion` |
+| Reporte: indicadores definidos para backend/07 | ✅ | §5 del reporte, con una consulta del puerto por indicador y el invariante del corte |
+| **Fase:** `npm run dev` arranca | ✅ | Simulado; `/` → 200; K1 y `/api/v1/informes/resumen` sin sesión → 401 |
+| **Fase:** `npm test` sin errores | ✅ | 398/398 (377 antes; 21 nuevas) |
+| **Fase:** reporte en el formato acordado | ✅ | `docs/reportes/frontend-12-dashboard.md` con 12 capturas, casos de uso, endpoints, ejemplo de CSV, definiciones y pruebas |
+| **Fase:** estándar visual | ✅ con observación | Tema de la §13, componentes de 03, Material Symbols, sin emojis. Ver O-2 |
+| **Reglas:** territorio y dependencias | ✅ | Solo archivos nuevos en `informes`, su reporte y sus capturas; 0 archivos existentes modificados; sin dependencias nuevas |
+| **Reglas:** reglas de negocio solo en el dominio | ✅ | Usa `rangoPeriodo`, `leerPeriodo`, `exigirPantalla`, `revisarVencimientos` y `RepositorioInformes`; la vista no calcula |
+| **Reglas:** todo texto visible sale de la especificación | ✅ con observación | Textos literales de K1 y de la definición del agente. Los de A12-10 son provisionales (D-41) |
+| **Reglas:** cambios de contrato registrados | ⚠️ | Campos adicionales que no rompen nada (`generado`, `fecha`, `linea`, `desde`, `hasta`); los registra 02 (D-41d) |
+
+**Observaciones (no bloquean):**
+- O-1: A12-6. Los periodos de 7 y 30 días son días calendario completos, según `rangoPeriodo` del dominio. Falta la confirmación del equipo humano (D-41).
+- O-2: El bloque `<style media="print">` y los dos `style` en línea son temporales. Se quitan cuando 05 oculte la barra al imprimir (D-41a) y 03 publique sus clases (D-41b).
+- O-3: 02 registra las extensiones de la API (D-41d).
+- O-4: Los textos de A12-10 están pendientes del equipo humano.
+- O-5: La entrega no está en commit; la sube el equipo humano.
+
+**Escenarios:** 8, 12 y 18 cerrados. Con esto, todos los escenarios de la fase 4 tienen responsable cerrado.
+
+**Siguiente paso:** se cierra la fase 4 cuando 05 termine la verificación final de enlaces (D-41c). **13 Sincronización local** queda habilitado si el equipo humano confirma que 07 Apartados está aprobado.
