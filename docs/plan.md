@@ -1,0 +1,296 @@
+# Plan del frontend — Zapatería Don David
+
+> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 1.
+> Fuentes: `docs/Equipo5_GTI174.pdf`, `docs/especificacion-funcional.md` (fuente única de verdad), `docs/datos-semilla.json`, `agents/frontend/01–15` y `agents/backend/01–11`.
+> Las decisiones citadas como **D-xx** están en `docs/decisiones.md`.
+
+---
+
+## 1. Inventario (paso 1 del proceso)
+
+### 1.1 Entidades (especificación §5)
+
+| # | Entidad | Clave | Notas para los agentes |
+|---|---|---|---|
+| 1 | Sucursal | `id` | `nombre` único sin distinguir mayúsculas; una sola `principal`; `activa`; `whatsapp` opcional de 10 dígitos |
+| 2 | Usuario | `id` (`usuario` único global) | Personal y clientes; `contrasenaTemporal`; `activo`; `sucursalId` solo para encargado y vendedor |
+| 3 | Cliente | `usuarioId` | `bloqueado`, `motivoBloqueo`, `incumplimientos[]` (folios), `incumplimientosBase` |
+| 4 | Producto | `sku` | `precio` en dinero; `tallas` = todas las registradas; `fotos` con 4 ranuras; `masVendidoSemilla` |
+| 5 | Existencia | (`sku`, `sucursalId`, `talla`) | `pares` ≥ 0; una fila con 0 pares conserva la talla |
+| 6 | Venta | `folio` `V-000001` | `origen` Mostrador/Apartado; `partidas[]`; `idOperacion` |
+| 7 | Anticipo | `id` | Ingreso de caja del apartado; entra en el corte de caja |
+| 8 | Apartado | `folio` `AP-000001` | 7 estados (§7.1); `historial[]`; `paresSeparados`; `cuentaIncumplimiento` |
+| 9 | Traspaso | `folio` `T-000001` | 3 estados (§7.2); `envio`, `recepcion` y `cancelacion` |
+| 10 | Movimiento | `id` | Bitácora de solo inserción; 5 tipos (§7.3) |
+| 11 | Operación sincronizada | `idOperacion` (UUID) | `resultado` aplicada/rechazada; da la idempotencia |
+
+Las 11 tienen normalizador en `src/dominio/entidades/` (agente 02) y puerto en `src/aplicacion/puertos/`, más los puertos `RepositorioFolios`, `RepositorioInformes`, `RepositorioSesiones`, `AlmacenFotos` y `UnidadDeTrabajo`.
+
+### 1.2 Roles (especificación §4)
+
+| Rol | Sucursal | Pantalla inicial | Pantallas del panel (orden del menú) |
+|---|---|---|---|
+| `admin` | Todas | `/panel/informes` | Informes · Inventario · Punto de venta · Apartados · Movimientos · Traspasos · Clientes · Empleados · Sucursales |
+| `encargado` | Asignada; puede cambiar "Trabajando en" | `/panel/informes` | Informes · Inventario · Punto de venta · Apartados · Movimientos · Traspasos (con datos de su sucursal) |
+| `vendedor` | Asignada; puede cambiar "Trabajando en" | `/panel/punto-de-venta` | Punto de venta · Apartados · Movimientos · Traspasos |
+| `cliente` | — | `siguiente` o `/catalogo` | Sitio público; apartar y Mis apartados |
+
+Acciones con restricción (§4.2): subir fotos (admin); inventario (admin en todas las sucursales, encargado solo en la suya); extender y cancelar apartados (admin, encargado); simular vencimiento (admin, encargado, fuera de producción); recibir un traspaso (admin, o la sucursal de trabajo igual al destino); cancelar un traspaso (admin, o la sucursal de trabajo igual al origen); sucursales, empleados y desbloqueos (solo admin); apartar (solo un cliente no bloqueado). **Todo se valida en el servidor.**
+
+### 1.3 Reglas de negocio (especificación §6)
+
+Todas viven en `src/dominio/reglas-negocio/` (agente 02). En la columna "Usa", el agente que las aplica en sus casos de uso.
+
+| Regla | Contenido | Archivo del dominio | Usa |
+|---|---|---|---|
+| 6.1 | Anticipo sugerido 15 % (redondeado); mínimo `techo(10 %)`; no mayor que el total | `apartados.js` | 06 (detalle), 07 |
+| 6.2 | Plazo de 30 días; se extiende una sola vez (máximo 60) | `apartados.js` | 07 |
+| 6.3 | Separación de pares al recibir el anticipo (M-AP-04) | `apartados.js` | 07 |
+| 6.4 | Entrega: venta por el saldo, `origen = Apartado` (M-AP-05) | `apartados.js`, `ventas.js` | 07 |
+| 6.5 | Cancelación: los pares separados regresan | `apartados.js` | 07 |
+| 6.6 | Vencimiento y su revisión (al iniciar, cada hora y antes de leer) | `apartados.js` | 07 (09 y 12 la invocan) |
+| 6.7 | Bloqueo con 2 incumplimientos activos; desbloqueo con base | `clientes.js` | 07, 09 |
+| 6.8 | Solicitud duplicada → "Ya tenías esta solicitud" | `apartados.js` | 07 |
+| 6.9 | Disponibilidad pública solo en sucursales activas | `inventario.js` | 06 |
+| 6.10 | Sucursal de trabajo ("Trabajando en") | `permisos.js` (`sucursalesVisibles`) | 04, 05 y todos los módulos |
+| 6.11 | Traspasos: descuento, en tránsito, recepción y cancelación | `traspasos.js` | 11 |
+| 6.12 | Stock crítico de 1 a 3 pares por modelo y sucursal | `inventario.js` | 12 |
+| 6.13 | Más vendidos: 3 de los últimos 30 días, completados con la semilla | `catalogo.js` | 06 |
+| 6.14 | Producto en varias sucursales: alta suma, edición reemplaza | `inventario.js` | 08 |
+| 6.15 | Baja de producto: existencias en 0, sigue en el catálogo | `inventario.js` | 08 |
+| 6.16 | Sucursal inactiva oculta (apartar, catálogo, destinos, empleados) | `inventario.js`, `permisos.js` | 06, 07, 09, 11 |
+| 6.17 | Fotos: 4 por modelo, solo admin, 800 px, JPEG/PNG/WebP de 2 MB | `inventario.js` | 08 |
+| 6.18 | Folios consecutivos de 6 dígitos; `V-PEND-n` sin conexión | `aplicacion/comun/folios.js` | 07, 10, 11, 13 |
+| 6.19 | Contraseñas: mínimo 6; temporales de 8 caracteres, mostradas una vez | `reglas-campos/*`, `seguridad/contrasenas.js` | 04, 09 |
+| 6.20 | Sesión de 30 min con renovación; se regenera al entrar | — (middleware) | 04 |
+| 6.21 | Bitácora: cada cambio deja un movimiento con quién lo hizo | `aplicacion/comun/bitacora.js` | 07, 08, 10, 11 |
+
+### 1.4 Pantallas (especificación §8)
+
+| Clave | Ruta | Acceso | Layout | Dueño | Formularios |
+|---|---|---|---|---|---|
+| P1 Portada | `/` | público | publico | 06 | buscador (F6.buscar) |
+| P2 Catálogo | `/catalogo` | público | publico | 06 | F6 |
+| P3 Detalle | `/producto/:sku` | público | publico | 06 | selección de sucursal y talla (sin captura) |
+| P4 Apartar | `/apartar/:sku` | cliente | publico | 07 | F4 |
+| P5 Mis apartados | `/mis-apartados` | cliente | publico | 07 | — |
+| P6 Iniciar sesión | `/iniciar-sesion` | todos | simple | 04 | F1 |
+| P7 Crear cuenta | `/crear-cuenta` | público | simple | 04 | F2 |
+| P8 Cambiar contraseña | `/cambiar-contrasena` | con sesión | simple | 04 | F3 |
+| — Redirección del panel | `/panel` | personal | — | 05 | — |
+| K1 Informes | `/panel/informes` | admin, encargado | panel | 12 | F12 (periodo) |
+| K2 Inventario | `/panel/inventario` | admin, encargado | panel | 08 | F5 + F14 (buscar, categoría) |
+| K3 Punto de venta | `/panel/punto-de-venta` | personal | panel | 10 | **F13** |
+| K4 Apartados | `/panel/apartados` | personal | panel | 07 | F7, F8 + F14 (estado, buscar) |
+| K5 Traspasos | `/panel/traspasos` | personal | panel | 11 | F9 + F14 (estado) |
+| K6 Movimientos | `/panel/movimientos` | personal | panel | 11 | F12 |
+| K7 Clientes | `/panel/clientes` | admin | panel | 09 | F14 (buscar) |
+| K8 Empleados | `/panel/empleados` | admin | panel | 09 | F11 (+ F11.sucursal para reasignar) |
+| K9 Sucursales | `/panel/sucursales` | admin | panel | 09 | F10 (+ F10.whatsapp para "Editar WhatsApp") |
+| Acceso denegado | (cualquier `/panel/*` sin permiso) | — | simple | 05 | — |
+| Solo personal | (`/panel/*` sin sesión de personal) | — | simple | 05 | — |
+| 404 | (ruta inexistente) | — | simple | 05 | — |
+| 500 | (error) | — | simple | 05 | — |
+| Catálogo de componentes | `/dev/componentes` | fuera de producción | simple | 03 | todos (demostración) |
+| Sin conexión | (lo sirve el Service Worker) | personal | simple | 13 | — |
+
+Toda pantalla lleva: estado de carga (esqueleto), estado vacío, estado de error con "Reintentar" y versión de celular sin desplazamiento horizontal a 360 px.
+
+---
+
+## 2. Cobertura de formularios (paso 2)
+
+### 2.1 Resultado de la verificación
+
+| Formulario | Pantalla | Tabla completa | Observación |
+|---|---|:-:|---|
+| F1 Iniciar sesión | P6 | ✔ | — |
+| F2 Crear cuenta | P7 | ✔ | — |
+| F3 Cambiar contraseña | P8 | ✔ | — |
+| F4 Apartar | P4 | ✔ | — |
+| F5 Producto | K2 | ✔ | — |
+| F6 Filtros del catálogo | P1, P2 | parcial (en prosa) | Tiene rangos y placeholders; suficiente |
+| F7 Anticipo | K4 | ✔ | — |
+| F8 Entrega | K4 | parcial (en prosa) | Un solo campo (`formaPago`); suficiente |
+| F9 Traspaso | K5 | ✔ | — |
+| F10 Sucursal | K9 | ✔ | También cubre "Editar WhatsApp" (D-04) |
+| F11 Empleado | K8 | ✔ | También cubre la reasignación de sucursal (D-04) |
+| F12 Filtros de movimientos y periodo | K6, K1 | parcial (en prosa) | Suficiente |
+| **Sin tabla** | K3 (sucursal, buscar, marca, talla, cantidad, forma de pago) | ✖ | Se crea **F13** (D-03) |
+| **Sin tabla** | K2 buscar y categoría · K4 estado y buscar · K5 filtro del historial · K7 buscar | ✖ | Se crea **F14** (D-03) |
+| Sin tabla, no requiere | Selector "Trabajando en" (6.10), panel de accesibilidad (§13.5) | — | Lista cerrada sin captura libre |
+
+**Conclusión:** F1–F12 cubren todas las pantallas excepto K3 y los filtros del panel. Esos huecos se cubren con F13 y F14, definidas por el orquestador a partir de los textos de §8.2 y **pendientes de aprobación humana** (D-03). No bloquean la fase 1.
+
+### 2.2 F13 Punto de venta (provisional, D-03)
+
+| campo | etiqueta | control | oblig. | mín | máx | formato o regla | placeholder | ayuda |
+|---|---|---|:-:|---|---|---|---|---|
+| sucursal | Sucursal | selector (admin: sucursales activas; encargado y vendedor: fija en su sucursal de trabajo, deshabilitado) | sí | — | — | activa y visible para el usuario | Selecciona sucursal | — |
+| buscar | Buscar por SKU o nombre | búsqueda | no | 0 | 60 | se recorta; sin distinguir mayúsculas ni acentos | Ej. DD-1110 o Bota | — |
+| marca | Filtrar por marca | selector | no | — | — | marcas con existencia en la sucursal; opción "Todas" | Todas las marcas | — |
+| talla | Talla | selector por tarjeta "Talla N (n disp)" | sí | — | — | disponibles = existencia − pares ya en el ticket; las agotadas no aparecen | — | — |
+| pares (partida) | Cant. | botones − / + | sí | 1 | disponible | entero | — | — |
+| formaPago | Forma de pago | selector | sí | — | — | Efectivo (predeterminado), Tarjeta de débito, Tarjeta de crédito, Transferencia | — | — |
+
+Validación del ticket: M-VE-01 (sin partidas) y M-VE-02 (existencia insuficiente), con `ventas.js` del dominio.
+
+### 2.3 F14 Filtros del panel (provisional, D-03)
+
+| Pantalla | campo | etiqueta | control | regla | placeholder |
+|---|---|---|---|---|---|
+| K2 | buscar | Buscar | búsqueda (0–60) | SKU, nombre o marca; en el navegador | Buscar por SKU, nombre o marca |
+| K2 | categoria | Categoría | selector | "Todas" + 5 categorías | Todas las categorías |
+| K4 | estado | Estado | selector | "Vivos" (predeterminado), "Todos" o cada uno de los 7 estados | — |
+| K4 | buscar | Buscar | búsqueda (0–60) | folio o usuario del cliente | Folio o cliente |
+| K5 | estado | Mostrar | selector | Todos · En tránsito · Recibidos · Cancelados | — |
+| K7 | buscar | Buscar | búsqueda (0–60) | nombre, usuario o teléfono | Nombre, usuario o teléfono |
+
+Archivos del dominio (agente 02): `src/dominio/reglas-campos/punto-de-venta.js` (F13) y ampliar `filtros-panel.js` (F12 + F14).
+
+---
+
+## 3. Fases
+
+| Fase | Agentes | Condición para iniciar | Escenarios que deben pasar al cerrar |
+|---|---|---|---|
+| 1 | 02 Arquitecto | Este plan publicado; F13 y F14 aprobadas o aceptadas como provisionales | Pruebas unitarias del dominio y de contrato (simulado) |
+| 2 | 03 Diseño UI | `npm run dev` arranca y existe `docs/contratos/` | Catálogo `/dev/componentes` a 360 y 1280 px |
+| 3 | 04 Autenticación → 05 Navegación | Catálogo de componentes publicado | 1, 2, 3, 20, 21 y la parte de página del 15 (con una ruta de prueba) |
+| 4 | 06 → 07 → 08 → 09 → 10 → 11 → 12 (en orden; cada módulo se aprueba antes del siguiente) | Layouts, sesión y guardias listos | 06: 4, 5 · 07: 6, 7, 8 (anticipo), 9 (bloqueo) · 08: 10, 11, 15 (API) · 09: 9 (desbloqueo), 16, 17 · 10: 12, 13 · 11: 14 · 12: 8 (corte de caja), 18 · cierre: 05 verifica los enlaces |
+| 5 | 13 Sincronización local | Punto de venta y apartados aprobados | 19 |
+| 6 | 14 QA | Todas las pantallas de §1.4 existen | Los 23 en escritorio y celular (incluidos 22 y 23); cero defectos críticos o altos |
+| — | Entrega a `backend/01` | Reporte de QA aprobado | — |
+| 7 | 15 Integrador | Reporte final de `backend/11` | Los 23 en modo PostgreSQL |
+
+Criterios generales para pasar de fase: `npm run dev` y `npm test` sin errores; reporte del agente entregado; las pantallas nuevas cumplen el estándar visual en celular y escritorio; los escenarios de la fase pasan.
+
+---
+
+## 4. Encargos por agente
+
+Cada encargo remite a su definición en `agents/frontend/NN-*.md`. Aquí solo va lo que el orquestador agrega o precisa.
+
+| Agente | Construye | Consume | Publica | Se verifica con |
+|---|---|---|---|---|
+| 02 Arquitecto | Proyecto base, dominio (11 entidades, reglas F1–F14, reglas de negocio 6.1–6.21, permisos, mensajes y errores), puertos, servicios comunes, repositorios simulados, contenedor, cargador de rutas y de **tareas** (D-11), manejador de errores, `reiniciar.js` del simulado | Especificación §2–7, 9–11; semilla | `docs/contratos/api.md`, `openapi.yaml`, `puertos.md`, `README.md` de contratos; `/js/dominio/` | Sus criterios + pruebas de contrato; descuento atómico (base del escenario 13) |
+| 03 Diseño UI | Tema, componentes EJS y JS de UI, catálogo `/dev/componentes` | Reglas de campos (`atributosHtml`) | `docs/contratos/componentes.md` | Sus criterios; escenarios 21 y 22 (componente de accesibilidad y tabla responsiva) |
+| 04 Autenticación | P6–P8, sesión, guardias, limitador, contraseñas | Permisos, reglas F1–F3, puertos de usuarios y clientes | `docs/contratos/guardias.md`; `generarContrasenaTemporal` | Escenarios 1, 2, 3, 20 y la parte de inicio de sesión del 17 |
+| 05 Navegación | 3 layouts, parciales, menú por rol, "Trabajando en", 403/404/500/solo personal, espacio para el indicador de sincronización | `PANTALLAS`, guardias, componentes | `docs/contratos/rutas.md`, `layouts.md` | Escenarios 15 (página), 21 y 22; verificación final de enlaces |
+| 06 Catálogo | P1–P3, tarjeta de producto, API `/catalogo/*` | `catalogo.js`, `inventario.js`, layout publico | `docs/contratos/tarjeta-producto.md`; `consultarDetalle` | Escenarios 4, 5 y la parte de catálogo del 16 |
+| 07 Apartados | P4, P5, K4, casos de uso, revisión de vencimientos y su tarea horaria | `apartados.js`, `clientes.js`, tarjeta, guardias | `revisarVencimientos`; acciones con `idOperacion` | Escenarios 6, 7, 8 (anticipo y entrega) y 9 (bloqueo) |
+| 08 CRUD Inventario | K2, modal F5, fotos, API `/productos` | `inventario.js`, `AlmacenFotos` | `?nuevo=1&suc=` funcionando | Escenarios 10, 11 y 15 (`POST /productos` como vendedor → 403) |
+| 09 Administración | K7, K8, K9 | `generarContrasenaTemporal`, `revisarVencimientos` | `listarEmpleadosDeSucursal` | Escenarios 9 (desbloqueo), 16 y 17 |
+| 10 Punto de venta | K3 (F13), API de ventas | `ventas.js`, descuento atómico | `enviarVenta(venta)` | Escenarios 12 y 13 |
+| 11 Traspasos y movimientos | K5, K6 | `traspasos.js`, `listarEmpleadosDeSucursal` | — | Escenario 14; destinos sin sucursales inactivas (16) |
+| 12 Dashboard | K1, CSV, impresión | `RepositorioInformes`, `revisarVencimientos` | Definición exacta de cada indicador (para backend/07) | Escenarios 8 (corte de caja) y 18 |
+| 13 Sincronización | `sw.js`, cola, indicador, `POST /sincronizacion` | `enviarVenta`, acciones de 07, `RepositorioOperaciones` | — | Escenario 19 |
+| 14 QA | Suite e2e, trazabilidad, defectos | Todo | `docs/qa/**` | Los 23 escenarios |
+| 15 Integrador | Cambio a PostgreSQL por `MODO_DATOS` | Reportes del backend | `docs/integracion.md` | Los 23 en PostgreSQL |
+
+---
+
+## 5. Territorios de archivos
+
+Un archivo tiene un solo dueño. Esta tabla **reemplaza** la de `agents/frontend/01-orquestador.md` con los ajustes de D-08 (marcados con ➕).
+
+| Agente | Dueño de |
+|---|---|
+| 01 Orquestador | `docs/plan.md`, `docs/decisiones.md`, `docs/contratos/CAMBIOS.md`, `docs/reportes/frontend-01-orquestador.md` |
+| 02 Arquitecto | `package.json`, `.env.example`, ➕`.gitignore`, `src/servidor.js`, `src/app.js`, `src/configuracion/**`, `src/dominio/**`, `src/aplicacion/puertos/**`, `src/aplicacion/comun/**`, `src/infraestructura/simulado/**` (incluye ➕`reiniciar.js`), `src/presentacion/rutas/index.js` (cargador de rutas y ➕de tareas), `src/presentacion/middlewares/errores.js`, `pruebas/contratos/**`, ➕`pruebas/unitarias/dominio/**`, `docs/contratos/**` **excepto** los archivos asignados abajo a otros agentes |
+| 03 Diseño UI | `src/presentacion/publico/css/**`, `src/presentacion/vistas/componentes/**` (**excepto** `tarjeta-producto.ejs`), `src/presentacion/publico/js/ui/**`, `src/presentacion/vistas/paginas/catalogo-componentes.ejs`, ➕`src/presentacion/modulos/dev/**`, ➕`docs/contratos/componentes.md` |
+| 04 Autenticación | `src/aplicacion/casos-uso/autenticacion/**`, `src/presentacion/modulos/autenticacion/**`, `src/presentacion/middlewares/sesion.js`, `src/presentacion/middlewares/guardias.js`, `src/seguridad/contrasenas.js`, ➕`src/seguridad/limitadores.js` (etapa A), `src/presentacion/vistas/paginas/autenticacion/**`, `src/presentacion/publico/js/autenticacion/**`, ➕`pruebas/unitarias/autenticacion/**`, ➕`pruebas/api/autenticacion/**`, ➕`docs/contratos/guardias.md` |
+| 05 Navegación | `src/presentacion/vistas/layouts/**`, `src/presentacion/vistas/parciales/**` (**excepto** `parciales/sincronizacion/**`), `src/presentacion/modulos/navegacion/**`, `src/presentacion/vistas/paginas/errores/**`, `src/presentacion/publico/js/navegacion/**`, `src/presentacion/publico/img/**`, ➕`pruebas/unitarias/navegacion/**`, ➕`pruebas/api/navegacion/**`, ➕`docs/contratos/rutas.md`, ➕`docs/contratos/layouts.md` |
+| 06 Catálogo | Territorio de módulo `catalogo` + ➕`src/presentacion/vistas/componentes/tarjeta-producto.ejs` + ➕`docs/contratos/tarjeta-producto.md` |
+| 07 Apartados | Territorio de módulo `apartados` (incluye ➕`src/presentacion/modulos/apartados/tareas.js`) |
+| 08 CRUD | Territorio de módulo `inventario` |
+| 09 Administración | Territorio de módulo `administracion` |
+| 10 Punto de venta | Territorio de módulo `punto-de-venta` |
+| 11 Traspasos | Territorios de módulo `traspasos` y ➕`movimientos` |
+| 12 Dashboard | Territorio de módulo `informes` |
+| 13 Sincronización | `src/presentacion/publico/sw.js`, `src/presentacion/publico/js/sincronizacion/**`, `src/aplicacion/casos-uso/sincronizacion/**`, `src/presentacion/modulos/sincronizacion/**`, ➕`src/presentacion/vistas/parciales/sincronizacion/**`, ➕`src/presentacion/vistas/paginas/sincronizacion/**` (página "Sin conexión"), ➕`pruebas/unitarias/sincronizacion/**`, ➕`pruebas/api/sincronizacion/**` |
+| 14 QA | `pruebas/e2e/**` (**excepto** `integracion/**`), `playwright.config.js`, `docs/qa/**` (**excepto** `docs/qa/defectos/B-*.md`) |
+| 15 Integrador | `docs/integracion.md`, `pruebas/e2e/integracion/**` |
+
+**Territorio de módulo** `<m>`: `src/aplicacion/casos-uso/<m>/**`, `src/presentacion/modulos/<m>/**`, `src/presentacion/vistas/paginas/<m>/**`, `src/presentacion/publico/js/<m>/**`, `pruebas/unitarias/<m>/**`, `pruebas/api/<m>/**`.
+
+Cada agente es dueño de su reporte `docs/reportes/frontend-NN-<nombre>.md`.
+
+### 5.1 Cambio de dueño al pasar al backend (D-09)
+
+| Archivo | Etapa A | Etapa B |
+|---|---|---|
+| `.env.example` | 02 | backend/11 (lo completa) |
+| `src/seguridad/limitadores.js` | 04 (almacén en memoria) | backend/04 (almacén en PostgreSQL) |
+| Scripts de `package.json` (`db:*`, `test:contratos:postgres`, `levantar`…) | 02 | Los aplica 02 a pedido de backend/02 y backend/11 (o los autoriza el orquestador) |
+| Montaje de middlewares en `src/app.js` | 02 | backend/09, con autorización del orquestador |
+| `docs/contratos/postgres.md` · `docs/contratos/esquema.md` | — | backend/02 · backend/03 |
+| `docs/qa/defectos/B-*.md` | — | backend/10 |
+| Tarea horaria de vencimientos | 07 (`modulos/apartados/tareas.js`) | backend/06 (`src/infraestructura/tareas/vencimientos.js`) |
+| `scripts/**`, `Dockerfile`, `docker-compose*.yml` | — | backend/11 (y backend/03 para `docker-compose.db.yml`) |
+
+---
+
+## 6. Escenarios de aceptación → agente responsable
+
+El **responsable** hace que el escenario pase al cerrar su fase y lo cita en su reporte; los **colaboradores** entregan una pieza necesaria. QA (14) los ejecuta todos en la etapa A y el integrador (15) en PostgreSQL. ★ = también lo cubre backend/10 a nivel de API.
+
+| # | Escenario (resumen) | Responsable | Colaboran | Fase |
+|---|---|---|---|---|
+| 1 ★ | Inicio de sesión por rol → pantalla inicial; contraseña temporal obliga a cambiarla | 04 | 05 (pantallas iniciales), 02 (`pantallaInicial`) | 3 |
+| 2 ★ | 5 intentos fallidos → M-AUT-02 | 04 | — (D-05) | 3 |
+| 3 | El cliente crea su cuenta y vuelve a la página de origen | 04 | 05 (enlace "Entrar" con `siguiente`) | 3 |
+| 4 | Catálogo filtrado por Her-Vaz resalta el chip; la URL se restaura | 06 | — | 4 |
+| 5 | DD-1110 en El Inge, talla 30 → sugiere Her-Vaz; el botón cambia | 06 | — | 4 |
+| 6 ★ | Apartar DD-1110 t30 en Her-Vaz; duplicado; WhatsApp cambia el estado | 07 | 06 (detalle → apartar) | 4 |
+| 7 ★ | Confirmar; anticipo menor al 10 % rechazado; sugerido → baja la existencia, movimiento `Salida` | 07 | 05 ("Trabajando en" Her-Vaz, D-07) | 4 |
+| 8 ★ | Entrega cobra el saldo; corte de caja con anticipo y saldo | 07 | 12 (corte de caja) | 4 (cierra con 12) |
+| 9 ★ | Vencer 2 → bloqueo; no puede apartar; el admin desbloquea | 07 | 09 (desbloqueo en K7) | 4 (cierra con 09) |
+| 10 ★ | Alta en Don David y Her-Vaz; catálogo; editar y desmarcar → baja con movimiento | 08 | 06 (aparece en el catálogo) | 4 |
+| 11 ★ | El encargado solo da de alta en su sucursal; no ve fotos | 08 | 04 (contexto) | 4 |
+| 12 ★ | Venta de 2 modelos: existencia, folio, informes y movimientos | 10 | 11 (K6), 12 (K1) | 4 (cierra con 12) |
+| 13 ★ | Dos ventas simultáneas del último par → una recibe M-VE-02 | 10 | 02 (descuento atómico y unidad de trabajo) | 4 |
+| 14 ★ | Traspaso Don David → Her-Vaz; El Inge no recibe; Her-Vaz recibe; otro cancelado | 11 | 05 ("Trabajando en", D-07) | 4 |
+| 15 ★ | Vendedor en `/panel/inventario` → 403; `POST /api/v1/productos` → 403 | 05 (página) y 08 (API) | 04 (guardias) | 3 (página) / 4 (API) |
+| 16 | Desactivar El Inge → fuera del catálogo y de los destinos; la principal no se desactiva | 09 | 06 (catálogo), 11 (destinos) | 4 (cierra con 11) |
+| 17 | Crear empleado: contraseña temporal una vez; al entrar debe cambiarla | 09 | 04 (cambio obligatorio) | 4 |
+| 18 | Reporte de 30 días: CSV con acentos; PDF sin barra | 12 | 03 (estilos de impresión de la tabla) | 4 |
+| 19 ★ | Venta sin conexión, sincronización única, conflicto | 13 | 10 (`enviarVenta`), 07 (acciones con `idOperacion`) | 5 |
+| 20 | La sesión expira a los 30 min (M-AUT-09) | 04 | — | 3 |
+| 21 | Botón de accesibilidad 90–130 %, se conserva, Esc devuelve el foco | 05 | 03 (componente) | 3 |
+| 22 | 360/768/1280/1440 px sin desplazamiento; tablas como tarjetas; menú < 1280 | 05 | 03 y todos los módulos | 6 (verificación final) |
+| 23 | Sin errores en la consola | 14 | Todos | 6 |
+
+Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2 · 09 → 2 · 10 → 2 · 11 → 1 · 12 → 1 · 13 → 1 · 14 → 1 = 22, más el 15, que comparten 05 (página) y 08 (API). **Total: 23, todos asignados.**
+
+---
+
+## 7. Dependencias entre agentes
+
+| Consumidor | Necesita | De |
+|---|---|---|
+| Todos | Dominio, puertos, contenedor, `api.md` | 02 |
+| 04–13 | Componentes y tema | 03 |
+| 05–13 | Guardias, `req.contexto`, `res.locals.sesion` | 04 |
+| 06–13 | Layouts, rutas, espacio del indicador | 05 |
+| 07 | Tarjeta de producto, `consultarDetalle` | 06 |
+| 09, 12 | `revisarVencimientos` | 07 |
+| 09 | `?nuevo=1&suc=` de inventario | 08 |
+| 11 | `listarEmpleadosDeSucursal` | 09 |
+| 12 | Ventas (10), anticipos (07) | 07, 10 |
+| 13 | `enviarVenta` (10), acciones con `idOperacion` (07) | 07, 10 |
+| backend/07 | Definición de indicadores | 12 |
+
+---
+
+## 8. Riesgos y pendientes
+
+| # | Riesgo o pendiente | Mitigación | Ref. |
+|---|---|---|---|
+| R1 | F13 y F14 no están aprobadas por el equipo humano | La fase 1 avanza con ellas como provisionales; si cambian, 02 actualiza solo 2 archivos del dominio | D-03 |
+| R2 | El número de sucursales (PDF y README: 4; semilla: 3) | Se usa la semilla; confirmar con el equipo | D-02 |
+| R3 | Her-Vaz sin personal en la semilla | "Trabajando en" o admin en los escenarios 7 y 14 | D-07 |
+| R4 | La skill `ui-ux-pro-max` no está disponible | 03 aplica §13 y su checklist; la revisión visual la hace el orquestador con QA | D-12 |
+| R5 | Archivos que cambian de dueño en la etapa B | Tabla §5.1; todo cambio se anota en `docs/contratos/CAMBIOS.md` | D-09 |
+| R6 | Escenario 13 en el simulado (un proceso) puede pasar sin probar la concurrencia real | Prueba de contrato del descuento atómico con promesas en paralelo; la concurrencia real la verifica backend/10 | — |
+| R7 | Clave del límite de intentos (IP o IP + usuario) | Se usa IP + usuario; confirmar | D-05 |
