@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= tituloPagina %> · Zapatería Don David</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/img/logo-don-david.png">
+  <%- include('../componentes/recursos-cabeza') %>
+</head>
+<%
+  // Atajo para incluir componentes pasando TODOS los parámetros (evita heredar variables de la página).
+  const c = (nombre, datos) => include('../componentes/' + nombre, datos);
+  const B = (d) => c('boton', Object.assign({ texto: '', variante: 'primario', tamano: 'normal', icono: null, iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: {} }, d));
+  const I = (texto, tono, grupo) => c('insignia', { texto, tono: tono || null, grupo: grupo || null, icono: null });
+  const secciones = [
+    ['tokens', 'Tokens visuales', 'palette'], ['iconos', 'Íconos', 'category'], ['botones', 'Botones', 'smart_button'],
+    ['campos', 'Campos de texto', 'text_fields'], ['selectores', 'Selectores', 'arrow_drop_down_circle'], ['casillas', 'Casillas y radios', 'check_box'],
+    ['formulario', 'Formulario con reglas', 'fact_check'], ['tarjetas', 'Tarjetas e indicadores', 'dashboard'], ['insignias', 'Insignias', 'label'],
+    ['modal', 'Modal y confirmación', 'open_in_new'], ['toasts', 'Notificaciones', 'notifications'], ['tabla', 'Tabla responsiva', 'table'],
+    ['chips', 'Chips', 'sell'], ['buscador', 'Buscador', 'search'], ['carga', 'Carga', 'progress_activity'],
+    ['estados', 'Vacío y error', 'inbox'], ['accesibilidad', 'Accesibilidad', 'accessibility_new'], ['formatos', 'Formatos de datos', 'payments'], ['flotante', 'Botón flotante', 'add_circle'],
+  ];
+-%>
+<body>
+  <a class="dd-visualmente-oculto" href="#contenido">Saltar al contenido</a>
+  <header class="dd-catalogo-encabezado py-3 py-md-4">
+    <div class="container-xl d-flex align-items-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <img class="dd-logo" src="/img/logo-don-david.png" alt="Zapatería Don David" width="168" height="51">
+        <div class="min-w-0 d-none d-sm-block">
+          <p class="mb-0 small fw-semibold text-uppercase" style="letter-spacing:.06em;color:#E9E1CC">Solo desarrollo</p>
+          <h1 class="h2 mb-0 text-white"><%= tituloPagina %></h1>
+        </div>
+      </div>
+      <%- c('panel-accesibilidad', { flotante: false, sobreOscuro: true, id: 'dd-accesibilidad' }) %>
+    </div>
+  </header>
+
+  <div class="container-xl py-4">
+    <h1 class="h2 d-sm-none mb-3"><%= tituloPagina %></h1>
+    <div class="row g-4">
+      <nav class="col-lg-3 d-none d-lg-block" aria-label="Secciones del catálogo">
+        <div class="dd-catalogo-indice dd-tarjeta p-3">
+          <% for (const [id, nombre, icono] of secciones) { %><a href="#<%= id %>"><%- c('icono', { nombre: icono, clase: 'me-2', etiqueta: null, relleno: false }) %><%= nombre %></a><% } %>
+        </div>
+      </nav>
+
+      <main class="col-lg-9 min-w-0" id="contenido" tabindex="-1">
+        <p class="text-atenuado">Referencia viva del tema y de los parciales de <code>vistas/componentes/</code>. Contrato: <code>docs/contratos/componentes.md</code>. Prueba con teclado: <kbd>Tab</kbd>, <kbd>Esc</kbd>, flechas en los radios.</p>
+
+        <!-- ============ TOKENS ============ -->
+        <section class="dd-catalogo-seccion" id="tokens" aria-labelledby="t-tokens">
+          <h2 id="t-tokens"><%- c('icono', { nombre: 'palette', clase: '', etiqueta: null, relleno: false }) %>Tokens visuales</h2>
+          <% const colores = [['--dd-primario','#173B50'],['--dd-primario-oscuro','#0F2A3A'],['--dd-primario-claro','#2E6A8A'],['--dd-acento','#C5A365'],['--dd-fondo','#F5F1E8'],['--dd-superficie','#FFFFFF'],['--dd-superficie-suave','#FAF8F2'],['--dd-borde','#DDD5C2'],['--dd-borde-campo','#CFC6B0'],['--dd-beige','#E9E1CC'],['--dd-exito','#047857'],['--dd-advertencia','#B45309'],['--dd-peligro','#B91C1C'],['--dd-info','#0369A1']]; %>
+          <div class="row g-3 mb-4">
+            <% for (const [token, hex] of colores) { %>
+            <div class="col-6 col-md-4 col-xl-3">
+              <div class="dd-muestra-color mb-1" style="background:<%= hex %>"></div>
+              <code class="small d-block text-truncate"><%= token %></code><span class="small text-atenuado"><%= hex %></span>
+            </div>
+            <% } %>
+          </div>
+          <%- c('tabla-responsiva', { titulo: 'Contraste verificado (WCAG AA, texto normal ≥ 4.5:1)', columnas: [{ clave: 'par', titulo: 'Combinación', principal: true }, { clave: 'razon', titulo: 'Razón', tipo: 'html' }, { clave: 'res', titulo: 'Resultado', tipo: 'html' }], filas: contrastes.map(([par, razon]) => ({ par, razon: razon + ':1', res: '<span class="dd-insignia dd-insignia--exito">AA</span>' })).concat(noCumplen.map(([par, razon, nota]) => ({ par: par + ' — ' + nota, razon: razon + ':1', res: '<span class="dd-insignia dd-insignia--peligro">No cumple</span>' }))), acciones: null, pie: null, vacio: null, id: null, clase: 'mb-4' }) %>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <%- c('tarjeta', { titulo: 'Tipografía · Montserrat', nivel: 'h3', tipo: 'normal', cuerpo: '<p class="h1 mb-1">Título h1 · 700 · 1.75rem</p><p class="h2 mb-1">Título h2 · 700 · 1.25rem</p><p class="h3 mb-2">Título h3 · 700 · 1.125rem</p><p class="mb-1">Texto 400 · 1rem. Botas, guaraches y calzado de trabajo.</p><p class="fw-medium mb-1">Texto destacado 500</p><p class="small mb-2">Pequeño 0.875rem</p><p class="form-label mb-2">Etiqueta de campo 600 · 0.75rem</p><p class="dd-indicador__cifra mb-0">$12,480</p><span class="small text-atenuado">Cifra de indicador 800</span>', acciones: null, interactiva: false, id: null, clase: 'h-100', etiqueta: null, cifra: null, nota: null, icono: null, parcial: null }) %>
+            </div>
+            <div class="col-md-6">
+              <%- c('tarjeta', { titulo: 'Forma, sombra y movimiento', nivel: 'h3', tipo: 'normal', cuerpo: '<ul class="small mb-0 ps-3"><li><b>Radios:</b> tarjetas y modales 16 px · botones y campos 12 px · chips e insignias redondos.</li><li><b>Sombras:</b> <code>--dd-sombra-1</code> tarjetas · <code>-2</code> cursor encima y desplegables · <code>-3</code> modales.</li><li><b>Táctil:</b> 44 × 44 px mínimo en todo control.</li><li><b>Espaciado:</b> base 4 px (utilidades 1–5 de Bootstrap).</li><li><b>Movimiento:</b> rápida 150 ms (cursor, foco) · estándar 300 ms (modales, paneles, toasts) · <code>ease-in-out</code> · sin animación con <code>prefers-reduced-motion</code>.</li></ul><div class="d-flex gap-3 mt-3"><div class="dd-tarjeta p-3 flex-fill text-center small">sombra 1</div><div class="dd-tarjeta p-3 flex-fill text-center small" style="box-shadow:var(--dd-sombra-2)">sombra 2</div><div class="dd-tarjeta p-3 flex-fill text-center small" style="box-shadow:var(--dd-sombra-3)">sombra 3</div></div>', acciones: null, interactiva: false, id: null, clase: 'h-100', etiqueta: null, cifra: null, nota: null, icono: null, parcial: null }) %>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ ÍCONOS ============ -->
+        <section class="dd-catalogo-seccion" id="iconos" aria-labelledby="t-iconos">
+          <h2 id="t-iconos"><%- c('icono', { nombre: 'category', clase: '', etiqueta: null, relleno: false }) %>Íconos · Material Symbols Rounded</h2>
+          <div class="dd-tarjeta p-4">
+            <div class="d-flex flex-wrap gap-3">
+              <% for (const n of ['home','storefront','bookmark','account_circle','login','logout','menu','close','search','tune','info','check_circle','cancel','accessibility_new','text_increase','text_decrease','restart_alt','bar_chart','inventory_2','point_of_sale','bookmark_added','local_shipping','history','group','badge','store','add','edit','delete','save','download','picture_as_pdf','arrow_back','arrow_forward','radio_button_checked','radio_button_unchecked','check_box','check_box_outline_blank','location_on','trending_up','payments','receipt_long','add_shopping_cart','chat','block','cloud_off','sync','steps','sports_soccer','construction','hiking']) { %>
+              <span class="d-inline-flex flex-column align-items-center text-center" style="width:5.5rem"><%- c('icono', { nombre: n, clase: 'fs-4 text-primary', etiqueta: null, relleno: false }) %><code class="small text-truncate w-100"><%= n %></code></span>
+              <% } %>
+            </div>
+            <p class="small text-atenuado mt-3 mb-0">Variante rellena (estado activo): <%- c('icono', { nombre: 'bookmark', clase: 'fs-4', etiqueta: null, relleno: false }) %> → <%- c('icono', { nombre: 'bookmark', clase: 'fs-4', etiqueta: null, relleno: true }) %>. Siempre <code>aria-hidden="true"</code>; los botones de solo ícono llevan <code>aria-label</code>.</p>
+          </div>
+        </section>
+
+        <!-- ============ BOTONES ============ -->
+        <section class="dd-catalogo-seccion" id="botones" aria-labelledby="t-botones">
+          <h2 id="t-botones"><%- c('icono', { nombre: 'smart_button', clase: '', etiqueta: null, relleno: false }) %>Botones</h2>
+          <div class="dd-tarjeta p-4">
+            <% const variantes = [['primario','Guardar','save'],['secundario','Editar','edit'],['fantasma','Ver todo','arrow_forward'],['peligro','Eliminar','delete'],['acento','Entrar','login'],['exito','Cobrar y finalizar venta','point_of_sale']]; %>
+            <%- c('tabla-responsiva', { titulo: null, columnas: [{ clave: 'v', titulo: 'Variante', principal: true }, { clave: 'n', titulo: 'Predeterminado', tipo: 'html' }, { clave: 'd', titulo: 'Deshabilitado', tipo: 'html' }, { clave: 'p', titulo: 'Pequeño', tipo: 'html' }], filas: variantes.map(([v, t, i]) => ({ v, n: B({ texto: t, variante: v, icono: i }), d: B({ texto: t, variante: v, icono: i, deshabilitado: true }), p: B({ texto: t, variante: v, tamano: 'pequeno' }) })), acciones: null, pie: null, vacio: null, id: null, clase: 'mb-3' }) %>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <%- B({ texto: 'Guardando', cargando: true }) %>
+              <%- B({ texto: 'Probar estado cargando (2 s)', variante: 'secundario', icono: 'sync', id: 'demo-cargando' }) %>
+              <%- B({ soloIcono: true, icono: 'edit', etiqueta: 'Editar producto DD-1110', variante: 'secundario' }) %>
+              <%- B({ soloIcono: true, icono: 'delete', etiqueta: 'Eliminar producto DD-1110', variante: 'fantasma' }) %>
+              <%- B({ texto: 'Ir al catálogo', href: '#botones', variante: 'fantasma', iconoFinal: 'arrow_forward' }) %>
+            </div>
+            <p class="small text-atenuado mt-3 mb-0">Estados: encima (cambio de tono 150 ms), foco (anillo azul visible con teclado), activo (baja 1 px), deshabilitado (55 %), cargando (spinner + "Procesando…", deshabilitado y <code>aria-busy</code>).</p>
+          </div>
+        </section>
+
+        <!-- ============ CAMPOS ============ -->
+        <section class="dd-catalogo-seccion" id="campos" aria-labelledby="t-campos">
+          <h2 id="t-campos"><%- c('icono', { nombre: 'text_fields', clase: '', etiqueta: null, relleno: false }) %>Campos de texto (reglas del dominio)</h2>
+          <div class="dd-tarjeta p-4">
+            <div class="dd-formulario__rejilla dd-formulario__rejilla--dos">
+              <%- c('campo', { regla: R.F1.reglas.usuario, valor: '', error: null, contexto: {}, id: 'demo-usuario', icono: 'account_circle', etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }) %>
+              <%- c('campo', { regla: R.F1.reglas.contrasena, valor: '', error: null, contexto: {}, id: 'demo-contrasena', icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }) %>
+              <%- c('campo', { regla: R.F2.reglas.usuario, valor: 'Ana Lopez', error: 'El usuario debe tener 3 o más letras o números, sin espacios.', contexto: {}, id: 'demo-usuario-error', icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }) %>
+              <%- c('campo', { regla: R.F5.reglas.sku, valor: 'DD-1110', error: null, contexto: {}, id: 'demo-sku', icono: null, etiqueta: null, ayuda: 'Bloqueado al editar', deshabilitado: true, soloLectura: false, clase: null, atributos: {} }) %>
+              <%- c('campo', { regla: R.F7.reglas.monto, valor: 195, error: null, contexto: ctxAnticipo, id: 'demo-monto', icono: 'payments', etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }) %>
+              <%- c('campo', { regla: R.F2.reglas.telefono, valor: '', error: null, contexto: {}, id: 'demo-telefono', icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }) %>
+              <%- c('campo', { regla: R.F5.reglas.descripcion, valor: '', error: null, contexto: {}, id: 'demo-descripcion', icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: 'dd-ancho-completo', atributos: {} }) %>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ SELECTORES ============ -->
+        <section class="dd-catalogo-seccion" id="selectores" aria-labelledby="t-selectores">
+          <h2 id="t-selectores"><%- c('icono', { nombre: 'arrow_drop_down_circle', clase: '', etiqueta: null, relleno: false }) %>Selectores</h2>
+          <div class="dd-tarjeta p-4">
+            <div class="dd-formulario__rejilla dd-formulario__rejilla--dos">
+              <%- c('selector', { regla: R.F5.reglas.categoria, valor: '', error: null, contexto: {}, id: 'demo-categoria', opciones: null, placeholder: undefined, etiqueta: null, ayuda: null, icono: null, deshabilitado: false, clase: null, atributos: {} }) %>
+              <%- c('selector', { regla: R.F7.reglas.formaPago, valor: 'Efectivo', error: null, contexto: {}, id: 'demo-forma-pago', opciones: null, placeholder: undefined, etiqueta: null, ayuda: null, icono: 'payments', deshabilitado: false, clase: null, atributos: {} }) %>
+              <%- c('selector', { regla: R.F11.reglas.sucursal, valor: '', error: 'Elige la sucursal.', contexto: ctxEmpleado, id: 'demo-sucursal-error', opciones: null, placeholder: undefined, etiqueta: null, ayuda: null, icono: 'store', deshabilitado: false, clase: null, atributos: {} }) %>
+              <%- c('selector', { regla: R.F13.reglas.sucursal, valor: 2, error: null, contexto: ctxEmpleado, id: 'demo-sucursal-fija', opciones: null, placeholder: null, etiqueta: null, ayuda: 'Encargado y vendedor: fija en su sucursal de trabajo', icono: null, deshabilitado: true, clase: null, atributos: {} }) %>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ CASILLAS Y RADIOS ============ -->
+        <section class="dd-catalogo-seccion" id="casillas" aria-labelledby="t-casillas">
+          <h2 id="t-casillas"><%- c('icono', { nombre: 'check_box', clase: '', etiqueta: null, relleno: false }) %>Casillas, radio-tarjeta y chip-casilla</h2>
+          <div class="row g-3">
+            <div class="col-md-5">
+              <fieldset class="dd-tarjeta p-4 h-100">
+                <legend class="form-label">Marca</legend>
+                <%- c('casilla', { nombre: 'marca', valor: 'Yukon', etiqueta: 'Yukon', marcada: true, deshabilitada: false, conteo: 4, id: null, clase: null, atributos: {} }) %>
+                <%- c('casilla', { nombre: 'marca', valor: 'Duran', etiqueta: 'Duran', marcada: false, deshabilitada: false, conteo: 2, id: null, clase: null, atributos: {} }) %>
+                <%- c('casilla', { nombre: 'marca', valor: 'Cheyenne', etiqueta: 'Cheyenne', marcada: false, deshabilitada: true, conteo: 0, id: null, clase: null, atributos: {} }) %>
+                <%- c('casilla', { nombre: 'solo', valor: '1', etiqueta: 'Solo con existencia', marcada: false, deshabilitada: false, conteo: null, id: null, clase: null, atributos: {} }) %>
+              </fieldset>
+            </div>
+            <div class="col-md-7">
+              <fieldset class="dd-tarjeta p-4 h-100">
+                <legend class="form-label">Elige la sucursal donde quieres apartar</legend>
+                <div class="d-grid gap-2">
+                  <%- c('radio-tarjeta', { nombre: 'suc', valor: 1, titulo: 'Don David', texto: 'Tallas: 25 · 26 · 27 · 30', insignia: { texto: 'Talla 30 disponible', tono: 'exito' }, marcada: true, deshabilitada: false, id: null, clase: null, atributos: {} }) %>
+                  <%- c('radio-tarjeta', { nombre: 'suc', valor: 2, titulo: 'El Inge', texto: 'Tallas: 25 · 26', insignia: { texto: 'Sin talla 30', tono: 'advertencia' }, marcada: false, deshabilitada: false, id: null, clase: null, atributos: {} }) %>
+                  <%- c('radio-tarjeta', { nombre: 'suc', valor: 3, titulo: 'Her-Vaz', texto: 'Sin existencia de este modelo', insignia: { texto: 'Agotado', tono: 'peligro' }, marcada: false, deshabilitada: true, id: null, clase: null, atributos: {} }) %>
+                </div>
+              </fieldset>
+            </div>
+            <div class="col-12">
+              <fieldset class="dd-tarjeta p-4">
+                <legend class="form-label">Sucursales donde existe el producto</legend>
+                <div class="dd-chips" data-dd-grupo="sucursales">
+                  <%- c('chip-casilla', { nombre: 'sucursales', valor: 1, etiqueta: 'Don David', marcada: true, deshabilitada: false, id: null, atributos: {} }) %>
+                  <%- c('chip-casilla', { nombre: 'sucursales', valor: 2, etiqueta: 'El Inge', marcada: false, deshabilitada: false, id: null, atributos: {} }) %>
+                  <%- c('chip-casilla', { nombre: 'sucursales', valor: 3, etiqueta: 'Her-Vaz', marcada: false, deshabilitada: true, id: null, atributos: {} }) %>
+                </div>
+              </fieldset>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ FORMULARIO CON REGLAS ============ -->
+        <section class="dd-catalogo-seccion" id="formulario" aria-labelledby="t-formulario">
+          <h2 id="t-formulario"><%- c('icono', { nombre: 'fact_check', clase: '', etiqueta: null, relleno: false }) %>Formulario con reglas (F2 Crear cuenta)</h2>
+          <div class="dd-tarjeta p-4 p-lg-5">
+            <p class="text-atenuado small">Valida en el navegador con <code>/js/dominio/reglas-campos</code> al salir de cada campo y al enviar. "Simular error 400" pinta la respuesta de la API (<code>error.campos</code>) en los mismos campos.</p>
+            <form id="demo-f2" action="#" method="post">
+              <%- c('resumen-errores', { campos: {}, errores: [] }) %>
+              <div class="dd-formulario__rejilla dd-formulario__rejilla--dos">
+                <% for (const campo of ['nombre', 'usuario', 'telefono', 'contrasena']) { %>
+                <%- c('campo', { regla: R.F2.reglas[campo], valor: '', error: null, contexto: {}, id: 'f2-' + campo, icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }) %>
+                <% } %>
+              </div>
+              <div class="dd-formulario__pie dd-formulario__pie--fijo">
+                <%- B({ texto: 'Simular error 400', variante: 'fantasma', id: 'demo-f2-400' }) %>
+                <%- B({ texto: 'Crear cuenta', tipo: 'submit', icono: 'account_circle' }) %>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ============ TARJETAS ============ -->
+        <section class="dd-catalogo-seccion" id="tarjetas" aria-labelledby="t-tarjetas">
+          <h2 id="t-tarjetas"><%- c('icono', { nombre: 'dashboard', clase: '', etiqueta: null, relleno: false }) %>Tarjetas e indicadores</h2>
+          <div class="row g-3 mb-3">
+            <% for (const [t, cifra, nota, icono] of [['Dinero vendido hoy', ui.formato.dinero(12480), '9 tickets', 'payments'], ['Productos en apartado', ui.formato.pares(7), 'Confirmada y Apartado', 'bookmark_added'], ['Alertas stock crítico', '4', 'Modelo y sucursal con 1–3 pares', 'trending_up']]) { %>
+            <div class="col-sm-6 col-xl-4"><%- c('tarjeta', { tipo: 'indicador', titulo: t, cifra, nota, icono, nivel: 'h3', cuerpo: null, parcial: null, acciones: null, interactiva: false, id: null, clase: 'h-100', etiqueta: null }) %></div>
+            <% } %>
+          </div>
+          <%- c('tarjeta', { titulo: 'Productos en inventario', nivel: 'h3', tipo: 'normal', acciones: B({ texto: 'Agregar producto', icono: 'add', tamano: 'pequeno' }), cuerpo: '<p class="mb-0 text-atenuado">Tarjeta normal: fondo blanco, borde <code>--dd-borde</code>, radio 16 px, <code>p-4</code> en celular y <code>p-lg-5</code> en escritorio, título y acciones en el encabezado.</p>', interactiva: true, id: null, clase: null, etiqueta: null, cifra: null, nota: null, icono: null, parcial: null }) %>
+        </section>
+
+        <!-- ============ INSIGNIAS ============ -->
+        <section class="dd-catalogo-seccion" id="insignias" aria-labelledby="t-insignias">
+          <h2 id="t-insignias"><%- c('icono', { nombre: 'label', clase: '', etiqueta: null, relleno: false }) %>Insignias</h2>
+          <div class="dd-tarjeta p-4">
+            <p class="form-label">Tonos</p>
+            <div class="d-flex flex-wrap gap-2 mb-3"><% for (const t of ui.TONOS) { %><%- I(t, t) %><% } %><%- c('insignia', { texto: 'Más vendido', tono: 'acento', grupo: null, icono: 'trending_up' }) %></div>
+            <p class="form-label">Apartado (§7.1)</p>
+            <div class="d-flex flex-wrap gap-2 mb-3"><% for (const e of estadosApartado) { %><%- I(e, null, 'apartado') %><% } %></div>
+            <p class="form-label">Traspaso (§7.2)</p>
+            <div class="d-flex flex-wrap gap-2 mb-3"><% for (const e of estadosTraspaso) { %><%- I(e, null, 'traspaso') %><% } %></div>
+            <p class="form-label">Movimiento (§7.3)</p>
+            <div class="d-flex flex-wrap gap-2 mb-3"><% for (const e of tiposMovimiento) { %><%- I(e, null, 'movimiento') %><% } %></div>
+            <p class="form-label">Otros</p>
+            <div class="d-flex flex-wrap gap-2"><% for (const e of ['Activo', 'Bloqueado', 'Activa', 'Inactiva', 'Principal', 'Disponible', 'Agotado']) { %><%- I(e, null, 'otros') %><% } %></div>
+          </div>
+        </section>
+
+        <!-- ============ MODAL ============ -->
+        <section class="dd-catalogo-seccion" id="modal" aria-labelledby="t-modal">
+          <h2 id="t-modal"><%- c('icono', { nombre: 'open_in_new', clase: '', etiqueta: null, relleno: false }) %>Modal y confirmación</h2>
+          <div class="dd-tarjeta p-4 d-flex flex-wrap gap-2">
+            <%- B({ texto: 'Abrir modal F7', icono: 'payments', atributos: { 'data-dd-abrir-modal': 'demo-modal-anticipo' } }) %>
+            <%- B({ texto: 'Confirmar cerrar sesión', variante: 'secundario', icono: 'logout', id: 'demo-confirmar' }) %>
+            <%- B({ texto: 'Eliminar (peligro)', variante: 'peligro', icono: 'delete', atributos: { 'data-dd-confirmar': '¿Dar de baja todas las existencias de Bota Roper Piel Miel en Don David, El Inge? El modelo seguirá en el catálogo como agotado.', 'data-dd-confirmar-titulo': 'Eliminar existencias', 'data-dd-confirmar-aceptar': 'Dar de baja', 'data-dd-confirmar-peligro': '' } }) %>
+          </div>
+          <%- c('modal', { id: 'demo-modal-anticipo', titulo: 'Anticipo recibido · AP-000123', tamano: 'normal', peligro: false, parcial: null, datos: null, cuerpo: '<p class="small text-atenuado">Total $1,299 · sugerido $195 · pagado $0</p><form id="demo-f7" action="#" method="post">' + c('resumen-errores', { campos: {}, errores: [] }) + c('campo', { regla: R.F7.reglas.monto, valor: 195, error: null, contexto: ctxAnticipo, id: 'f7-monto', icono: 'payments', etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }) + c('selector', { regla: R.F7.reglas.formaPago, valor: 'Efectivo', error: null, contexto: {}, id: 'f7-forma', opciones: null, placeholder: undefined, etiqueta: null, ayuda: null, icono: null, deshabilitado: false, clase: null, atributos: {} }) + '</form>', pie: B({ texto: 'Cancelar', variante: 'secundario', atributos: { 'data-dd-cerrar': 'cancelar' } }) + B({ texto: 'Registrar anticipo', tipo: 'submit', icono: 'save', atributos: { form: 'demo-f7' } }) }) %>
+        </section>
+
+        <!-- ============ TOASTS ============ -->
+        <section class="dd-catalogo-seccion" id="toasts" aria-labelledby="t-toasts">
+          <h2 id="t-toasts"><%- c('icono', { nombre: 'notifications', clase: '', etiqueta: null, relleno: false }) %>Notificaciones</h2>
+          <div class="dd-tarjeta p-4 d-flex flex-wrap gap-2">
+            <%- B({ texto: 'Éxito', variante: 'exito', atributos: { 'data-demo-toast': 'exito', 'data-texto': 'Venta realizada. Folio V-000123 · $1,299 · Efectivo' } }) %>
+            <%- B({ texto: 'Información', variante: 'secundario', atributos: { 'data-demo-toast': 'info', 'data-texto': '3 operaciones sincronizadas' } }) %>
+            <%- B({ texto: 'Advertencia', variante: 'secundario', atributos: { 'data-demo-toast': 'advertencia', 'data-texto': 'Sin conexión: la venta se guardó en este equipo y se enviará al recuperar la red.' } }) %>
+            <%- B({ texto: 'Error', variante: 'peligro', atributos: { 'data-demo-toast': 'peligro', 'data-texto': 'Ya no hay existencia suficiente de Bota Roper talla 27.' } }) %>
+          </div>
+        </section>
+
+        <!-- ============ TABLA ============ -->
+        <section class="dd-catalogo-seccion" id="tabla" aria-labelledby="t-tabla">
+          <h2 id="t-tabla"><%- c('icono', { nombre: 'table', clase: '', etiqueta: null, relleno: false }) %>Tabla responsiva</h2>
+          <%- c('tabla-responsiva', { titulo: 'Ventas realizadas hoy', columnas: [{ clave: 'folio', titulo: 'Folio', principal: true, nowrap: true }, { clave: 'sucursal', titulo: 'Sucursal' }, { clave: 'articulo', titulo: 'Artículo/Talla' }, { clave: 'fecha', titulo: 'Hora', tipo: 'fechaHora' }, { clave: 'nota', titulo: 'Nota' }, { clave: 'cantidad', titulo: 'Cant.', tipo: 'numero' }, { clave: 'subtotal', titulo: 'Subtotal', tipo: 'dinero' }], filas: ventas, acciones: (f) => B({ soloIcono: true, icono: 'receipt_long', etiqueta: 'Ver ticket ' + f.folio, variante: 'fantasma', tamano: 'pequeno' }), etiquetaAcciones: 'Acciones', pie: [{ texto: 'Total general', colspan: 5 }, { texto: 4, tipo: 'numero', etiqueta: 'Pares' }, { texto: 3646.5, tipo: 'dinero', etiqueta: 'Total' }, { texto: '' }], vacio: null, id: 'demo-tabla', clase: 'mb-3' }) %>
+          <%- c('tabla-responsiva', { titulo: null, columnas: [{ clave: 'folio', titulo: 'Folio' }], filas: [], acciones: null, pie: null, vacio: { icono: 'receipt_long', titulo: 'Aún no hay ventas registradas', texto: 'Se llenará al cobrar en Ventas o al recoger un apartado.', accion: { texto: 'Nueva venta', href: '#tabla', icono: 'point_of_sale' } }, id: null, clase: null }) %>
+        </section>
+
+        <!-- ============ CHIPS ============ -->
+        <section class="dd-catalogo-seccion" id="chips" aria-labelledby="t-chips">
+          <h2 id="t-chips"><%- c('icono', { nombre: 'sell', clase: '', etiqueta: null, relleno: false }) %>Chips</h2>
+          <div class="dd-tarjeta p-4">
+            <p class="form-label">Filtros activos (removibles)</p>
+            <div class="dd-chips mb-3" id="demo-filtros">
+              <%- c('chip', { texto: 'Vaquera', tipo: 'filtro', clave: 'cat', valor: 'Vaquera', href: null, resaltado: false, icono: null, atributos: {} }) %>
+              <%- c('chip', { texto: 'Talla 27', tipo: 'filtro', clave: 'tal', valor: '27', href: null, resaltado: false, icono: null, atributos: {} }) %>
+              <%- c('chip', { texto: 'Her-Vaz', tipo: 'filtro', clave: 'suc', valor: '3', href: null, resaltado: false, icono: null, atributos: {} }) %>
+            </div>
+            <p class="form-label">Apartar en sucursal (enlaces)</p>
+            <div class="dd-chips">
+              <%- c('chip', { texto: 'Don David', tipo: 'enlace', href: '#chips', resaltado: false, icono: 'location_on', clave: null, valor: null, atributos: {} }) %>
+              <%- c('chip', { texto: 'Her-Vaz', tipo: 'enlace', href: '#chips', resaltado: true, icono: 'location_on', clave: null, valor: null, atributos: {} }) %>
+              <%- c('chip', { texto: 'T25: 3', tipo: 'etiqueta', href: null, resaltado: false, icono: null, clave: null, valor: null, atributos: {} }) %>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ BUSCADOR ============ -->
+        <section class="dd-catalogo-seccion" id="buscador" aria-labelledby="t-buscador">
+          <h2 id="t-buscador"><%- c('icono', { nombre: 'search', clase: '', etiqueta: null, relleno: false }) %>Buscador</h2>
+          <div class="dd-tarjeta p-4">
+            <div class="dd-formulario__rejilla dd-formulario__rejilla--dos">
+              <%- c('buscador', { regla: R.F6.reglas.buscar, valor: '', etiqueta: 'Buscar en el catálogo', placeholder: null, etiquetaVisible: true, id: 'demo-buscar', contexto: {}, clase: null, atributos: {}, nombre: null }) %>
+              <%- c('buscador', { regla: R.F13.reglas.buscar, valor: 'Bota', etiqueta: null, placeholder: null, etiquetaVisible: true, id: 'demo-buscar-pv', contexto: {}, clase: null, atributos: {}, nombre: null }) %>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ CARGA ============ -->
+        <section class="dd-catalogo-seccion" id="carga" aria-labelledby="t-carga">
+          <h2 id="t-carga"><%- c('icono', { nombre: 'progress_activity', clase: '', etiqueta: null, relleno: false }) %>Indicadores de carga</h2>
+          <div class="row g-3">
+            <div class="col-12"><p class="form-label">Esqueleto · tarjetas</p><%- c('esqueleto', { tipo: 'tarjetas', cantidad: 3, etiqueta: 'Cargando modelos…' }) %></div>
+            <div class="col-md-6"><p class="form-label">Esqueleto · tabla</p><%- c('esqueleto', { tipo: 'tabla', cantidad: 4, etiqueta: null }) %></div>
+            <div class="col-md-6"><p class="form-label">Esqueleto · lista</p><%- c('esqueleto', { tipo: 'lista', cantidad: 2, etiqueta: null }) %></div>
+            <div class="col-12"><div class="dd-tarjeta"><%- c('spinner', { texto: 'Cargando existencias…', enLinea: false }) %></div></div>
+          </div>
+        </section>
+
+        <!-- ============ VACÍO Y ERROR ============ -->
+        <section class="dd-catalogo-seccion" id="estados" aria-labelledby="t-estados">
+          <h2 id="t-estados"><%- c('icono', { nombre: 'inbox', clase: '', etiqueta: null, relleno: false }) %>Estado vacío y estado de error</h2>
+          <div class="row g-3">
+            <div class="col-md-6"><div class="dd-tarjeta h-100"><%- c('estado-vacio', { icono: 'search', titulo: 'Ningún modelo cumple todos los filtros', texto: 'Quita alguno de los filtros activos o límpialos todos.', accion: { texto: 'Limpiar filtros', icono: 'restart_alt', variante: 'secundario' }, nivel: 'h3' }) %></div></div>
+            <div class="col-md-6"><div class="dd-tarjeta h-100" id="demo-error"><%- c('estado-error', { mensaje: 'M-GEN-05', reintentar: true, titulo: null, nivel: 'h3' }) %></div></div>
+          </div>
+        </section>
+
+        <!-- ============ ACCESIBILIDAD ============ -->
+        <section class="dd-catalogo-seccion" id="accesibilidad" aria-labelledby="t-accesibilidad">
+          <h2 id="t-accesibilidad"><%- c('icono', { nombre: 'accessibility_new', clase: '', etiqueta: null, relleno: false }) %>Panel de accesibilidad</h2>
+          <%- c('tarjeta', { titulo: null, tipo: 'normal', cuerpo: '<p>El botón <b>accessibility_new</b> de la barra superior abre el panel: Reducir / porcentaje / Aumentar (90 % a 130 %), "Restablecer (100%)". Se guarda en <code>localStorage</code> (<code>dd.tamanoTexto</code>) y se aplica en el <code>&lt;head&gt;</code> antes de pintar. Esc cierra y devuelve el foco; también la X o tocar fuera.</p><p class="mb-0 small text-atenuado">En pantallas sin barra (iniciar sesión, crear cuenta, cambiar contraseña, acceso denegado) se usa <code>panel-accesibilidad</code> con <code>flotante: true</code>: arriba a la derecha.</p>', acciones: null, interactiva: false, id: null, clase: null, etiqueta: null, cifra: null, nota: null, icono: null, parcial: null, nivel: null }) %>
+          <p class="form-label mt-3">Indicador de pasos (P4)</p>
+          <%- c('pasos', { pasos: ['Producto', 'Resumen', 'WhatsApp'], actual: 2, etiqueta: 'Pasos para apartar' }) %>
+        </section>
+
+        <!-- ============ FORMATOS ============ -->
+        <section class="dd-catalogo-seccion" id="formatos" aria-labelledby="t-formatos">
+          <h2 id="t-formatos"><%- c('icono', { nombre: 'payments', clase: '', etiqueta: null, relleno: false }) %>Formatos de datos</h2>
+          <% const f = ui.formato; %>
+          <%- c('tabla-responsiva', { titulo: null, columnas: [{ clave: 'fn', titulo: 'Función', tipo: 'html', principal: true }, { clave: 'servidor', titulo: 'Servidor (EJS)' }, { clave: 'navegador', titulo: 'Navegador (/js/ui/formato.js)', tipo: 'html' }], filas: [
+            { fn: '<code>dinero(1299)</code>', servidor: f.dinero(1299), navegador: '<span data-demo-formato="dinero" data-valor="1299">…</span>' },
+            { fn: '<code>dinero(1549.5)</code>', servidor: f.dinero(1549.5), navegador: '<span data-demo-formato="dinero" data-valor="1549.5">…</span>' },
+            { fn: '<code>fecha(iso)</code>', servidor: f.fecha('2026-12-13T17:05:00Z'), navegador: '<span data-demo-formato="fecha" data-valor="2026-12-13T17:05:00Z">…</span>' },
+            { fn: '<code>fechaHora(iso)</code>', servidor: f.fechaHora('2026-12-13T17:05:00Z'), navegador: '<span data-demo-formato="fechaHora" data-valor="2026-12-13T17:05:00Z">…</span>' },
+            { fn: '<code>porcentaje(0.15)</code>', servidor: '15%', navegador: '<span data-demo-formato="porcentaje" data-valor="0.15">…</span>' },
+            { fn: '<code>pares(1)</code> · <code>pares(3)</code>', servidor: f.pares(1) + ' · ' + f.pares(3), navegador: '<span data-demo-formato="pares" data-valor="1">…</span> · <span data-demo-formato="pares" data-valor="3">…</span>' },
+          ], acciones: null, pie: null, vacio: null, id: null, clase: null }) %>
+        </section>
+
+        <!-- ============ FLOTANTE ============ -->
+        <section class="dd-catalogo-seccion" id="flotante" aria-labelledby="t-flotante">
+          <h2 id="t-flotante"><%- c('icono', { nombre: 'add_circle', clase: '', etiqueta: null, relleno: false }) %>Botón flotante</h2>
+          <p class="text-atenuado">Abajo a la derecha de esta página (por encima de la barra inferior en celular).</p>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <%- c('boton-flotante', { icono: 'arrow_upward', etiqueta: 'Volver arriba', variante: 'acento', posicion: 'abajo', href: '#contenido', id: null, atributos: {} }) %>
+  <%- include('../componentes/recursos-pie') %>
+  <script type="module" src="/js/ui/catalogo-componentes.js"></script>
+</body>
+</html>

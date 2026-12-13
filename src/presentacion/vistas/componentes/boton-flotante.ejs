@@ -1,0 +1,6 @@
+<%#
+  Botón flotante circular. Parámetros: { icono, etiqueta (obligatoria), variante?: 'primario'|'acento', posicion?: 'abajo'|'arriba', href?, id?, atributos? }
+  Abajo a la derecha; en celular sube por encima de la barra inferior (body.dd-con-barra-inferior).
+-%>
+<% const _a = { id: locals.id, class: ui.clases('btn dd-flotante', locals.variante === 'acento' ? 'btn-dd-acento' : 'btn-primary', locals.posicion === 'arriba' && 'dd-flotante--arriba'), 'aria-label': locals.etiqueta, title: locals.etiqueta, ...(locals.atributos || {}) }; -%>
+<% if (locals.href) { %><a href="<%= locals.href %>" <%- ui.atributos(_a) %>><% } else { %><button type="button" <%- ui.atributos(_a) %>><% } %><%- include('icono', { nombre: locals.icono, clase: '', etiqueta: null, relleno: false }) %><%- locals.href ? '</a>' : '</button>' %>

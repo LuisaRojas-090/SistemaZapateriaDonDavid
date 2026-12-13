@@ -1,0 +1,12 @@
+<%#
+  Botón "Cerrar sesión" (05): formulario POST /cerrar-sesion (04) con la confirmación del componente de 03.
+  Funciona sin JS (sin JS no pide confirmación). Parámetros: { claseBoton, claseFormulario, completo, compacto }
+  - completo: texto accesible y visible ("Cerrar sesión" o "Salir")
+  - compacto: texto visible entre 1280 y 1535 px (solo en la barra del panel); null = sin versión compacta
+-%>
+<form method="post" action="/cerrar-sesion" class="<%= locals.claseFormulario || 'm-0' %>">
+  <button type="submit" class="<%= locals.claseBoton %>" data-dd-confirmar="¿Estás seguro de cerrar sesión?" data-dd-confirmar-titulo="Cerrar sesión" data-dd-confirmar-aceptar="Cerrar sesión">
+    <%- include('../componentes/icono', { nombre: 'logout', clase: '', etiqueta: null, relleno: false }) %>
+    <span class="dd-completo"><%= locals.completo || 'Cerrar sesión' %></span><% if (locals.compacto) { %><span class="dd-compacto" aria-hidden="true"><%= compacto %></span><% } %>
+  </button>
+</form>

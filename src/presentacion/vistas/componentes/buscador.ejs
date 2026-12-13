@@ -1,0 +1,20 @@
+<%#
+  Barra de búsqueda: ícono search, type="search" y botón limpiar cuando hay texto.
+  Parámetros: { regla? (control 'busqueda' del dominio), nombre?, valor?, etiqueta?, placeholder?, etiquetaVisible?, id?, contexto?, clase?, atributos? }
+  Con regla toma name, maxlength y placeholder de atributosHtml(regla). Evento 'dd:buscador-limpio' al limpiar.
+-%>
+<%
+  const _r = locals.regla;
+  const _base = _r ? ui.atributosRegla(_r, locals.contexto || {}) : { name: locals.nombre || 'buscar' };
+  const _id = locals.id || ui.idUnico('buscar-' + (_base.name || 'buscar'));
+  const _etq = locals.etiqueta || (_r && _r.etiqueta) || 'Buscar';
+  const _attrs = { ..._base, type: 'search', id: _id, class: 'form-control', value: locals.valor ?? '', placeholder: locals.placeholder || _base.placeholder, autocomplete: 'off', enterkeyhint: 'search', ...(locals.atributos || {}) };
+-%>
+<div class="<%= ui.clases('dd-campo', locals.clase) %>">
+  <label class="<%= locals.etiquetaVisible ? 'form-label' : 'dd-visualmente-oculto' %>" for="<%= _id %>"><%= _etq %></label>
+  <div class="dd-buscador" data-dd-buscador role="search">
+    <input <%- ui.atributos(_attrs) %>>
+    <%- include('icono', { nombre: 'search', clase: 'dd-buscador__icono', etiqueta: null, relleno: false }) %>
+    <button type="button" class="dd-buscador__limpiar" aria-label="Limpiar búsqueda"<%= locals.valor ? '' : ' hidden' %>><%- include('icono', { nombre: 'close', clase: '', etiqueta: null, relleno: false }) %></button>
+  </div>
+</div>

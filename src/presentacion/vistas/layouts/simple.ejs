@@ -1,0 +1,34 @@
+<%#
+  Layout SIMPLE (05): iniciar sesión, crear cuenta, cambiar contraseña, acceso denegado, solo personal y errores.
+  Logo centrado sobre azul marino y el botón de accesibilidad FLOTANTE arriba a la derecha (§13.5).
+  Contrato: docs/contratos/layouts.md. Opciones de usarLayout('simple', { … }):
+    titulo   texto de <title>
+    tarjeta  true (por omisión: el contenido va en una tarjeta blanca centrada) | false (la página arma el suyo)
+    ancho    'normal' (por omisión, formularios cortos) | 'amplio'
+-%>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<%- include('../parciales/cabeza') %>
+</head>
+<body class="dd-layout-simple bg-primary min-vh-100 d-flex flex-column">
+<%- include('../parciales/inicio-cuerpo') %>
+<%- include('../componentes/panel-accesibilidad', { flotante: true, sobreOscuro: true, id: 'dd-accesibilidad' }) %>
+<header class="dd-simple__encabezado">
+  <a class="dd-barra__marca mx-auto" href="/"><img class="dd-logo dd-simple__logo" src="/img/logo-don-david.png" alt="Zapatería Don David: inicio" width="168" height="51"></a>
+</header>
+<main id="contenido" tabindex="-1" class="flex-grow-1 container pb-5">
+<% if (pagina.tarjeta === false) { -%>
+<%- cuerpo %>
+<% } else { -%>
+  <div class="row justify-content-center">
+    <div class="<%= pagina.ancho === 'amplio' ? 'col-12 col-lg-10 col-xl-8' : 'col-12 col-sm-10 col-md-8 col-lg-6 col-xl-5' %> dd-tarjeta p-4 p-sm-5 min-w-0">
+<%- cuerpo %>
+    </div>
+  </div>
+<% } -%>
+</main>
+<%- include('../componentes/recursos-pie') %>
+<%- bloques.scripts %>
+</body>
+</html>

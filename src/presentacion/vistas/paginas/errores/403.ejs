@@ -1,0 +1,15 @@
+<%#
+  Acceso denegado (05, §8.2): ícono, "Acceso denegado", "Tu rol (<Rol>) no tiene permiso para ver <Pantalla>."
+  y "Ir a mi pantalla". HTTP 403. Locales del manejador de errores (02): estado, titulo, texto, rol, nombreRol, pantalla.
+-%>
+<% usarLayout('simple', { titulo: 'Acceso denegado' }) %>
+<%
+  const _s = locals.sesion;
+  const _destino = _s && _s.pantallaInicial ? _s.pantallaInicial : '/';
+-%>
+<%- include('_contenido', {
+  icono: 'block',
+  encabezado: 'Acceso denegado',
+  parrafo: texto,
+  acciones: [{ texto: 'Ir a mi pantalla', href: _destino, icono: 'arrow_forward', variante: 'primario' }],
+}) %>

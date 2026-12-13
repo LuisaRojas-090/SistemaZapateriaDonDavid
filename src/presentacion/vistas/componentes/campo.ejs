@@ -1,0 +1,42 @@
+<%#
+  Campo de texto dirigido por regla del dominio.
+  Parámetros: { regla, valor?, error?, contexto?, id?, icono?, etiqueta?, ayuda?, deshabilitado?, soloLectura?,
+               clase? (del contenedor), atributos? (extra para el control) }
+  Pinta: etiqueta arriba, control con atributosHtml(regla), botón mostrar/ocultar si es contraseña,
+  ayuda visible y espacio fijo para el error ([data-dd-error-de], lo usa ui/formularios.js).
+-%>
+<%
+  const _r = locals.regla;
+  const _ctx = locals.contexto || {};
+  const _nombre = _r.identificador;
+  const _id = locals.id || ui.idUnico('campo-' + _nombre);
+  const _error = locals.error || '';
+  const _ayuda = locals.ayuda ?? ui.ayuda(_r, _ctx);
+  const _esContrasena = _r.control === 'contrasena';
+  const _esArea = _r.control === 'area';
+  const _desc = [_ayuda ? _id + '-ayuda' : null, _id + '-error'].filter(Boolean).join(' ');
+  const _base = ui.atributosRegla(_r, _ctx);
+  if (_esArea) { delete _base.type; _base.rows = _base.rows || 2; }
+  const _valor = locals.valor === undefined || locals.valor === null ? '' : locals.valor;
+  const _attrs = { ..._base, id: _id, class: ui.clases('form-control', _error && 'is-invalid'), 'aria-describedby': _desc,
+    'aria-invalid': _error ? 'true' : null, disabled: Boolean(locals.deshabilitado), readonly: Boolean(locals.soloLectura), ...(locals.atributos || {}) };
+  if (!_esArea && !_esContrasena) _attrs.value = String(_valor);
+-%>
+<div class="<%= ui.clases('dd-campo', locals.clase) %>">
+  <label class="form-label" for="<%= _id %>"><%= locals.etiqueta || _r.etiqueta %></label>
+  <div class="<%= ui.clases('dd-campo__control', locals.icono && 'dd-campo__control--con-icono', _esContrasena && 'dd-campo__control--con-alternar') %>">
+<% if (_esArea) { -%>
+    <textarea <%- ui.atributos(_attrs) %>><%= _valor %></textarea>
+<% } else { -%>
+    <input <%- ui.atributos(_attrs) %>>
+<% } -%>
+<% if (locals.icono) { %>    <%- include('icono', { nombre: locals.icono, clase: 'dd-campo__icono', etiqueta: null, relleno: false }) %>
+<% } -%>
+<% if (_esContrasena) { -%>
+    <button type="button" class="dd-campo__alternar" data-dd-alternar-contrasena aria-controls="<%= _id %>" aria-pressed="false" aria-label="Mostrar contraseña"><%- include('icono', { nombre: 'visibility', clase: '', etiqueta: null, relleno: false }) %></button>
+<% } -%>
+  </div>
+<% if (_ayuda) { %>  <div class="form-text dd-campo__ayuda" id="<%= _id %>-ayuda"><%= _ayuda %></div>
+<% } -%>
+  <div class="dd-campo__error" id="<%= _id %>-error" data-dd-error-de="<%= _nombre %>"><%= _error %></div>
+</div>

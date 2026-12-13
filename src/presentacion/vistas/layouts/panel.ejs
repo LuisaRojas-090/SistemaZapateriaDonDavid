@@ -1,0 +1,25 @@
+<%#
+  Layout PANEL (05): todas las pantallas /panel/*. Requiere sesión de personal (la ruta debe usar
+  requierePantalla o requierePersonal). Contrato: docs/contratos/layouts.md.
+  Opciones de usarLayout('panel', { … }):
+    titulo      texto de <title> y de la pantalla actual en la barra (< 1280 px)
+    pantalla    clave de PANTALLAS ('inventario', 'punto-de-venta'…) para marcar el enlace activo
+                (por omisión se deduce de la ruta)
+    contenedor  true (por omisión: .container-xxl con margen) | false
+-%>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<%- include('../parciales/cabeza') %>
+</head>
+<body class="dd-layout-panel">
+<%- include('../parciales/inicio-cuerpo') %>
+<%- include('../parciales/encabezado-panel') %>
+<main id="contenido" tabindex="-1" class="<%= pagina.contenedor === false ? 'dd-contenido' : 'dd-contenido container-xxl py-4' %>">
+<%- cuerpo %>
+</main>
+<%- include('../componentes/recursos-pie') %>
+<script type="module" src="/js/navegacion/panel.js"></script>
+<%- bloques.scripts %>
+</body>
+</html>

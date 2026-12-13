@@ -1,0 +1,16 @@
+<%#
+  Modal sobre <dialog> (comportamiento: /js/ui/modal.js; abrir con data-dd-abrir-modal="<id>" o abrirModal(id)).
+  Parámetros: { id, titulo, cuerpo? (HTML) | parcial? + datos?, pie? (HTML), tamano?: 'normal'|'grande', peligro? }
+  Los botones con data-dd-cerrar cierran el modal.
+-%>
+<dialog <%- ui.atributos({ id: locals.id, class: ui.clases('dd-modal', locals.tamano === 'grande' && 'dd-modal--grande', locals.peligro && 'dd-modal--peligro'), 'aria-labelledby': locals.id + '-titulo' }) %>>
+  <div class="dd-modal__encabezado">
+    <h2 class="dd-modal__titulo" id="<%= locals.id %>-titulo"><%= locals.titulo %></h2>
+    <button type="button" class="btn btn-dd-fantasma dd-boton-icono" data-dd-cerrar="cerrar" aria-label="Cerrar"><%- include('icono', { nombre: 'close', clase: '', etiqueta: null, relleno: false }) %></button>
+  </div>
+  <div class="dd-modal__cuerpo">
+<% if (locals.parcial) { %><%- include(locals.parcial, locals.datos || {}) %><% } else { %><%- locals.cuerpo || '' %><% } %>
+  </div>
+<% if (locals.pie) { %>  <div class="dd-modal__pie"><%- locals.pie %></div>
+<% } -%>
+</dialog>

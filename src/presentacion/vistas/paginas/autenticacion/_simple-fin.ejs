@@ -1,0 +1,10 @@
+<%# Cierre del layout provisional "simple" (ver _simple-inicio). Parámetros: { script } -%>
+      </div>
+    </div>
+  </main>
+  <%- include('componentes/recursos-pie') %>
+<% if (locals.script) { -%>
+  <script type="module" src="<%= script %>"></script>
+<% } -%>
+</body>
+</html>

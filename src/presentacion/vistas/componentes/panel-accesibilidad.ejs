@@ -1,0 +1,23 @@
+<%#
+  Botón único de accesibilidad + panel "Accesibilidad" (§13.5). Comportamiento: /js/ui/accesibilidad.js (lo conecta iniciar.js).
+  Parámetros: { flotante? (pantallas sin barra: arriba a la derecha), sobreOscuro? (en la barra azul), id? }
+  Navegación (05) decide dónde se coloca. El <head> debe cargar /js/ui/accesibilidad-inicial.js (recursos-cabeza.ejs).
+-%>
+<% const _id = locals.id || 'dd-accesibilidad'; -%>
+<div class="<%= ui.clases('dd-accesibilidad', locals.flotante && 'dd-accesibilidad--flotante') %>" data-dd-accesibilidad-raiz>
+  <button type="button" class="<%= ui.clases('btn dd-boton-icono', locals.sobreOscuro ? 'btn-dd-acento' : (locals.flotante ? 'btn-primary shadow' : 'btn-outline-primary')) %>" data-dd-accesibilidad-boton aria-expanded="false" aria-controls="<%= _id %>-panel" aria-label="Accesibilidad: tamaño del texto" title="Accesibilidad"><%- include('icono', { nombre: 'accessibility_new', clase: '', etiqueta: null, relleno: false }) %></button>
+  <div class="dd-accesibilidad__panel animate__animated animate__fadeIn" id="<%= _id %>-panel" role="dialog" aria-modal="false" aria-labelledby="<%= _id %>-titulo" data-dd-accesibilidad-panel hidden>
+    <div class="d-flex align-items-center justify-content-between">
+      <h2 class="dd-accesibilidad__titulo" id="<%= _id %>-titulo">Accesibilidad</h2>
+      <button type="button" class="btn btn-dd-fantasma btn-sm dd-boton-icono" data-dd-accesibilidad="cerrar" aria-label="Cerrar"><%- include('icono', { nombre: 'close', clase: '', etiqueta: null, relleno: false }) %></button>
+    </div>
+    <p class="form-label mt-2 mb-0" id="<%= _id %>-tamano">Tamaño del texto</p>
+    <div class="dd-accesibilidad__controles" role="group" aria-labelledby="<%= _id %>-tamano">
+      <button type="button" class="btn btn-outline-primary dd-boton-icono" data-dd-accesibilidad="reducir" aria-label="Reducir tamaño del texto"><%- include('icono', { nombre: 'text_decrease', clase: '', etiqueta: null, relleno: false }) %></button>
+      <output class="dd-accesibilidad__porcentaje" data-dd-accesibilidad="porcentaje" aria-live="polite">100%</output>
+      <button type="button" class="btn btn-outline-primary dd-boton-icono" data-dd-accesibilidad="aumentar" aria-label="Aumentar tamaño del texto"><%- include('icono', { nombre: 'text_increase', clase: '', etiqueta: null, relleno: false }) %></button>
+    </div>
+    <button type="button" class="btn btn-dd-fantasma w-100" data-dd-accesibilidad="restablecer"><%- include('icono', { nombre: 'restart_alt', clase: '', etiqueta: null, relleno: false }) %><span>Restablecer (100%)</span></button>
+    <p class="form-text mb-0 mt-2">El tamaño elegido se guarda y se aplica en todas las pantallas.</p>
+  </div>
+</div>

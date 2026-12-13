@@ -1,0 +1,106 @@
+<%#
+  P2 Catálogo (agente 06, §8.1 y F6). Locales: catalogo (modelos-vista.js → vistaCatalogo), F6 (reglas), datosJson.
+  Sin JavaScript: el formulario GET aplica los filtros (los chips son enlaces sin ese filtro).
+  Con JavaScript (/js/catalogo/catalogo.js): los filtros se aplican al momento con filtrarCatalogo del dominio sobre
+  los datos ya cargados y la URL se actualiza con history.replaceState.
+-%>
+<% usarLayout('publico', { titulo: 'Catálogo', activo: 'catalogo' }) %>
+<% bloque('estilos', '<meta name="description" content="' + ui.escapar('Catálogo de la Zapatería Don David: botas, guaraches y calzado de trabajo con disponibilidad por sucursal.') + '">') %>
+<% agregarScript('/js/catalogo/catalogo.js') %>
+<%
+  const _f = catalogo.filtros;
+  const _clave = (t) => String(t ?? '').trim().toLocaleLowerCase('es-MX');
+  const _marcada = (lista, valor) => (lista || []).some((v) => _clave(v) === _clave(valor));
+  const _grupo = (nombre, titulo, opciones) => ({ nombre, titulo, opciones });
+  const _grupos1 = [
+    _grupo('marca', F6.marca.etiqueta, catalogo.opciones.marcas),
+    _grupo('cat', F6.cat.etiqueta, catalogo.opciones.categorias),
+    _grupo('gen', F6.gen.etiqueta, catalogo.opciones.generos),
+  ];
+  const _contexto = { precioMin: catalogo.opciones.precioMin, precioMax: catalogo.opciones.precioMax };
+-%>
+<div hidden id="dd-datos-catalogo" data-json="<%= datosJson %>"></div>
+<h1 class="mb-3">Catálogo</h1>
+<form action="/catalogo" method="get" class="row g-4" id="dd-filtros-form" data-dd-filtros-form novalidate>
+  <div class="col-lg-3">
+    <div class="offcanvas-lg offcanvas-start w-100" tabindex="-1" id="dd-filtros" aria-labelledby="dd-filtros-titulo">
+      <div class="d-flex align-items-center gap-2 p-3 px-lg-0 pt-lg-0 border-bottom">
+        <h2 class="h3 mb-0 me-auto" id="dd-filtros-titulo">Filtros</h2>
+        <a class="btn btn-link btn-sm" href="/catalogo" data-dd-limpiar-todo>Limpiar todo</a>
+        <%- include('../../componentes/boton', { texto: 'Cerrar', soloIcono: true, etiqueta: 'Cerrar', icono: 'close', variante: 'fantasma', tamano: 'normal', tipo: 'button', href: null, cargando: false, deshabilitado: false, iconoFinal: null, bloque: false, id: null, clase: 'd-lg-none', atributos: { 'data-bs-dismiss': 'offcanvas', 'data-bs-target': '#dd-filtros' } }) %>
+      </div>
+      <div class="offcanvas-body">
+        <div class="w-100 pt-2">
+<% for (const g of _grupos1) { -%>
+          <fieldset class="mb-3">
+            <legend class="form-label mb-1"><%= g.titulo %></legend>
+<% for (const o of g.opciones) { -%>
+            <%- include('../../componentes/casilla', { nombre: g.nombre, valor: o.valor, etiqueta: o.valor, marcada: _marcada(_f[g.nombre], o.valor), deshabilitada: false, conteo: o.conteo, id: null, clase: null, atributos: {} }) %>
+<% } -%>
+          </fieldset>
+<% } -%>
+          <fieldset class="mb-3">
+            <legend class="form-label mb-2"><%= F6.tal.etiqueta %></legend>
+            <div class="dd-chips" data-dd-grupo="tal">
+<% for (const t of catalogo.opciones.tallas) { -%>
+              <%- include('../../componentes/chip-casilla', { nombre: 'tal', valor: String(t), etiqueta: String(t), marcada: _f.tal.includes(Number(t)), deshabilitada: false, id: null, atributos: {} }) %>
+<% } -%>
+            </div>
+          </fieldset>
+          <fieldset class="mb-3">
+            <legend class="form-label mb-1"><%= F6.suc.etiqueta %></legend>
+<% for (const s of catalogo.opciones.sucursales) { -%>
+            <%- include('../../componentes/casilla', { nombre: 'suc', valor: s.nombre, etiqueta: s.nombre, marcada: _marcada(_f.suc, s.nombre), deshabilitada: false, conteo: s.conteo, id: null, clase: null, atributos: {} }) %>
+<% } -%>
+          </fieldset>
+          <fieldset class="mb-3">
+            <legend class="form-label mb-1"><%= F6.mat.etiqueta %></legend>
+<% for (const o of catalogo.opciones.materiales) { -%>
+            <%- include('../../componentes/casilla', { nombre: 'mat', valor: o.valor, etiqueta: o.valor, marcada: _marcada(_f.mat, o.valor), deshabilitada: false, conteo: o.conteo, id: null, clase: null, atributos: {} }) %>
+<% } -%>
+          </fieldset>
+          <div class="row g-2 mb-2">
+            <div class="col-6"><%- include('../../componentes/campo', { regla: F6.min, valor: _f.min, error: null, contexto: _contexto, id: 'dd-filtro-min', icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }) %></div>
+            <div class="col-6"><%- include('../../componentes/campo', { regla: F6.max, valor: _f.max, error: null, contexto: _contexto, id: 'dd-filtro-max', icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }) %></div>
+          </div>
+          <%- include('../../componentes/casilla', { nombre: 'solo', valor: '1', etiqueta: F6.solo.etiqueta, marcada: Boolean(_f.solo), deshabilitada: false, conteo: null, id: null, clase: null, atributos: {} }) %>
+          <%- include('../../componentes/casilla', { nombre: 'top', valor: '1', etiqueta: F6.top.etiqueta, marcada: Boolean(_f.top), deshabilitada: false, conteo: null, id: null, clase: 'mb-3', atributos: {} }) %>
+        </div>
+      </div>
+      <div class="p-3 px-lg-0 border-top" data-dd-pie-filtros>
+        <%- include('../../componentes/boton', { texto: 'Ver resultados', variante: 'primario', tamano: 'normal', icono: null, iconoFinal: null, tipo: 'submit', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: true, id: null, clase: null, atributos: { 'data-dd-ver-resultados': '' } }) %>
+      </div>
+    </div>
+  </div>
+
+  <section class="col-lg-9 min-w-0" aria-labelledby="dd-resultados-titulo">
+    <h2 class="dd-visualmente-oculto" id="dd-resultados-titulo">Resultados</h2>
+    <div class="row g-2 align-items-end mb-2">
+      <div class="col-12 col-md">
+        <%- include('../../componentes/buscador', { regla: F6.buscar, nombre: null, valor: _f.buscar || '', etiqueta: F6.buscar.etiqueta, placeholder: null, etiquetaVisible: false, id: 'dd-catalogo-buscar', contexto: {}, clase: 'mb-0', atributos: {} }) %>
+      </div>
+      <div class="col-auto d-lg-none">
+        <button type="button" class="btn btn-outline-primary" data-bs-toggle="offcanvas" data-bs-target="#dd-filtros" aria-controls="dd-filtros" data-dd-boton-filtros><%- include('../../componentes/icono', { nombre: 'tune', clase: '', etiqueta: null, relleno: false }) %><span>Filtros (<span data-dd-filtros-activos><%= catalogo.activos %></span>)</span></button>
+      </div>
+      <div class="col col-md-auto">
+        <%- include('../../componentes/selector', { regla: F6.ord, valor: _f.ord, error: null, contexto: {}, id: 'dd-catalogo-orden', opciones: null, placeholder: null, etiqueta: null, ayuda: '', icono: null, deshabilitado: false, clase: 'mb-0', atributos: {} }) %>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <p class="mb-0 fw-semibold me-2" role="status" data-dd-conteo><%= catalogo.textoConteo %></p>
+      <ul class="dd-chips list-unstyled mb-0" aria-label="Filtros activos" data-dd-chips-activos>
+<% for (const c of catalogo.chips) { -%>
+        <li><%- include('../../componentes/chip', { texto: c.texto, tipo: 'filtro', href: c.href, resaltado: false, icono: null, clave: c.clave, valor: c.valor, atributos: { 'data-dd-quitar-filtro': c.clave, 'data-valor': c.valor } }) %></li>
+<% } -%>
+      </ul>
+    </div>
+    <ul class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 list-unstyled mb-0" data-dd-resultados>
+<% catalogo.tarjetas.forEach((t, i) => { -%>
+      <li class="col" data-sku="<%= t.producto.sku %>"<%= t.visible ? '' : ' hidden' %>><%- include('../../componentes/tarjeta-producto', { producto: t.producto, sucursalPreseleccionada: catalogo.sucursalPreseleccionada, nivel: 'h3', cargaDiferida: i > 2, atributos: {} }) %></li>
+<% }) -%>
+    </ul>
+    <div data-dd-vacio<%= catalogo.total === 0 ? '' : ' hidden' %>>
+      <%- include('../../componentes/estado-vacio', { icono: 'search', titulo: 'Ningún modelo cumple todos los filtros', texto: 'Quita alguno de los filtros activos o límpialos todos.', accion: { texto: 'Limpiar filtros', href: '/catalogo', icono: 'restart_alt', variante: 'primario', atributos: { 'data-dd-limpiar-todo': '' } }, nivel: 'h2' }) %>
+    </div>
+  </section>
+</form>

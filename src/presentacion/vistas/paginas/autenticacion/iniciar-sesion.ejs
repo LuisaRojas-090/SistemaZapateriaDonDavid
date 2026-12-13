@@ -1,0 +1,32 @@
+<%#
+  P6 Iniciar sesión — /iniciar-sesion (F1). Locales: { F1, valores, campos, errores, expirada, siguiente, urlCrearCuenta }
+-%>
+<%- include('_simple-inicio', { titulo: 'Iniciar sesión' }) %>
+<%
+  const campo = (regla, extra = {}) => include('componentes/campo', Object.assign({ regla, valor: null, error: null, contexto: {}, id: null, icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }, extra));
+-%>
+        <h1 class="h2 mb-3">Iniciar sesión</h1>
+<% if (expirada) { -%>
+        <div class="alert alert-info d-flex gap-2 align-items-start" role="status">
+          <%- include('componentes/icono', { nombre: 'schedule', clase: '', etiqueta: null, relleno: false }) %><span><%= mensajeExpirada %></span>
+        </div>
+<% } -%>
+        <form method="post" action="/iniciar-sesion" id="form-iniciar-sesion" data-dd-formulario="F1" novalidate>
+          <%- include('componentes/resumen-errores', { campos, errores }) %>
+<% if (siguiente) { -%>
+          <input type="hidden" name="siguiente" value="<%= siguiente %>">
+<% } -%>
+          <%- campo(F1.reglas.usuario, { valor: valores.usuario, error: campos.usuario, id: 'iniciar-usuario', icono: 'person', atributos: { autofocus: !campos.contrasena } }) %>
+          <%- campo(F1.reglas.contrasena, { error: campos.contrasena, id: 'iniciar-contrasena', icono: 'lock' }) %>
+          <div class="dd-formulario__pie">
+            <%- include('componentes/boton', { texto: 'Iniciar sesión', variante: 'primario', tamano: 'normal', icono: 'login', iconoFinal: null, tipo: 'submit', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: true, id: null, clase: null, atributos: {} }) %>
+          </div>
+        </form>
+
+        <hr class="dd-separador my-4">
+        <p class="mb-3">¿Eres cliente y no tienes cuenta? <a class="fw-semibold" href="<%= urlCrearCuenta %>">Crear cuenta</a></p>
+        <details class="mb-0">
+          <summary class="fw-medium">¿Olvidaste tu contraseña?</summary>
+          <p class="text-atenuado mt-2 mb-0">Pide en cualquier sucursal una contraseña temporal. Al entrar con ella te pediremos crear una nueva.</p>
+        </details>
+<%- include('_simple-fin', { script: '/js/autenticacion/formularios.js' }) %>

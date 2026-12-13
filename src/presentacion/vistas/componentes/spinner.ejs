@@ -1,0 +1,4 @@
+<%#
+  Spinner de carga. Parámetros: { texto? ('Cargando…'), enLinea? (sin el contenedor centrado) }
+-%>
+<% if (locals.enLinea) { %><span class="d-inline-flex align-items-center gap-2" role="status"><span class="spinner-border spinner-border-sm dd-spinner" aria-hidden="true"></span><span><%= locals.texto || 'Cargando…' %></span></span><% } else { %><div class="dd-cargando-centro" role="status"><span class="spinner-border dd-spinner" aria-hidden="true"></span><span><%= locals.texto || 'Cargando…' %></span></div><% } %>

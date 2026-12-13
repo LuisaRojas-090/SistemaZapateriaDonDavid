@@ -1,0 +1,324 @@
+/* ==========================================================================
+   Tema de la Zapatería Don David sobre Bootstrap 5.3
+   Dueño: agente 03 Diseño UI · Fuente: especificación §13
+   Orden de carga: bootstrap.min.css → animate.min.css → tema.css → componentes.css
+   Ninguna pantalla escribe estilos propios: todo sale de este archivo y de componentes.css.
+   ========================================================================== */
+
+:root {
+  /* ---- 13.1 Paleta ---- */
+  --dd-primario: #173B50;
+  --dd-primario-oscuro: #0F2A3A;
+  --dd-primario-claro: #2E6A8A;
+  --dd-primario-rgb: 23, 59, 80;
+  --dd-acento: #C5A365;
+  --dd-acento-oscuro: #7A5A1E;      /* texto dorado sobre fondo claro (5.45:1 sobre --dd-acento-100) */
+  --dd-acento-100: #F6EDD9;
+  --dd-acento-rgb: 197, 163, 101;
+  --dd-fondo: #F5F1E8;
+  --dd-superficie: #FFFFFF;
+  --dd-superficie-suave: #FAF8F2;
+  --dd-borde: #DDD5C2;
+  --dd-borde-campo: #CFC6B0;
+  --dd-beige: #E9E1CC;
+  --dd-texto: #0F2A3A;              /* 14.87:1 sobre blanco · 13.19:1 sobre fondo */
+  --dd-texto-atenuado: #5C6670;     /* 5.19:1 sobre fondo · 5.85:1 sobre blanco */
+
+  --dd-exito: #047857;
+  --dd-exito-fuerte: #065F46;
+  --dd-advertencia: #B45309;
+  --dd-peligro: #B91C1C;
+  --dd-info: #0369A1;
+  --dd-exito-100: #D1FAE5;
+  --dd-advertencia-100: #FEF3C7;
+  --dd-peligro-100: #FEE2E2;
+  --dd-info-100: #E0F2FE;
+  --dd-neutro: #3F4A54;
+  --dd-neutro-100: #E7E5E0;
+
+  /* ---- Forma (13.3) ---- */
+  --dd-radio-tarjeta: 1rem;         /* 16 px: tarjetas y modales */
+  --dd-radio-control: 0.75rem;      /* 12 px: botones, campos, selectores */
+  --dd-radio-pildora: 50rem;        /* chips e insignias */
+  --dd-alto-control: 2.75rem;       /* 44 px: objetivo táctil */
+
+  --dd-sombra-1: 0 1px 2px rgba(15, 42, 58, 0.06), 0 1px 3px rgba(15, 42, 58, 0.08);
+  --dd-sombra-2: 0 4px 12px rgba(15, 42, 58, 0.10), 0 2px 4px rgba(15, 42, 58, 0.06);
+  --dd-sombra-3: 0 20px 48px rgba(15, 42, 58, 0.22), 0 4px 12px rgba(15, 42, 58, 0.10);
+
+  /* ---- Movimiento ---- */
+  --dd-duracion-rapida: 150ms;
+  --dd-duracion-estandar: 300ms;
+  --dd-curva: ease-in-out;
+  --animate-duration: 300ms;        /* Animate.css usa la duración estándar */
+
+  /* ---- Foco ---- */
+  --dd-anillo-foco: 0 0 0 0.25rem rgba(46, 106, 138, 0.45);
+  --dd-anillo-error: 0 0 0 0.25rem rgba(185, 28, 28, 0.25);
+
+  /* ---- Capas ---- */
+  --dd-z-flotante: 1030;
+  --dd-z-toast: 1090;
+
+  /* ---- Variables de Bootstrap ---- */
+  --bs-primary: var(--dd-primario);
+  --bs-primary-rgb: 23, 59, 80;
+  --bs-primary-text-emphasis: var(--dd-primario-oscuro);
+  --bs-primary-bg-subtle: #DCE6EC;
+  --bs-primary-border-subtle: #A9C0CD;
+  --bs-secondary: var(--dd-primario-claro);
+  --bs-secondary-rgb: 46, 106, 138;
+  --bs-success: var(--dd-exito);
+  --bs-success-rgb: 4, 120, 87;
+  --bs-success-text-emphasis: var(--dd-exito);
+  --bs-success-bg-subtle: var(--dd-exito-100);
+  --bs-warning: var(--dd-advertencia);
+  --bs-warning-rgb: 180, 83, 9;
+  --bs-warning-text-emphasis: var(--dd-advertencia);
+  --bs-warning-bg-subtle: var(--dd-advertencia-100);
+  --bs-danger: var(--dd-peligro);
+  --bs-danger-rgb: 185, 28, 28;
+  --bs-danger-text-emphasis: var(--dd-peligro);
+  --bs-danger-bg-subtle: var(--dd-peligro-100);
+  --bs-info: var(--dd-info);
+  --bs-info-rgb: 3, 105, 161;
+  --bs-info-text-emphasis: var(--dd-info);
+  --bs-info-bg-subtle: var(--dd-info-100);
+  --bs-light: var(--dd-superficie-suave);
+  --bs-light-rgb: 250, 248, 242;
+  --bs-dark: var(--dd-primario-oscuro);
+  --bs-dark-rgb: 15, 42, 58;
+
+  --bs-body-font-family: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --bs-body-font-size: 1rem;
+  --bs-body-font-weight: 400;
+  --bs-body-line-height: 1.5;
+  --bs-body-color: var(--dd-texto);
+  --bs-body-color-rgb: 15, 42, 58;
+  --bs-body-bg: var(--dd-fondo);
+  --bs-body-bg-rgb: 245, 241, 232;
+  --bs-emphasis-color: var(--dd-primario-oscuro);
+  --bs-secondary-color: var(--dd-texto-atenuado);
+  --bs-secondary-bg: var(--dd-beige);
+  --bs-tertiary-bg: var(--dd-superficie-suave);
+  --bs-heading-color: var(--dd-primario-oscuro);
+  --bs-link-color: var(--dd-primario-claro);
+  --bs-link-color-rgb: 46, 106, 138;
+  --bs-link-hover-color: var(--dd-primario);
+  --bs-link-hover-color-rgb: 23, 59, 80;
+  --bs-border-color: var(--dd-borde);
+  --bs-border-color-translucent: rgba(15, 42, 58, 0.12);
+  --bs-border-radius: var(--dd-radio-control);
+  --bs-border-radius-sm: 0.5rem;
+  --bs-border-radius-lg: var(--dd-radio-tarjeta);
+  --bs-border-radius-xl: var(--dd-radio-tarjeta);
+  --bs-border-radius-pill: var(--dd-radio-pildora);
+  --bs-box-shadow: var(--dd-sombra-2);
+  --bs-box-shadow-sm: var(--dd-sombra-1);
+  --bs-box-shadow-lg: var(--dd-sombra-3);
+  --bs-code-color: var(--dd-primario-claro);
+  --bs-focus-ring-color: rgba(46, 106, 138, 0.45);
+  --bs-focus-ring-width: 0.25rem;
+  --bs-form-valid-color: var(--dd-exito);
+  --bs-form-valid-border-color: var(--dd-exito);
+  --bs-form-invalid-color: var(--dd-peligro);
+  --bs-form-invalid-border-color: var(--dd-peligro);
+}
+
+/* ---- Tamaño de texto de accesibilidad (§13.5): accesibilidad.js fija font-size en <html> (90 %–130 %).
+   Todas las medidas del tema están en rem para que escalen. ---- */
+html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--bs-body-font-family);
+  background-color: var(--dd-fondo);
+  color: var(--dd-texto);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden; /* §13.4: nunca desplazamiento horizontal a 360 px */
+}
+
+/* ---- 13.2 Tipografía ---- */
+h1, .h1 { font-size: 1.75rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+h2, .h2 { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+h3, .h3 { font-size: 1.125rem; font-weight: 700; line-height: 1.35; }
+h4, .h4, h5, .h5, h6, .h6 { font-size: 1rem; font-weight: 700; }
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--dd-primario-oscuro); }
+small, .small { font-size: 0.875rem; }
+.fw-medium { font-weight: 500 !important; }
+.fw-semibold { font-weight: 600 !important; }
+.fw-extrabold { font-weight: 800 !important; }
+.text-atenuado { color: var(--dd-texto-atenuado) !important; }
+.lead { font-size: 1.0625rem; font-weight: 500; }
+
+button, input, select, textarea, .btn, .form-control, .form-select { font-family: inherit; }
+
+a { text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 2px; }
+
+/* ---- Foco visible en todos los controles (teclado) ---- */
+:focus-visible {
+  outline: 3px solid var(--dd-primario-claro);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+.btn:focus-visible,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus-visible {
+  outline: none;
+  box-shadow: var(--dd-anillo-foco);
+}
+
+/* ---- Botones de Bootstrap con la marca ---- */
+.btn {
+  --bs-btn-font-weight: 600;
+  --bs-btn-padding-x: 1.125rem;
+  --bs-btn-padding-y: 0.5rem;
+  --bs-btn-border-radius: var(--dd-radio-control);
+  --bs-btn-focus-box-shadow: var(--dd-anillo-foco);
+  min-height: var(--dd-alto-control);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: color var(--dd-duracion-rapida) var(--dd-curva), background-color var(--dd-duracion-rapida) var(--dd-curva),
+    border-color var(--dd-duracion-rapida) var(--dd-curva), box-shadow var(--dd-duracion-rapida) var(--dd-curva),
+    transform var(--dd-duracion-rapida) var(--dd-curva);
+}
+.btn-sm {
+  --bs-btn-padding-x: 0.75rem;
+  --bs-btn-padding-y: 0.25rem;
+  --bs-btn-font-size: 0.875rem;
+  --bs-btn-border-radius: 0.625rem;
+  min-height: 2.25rem; /* 36 px visibles; el área táctil se completa a 44 px con ::after (componentes.css) */
+}
+.btn-primary {
+  --bs-btn-bg: var(--dd-primario);
+  --bs-btn-border-color: var(--dd-primario);
+  --bs-btn-hover-bg: var(--dd-primario-oscuro);
+  --bs-btn-hover-border-color: var(--dd-primario-oscuro);
+  --bs-btn-active-bg: var(--dd-primario-oscuro);
+  --bs-btn-active-border-color: var(--dd-primario-oscuro);
+  --bs-btn-disabled-bg: var(--dd-primario);
+  --bs-btn-disabled-border-color: var(--dd-primario);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--dd-primario);
+  --bs-btn-border-color: var(--dd-primario);
+  --bs-btn-bg: var(--dd-superficie);
+  --bs-btn-hover-color: var(--dd-primario-oscuro);
+  --bs-btn-hover-bg: var(--dd-beige);
+  --bs-btn-hover-border-color: var(--dd-primario-oscuro);
+  --bs-btn-active-color: var(--dd-primario-oscuro);
+  --bs-btn-active-bg: var(--dd-beige);
+  --bs-btn-active-border-color: var(--dd-primario-oscuro);
+  --bs-btn-disabled-color: var(--dd-primario);
+  --bs-btn-disabled-border-color: var(--dd-primario);
+  border-width: 2px;
+}
+.btn-danger {
+  --bs-btn-bg: var(--dd-peligro);
+  --bs-btn-border-color: var(--dd-peligro);
+  --bs-btn-hover-bg: #991B1B;
+  --bs-btn-hover-border-color: #991B1B;
+  --bs-btn-active-bg: #7F1D1D;
+  --bs-btn-active-border-color: #7F1D1D;
+  --bs-btn-disabled-bg: var(--dd-peligro);
+  --bs-btn-disabled-border-color: var(--dd-peligro);
+}
+.btn-success {
+  --bs-btn-bg: var(--dd-exito);
+  --bs-btn-border-color: var(--dd-exito);
+  --bs-btn-hover-bg: var(--dd-exito-fuerte);
+  --bs-btn-hover-border-color: var(--dd-exito-fuerte);
+  --bs-btn-active-bg: var(--dd-exito-fuerte);
+}
+.btn-link { --bs-btn-color: var(--dd-primario-claro); --bs-btn-hover-color: var(--dd-primario); font-weight: 600; }
+.btn:disabled, .btn.disabled { --bs-btn-disabled-opacity: 0.55; cursor: not-allowed; }
+.btn:not(:disabled):active { transform: translateY(1px); }
+
+/* ---- Campos de Bootstrap ---- */
+.form-control,
+.form-select {
+  min-height: var(--dd-alto-control);
+  border-radius: var(--dd-radio-control);
+  border-color: var(--dd-borde-campo);
+  background-color: var(--dd-superficie);
+  color: var(--dd-texto);
+  transition: border-color var(--dd-duracion-rapida) var(--dd-curva), box-shadow var(--dd-duracion-rapida) var(--dd-curva);
+}
+.form-control:hover:not(:disabled):not(:focus),
+.form-select:hover:not(:disabled):not(:focus) { border-color: #A99E84; }
+.form-control:focus,
+.form-select:focus { border-color: var(--dd-primario-claro); }
+.form-control::placeholder { color: #7B848C; opacity: 1; } /* 4.0:1 — el placeholder nunca sustituye a la etiqueta */
+.form-control:disabled,
+.form-select:disabled { background-color: var(--dd-superficie-suave); color: var(--dd-texto-atenuado); cursor: not-allowed; }
+.form-control.is-invalid,
+.form-select.is-invalid { border-color: var(--dd-peligro); }
+.form-control.is-invalid:focus,
+.form-select.is-invalid:focus { box-shadow: var(--dd-anillo-error); }
+textarea.form-control { min-height: 5.5rem; }
+
+.form-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--dd-primario-oscuro);
+  margin-bottom: 0.375rem;
+}
+.form-text { color: var(--dd-texto-atenuado); font-size: 0.8125rem; }
+.invalid-feedback { color: var(--dd-peligro); font-size: 0.8125rem; font-weight: 500; }
+
+.form-check-input {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-color: #8A7F66;
+  border-width: 2px;
+}
+.form-check-input:checked { background-color: var(--dd-primario); border-color: var(--dd-primario); }
+.form-check-input:focus { border-color: var(--dd-primario-claro); box-shadow: var(--dd-anillo-foco); }
+.form-check-label { cursor: pointer; }
+
+/* ---- Tarjetas, modales y desplegables de Bootstrap ---- */
+.card {
+  --bs-card-border-color: var(--dd-borde);
+  --bs-card-border-radius: var(--dd-radio-tarjeta);
+  --bs-card-inner-border-radius: calc(var(--dd-radio-tarjeta) - 1px);
+  --bs-card-bg: var(--dd-superficie);
+  --bs-card-cap-bg: var(--dd-superficie-suave);
+  box-shadow: var(--dd-sombra-1);
+}
+.modal {
+  --bs-modal-border-radius: var(--dd-radio-tarjeta);
+  --bs-modal-inner-border-radius: calc(var(--dd-radio-tarjeta) - 1px);
+  --bs-modal-box-shadow: var(--dd-sombra-3);
+  --bs-modal-border-color: var(--dd-borde);
+  --bs-modal-header-border-color: var(--dd-borde);
+  --bs-modal-footer-border-color: var(--dd-borde);
+}
+.dropdown-menu {
+  --bs-dropdown-border-radius: var(--dd-radio-control);
+  --bs-dropdown-box-shadow: var(--dd-sombra-2);
+  --bs-dropdown-border-color: var(--dd-borde);
+  --bs-dropdown-link-active-bg: var(--dd-primario);
+  box-shadow: var(--dd-sombra-2);
+}
+.alert { --bs-alert-border-radius: var(--dd-radio-control); }
+.table { --bs-table-bg: var(--dd-superficie); --bs-table-color: var(--dd-texto); --bs-table-border-color: var(--dd-borde); }
+.spinner-border { --bs-spinner-border-width: 0.18em; }
+
+/* ---- Movimiento: respeta prefers-reduced-motion (sin animaciones) ---- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Selección de texto ---- */
+::selection { background: rgba(var(--dd-acento-rgb), 0.45); color: var(--dd-primario-oscuro); }

@@ -1,0 +1,48 @@
+<%#
+  Barra del panel (05, §8.2 y §13.4). Fondo azul marino oscuro. Enlaces = sesion.pantallas (PANTALLAS del rol,
+  en el orden de la §4.1). Locales: sesion, nav, pagina.pantalla (clave opcional), pagina.titulo.
+  ≥ 1280 px: logo · enlaces · chip · "Trabajando en" · [indicador de sincronización] · accesibilidad · Cerrar sesión.
+  < 1280 px (o si no caben, ver /js/navegacion/panel.js): logo · pantalla actual · accesibilidad · botón de menú,
+  que despliega la cuadrícula de enlaces con ícono, el chip, el selector y "Cerrar sesión".
+-%>
+<%
+  const _activa = nav.pantallaActiva(nav.url, pagina.pantalla);
+  const _icono = (nombre, relleno = false) => include('../componentes/icono', { nombre, clase: '', etiqueta: null, relleno });
+-%>
+<header class="dd-barra dd-barra-panel" data-dd-barra-panel>
+  <div class="dd-barra-panel__fila" data-dd-barra-fila>
+    <a class="dd-barra__marca" href="<%= sesion.pantallaInicial %>"><img class="dd-logo" src="/img/logo-don-david.png" alt="Zapatería Don David: mi pantalla inicial" width="131" height="40"></a>
+    <p class="dd-barra-panel__actual mb-0" aria-hidden="true"><%= _activa ? _activa.titulo : (pagina.titulo || '') %></p>
+    <nav class="dd-barra-panel__nav" aria-label="Pantallas del panel" data-dd-barra-nav>
+      <ul class="dd-barra-panel__enlaces">
+<% for (const p of sesion.pantallas) { -%>
+        <li><a class="dd-barra-panel__enlace" href="<%= p.ruta %>"<% if (_activa && _activa.clave === p.clave) { %> aria-current="page"<% } %>><%= p.titulo %></a></li>
+<% } -%>
+      </ul>
+    </nav>
+    <div class="dd-barra-panel__cuenta">
+      <%- include('cuenta-panel', { variante: 'barra' }) %>
+    </div>
+<% if (nav.indicadorSincronizacion) { -%>
+    <div class="dd-barra-panel__sincronizacion" data-dd-sincronizacion><%- include('sincronizacion/indicador') %></div>
+<% } -%>
+    <%- include('../componentes/panel-accesibilidad', { flotante: false, sobreOscuro: true, id: 'dd-accesibilidad' }) %>
+    <div class="dd-barra-panel__salir">
+      <%- include('cerrar-sesion', { claseBoton: 'btn btn-dd-claro dd-barra__boton', claseFormulario: 'm-0', completo: 'Cerrar sesión', compacto: 'Salir' }) %>
+    </div>
+    <button type="button" class="btn btn-dd-claro dd-barra__boton dd-barra-panel__menu" aria-expanded="false" aria-controls="dd-menu-panel" data-dd-menu-boton><span class="dd-icono material-symbols-rounded" aria-hidden="true" data-dd-menu-icono>menu</span><span class="dd-visualmente-oculto">Menú</span></button>
+  </div>
+  <div class="dd-menu-panel" id="dd-menu-panel" data-dd-menu-panel hidden>
+    <nav aria-label="Pantallas del panel">
+      <ul class="dd-menu-panel__rejilla">
+<% for (const p of sesion.pantallas) { const _es = _activa && _activa.clave === p.clave; -%>
+        <li><a class="dd-menu-panel__enlace" href="<%= p.ruta %>"<% if (_es) { %> aria-current="page"<% } %>><%- _icono(p.icono, _es) %><span><%= p.titulo %></span></a></li>
+<% } -%>
+      </ul>
+    </nav>
+    <div class="dd-menu-panel__cuenta">
+      <%- include('cuenta-panel', { variante: 'menu' }) %>
+      <%- include('cerrar-sesion', { claseBoton: 'btn btn-dd-claro', claseFormulario: 'dd-menu-panel__salir', completo: 'Cerrar sesión', compacto: null }) %>
+    </div>
+  </div>
+</header>

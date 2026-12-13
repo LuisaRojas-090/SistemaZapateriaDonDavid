@@ -1,0 +1,37 @@
+<%#
+  Selector con el mismo aspecto que el campo. Opción vacía con el placeholder de la regla.
+  Parámetros: { regla, valor?, error?, contexto?, id?, opciones? ([{ valor, etiqueta, deshabilitada? }], si no: las de la regla),
+               placeholder? (null = sin opción vacía), etiqueta?, ayuda?, icono?, deshabilitado?, clase?, atributos? }
+-%>
+<%
+  const _r = locals.regla;
+  const _ctx = locals.contexto || {};
+  const _nombre = _r.identificador;
+  const _id = locals.id || ui.idUnico('selector-' + _nombre);
+  const _error = locals.error || '';
+  const _ayuda = locals.ayuda ?? ui.ayuda(_r, _ctx);
+  const _ops = locals.opciones || ui.opciones(_r, _ctx);
+  const _ph = locals.placeholder === undefined ? (typeof _r.placeholder === 'function' ? _r.placeholder(_ctx) : _r.placeholder) : locals.placeholder;
+  const _valor = locals.valor === undefined || locals.valor === null ? '' : String(locals.valor);
+  const _base = ui.atributosRegla(_r, _ctx);
+  delete _base.placeholder; delete _base.type; delete _base.inputmode; delete _base.step; delete _base.min; delete _base.max;
+  const _desc = [_ayuda ? _id + '-ayuda' : null, _id + '-error'].filter(Boolean).join(' ');
+  const _attrs = { ..._base, id: _id, class: ui.clases('form-select', _error && 'is-invalid'), 'aria-describedby': _desc,
+    'aria-invalid': _error ? 'true' : null, disabled: Boolean(locals.deshabilitado), ...(locals.atributos || {}) };
+-%>
+<div class="<%= ui.clases('dd-campo', locals.clase) %>">
+  <label class="form-label" for="<%= _id %>"><%= locals.etiqueta || _r.etiqueta %></label>
+  <div class="<%= ui.clases('dd-campo__control', locals.icono && 'dd-campo__control--con-icono') %>">
+    <select <%- ui.atributos(_attrs) %>>
+<% if (_ph) { %>      <option value=""<%= _valor === '' ? ' selected' : '' %>><%= _ph %></option>
+<% } -%>
+<% for (const o of _ops) { %>      <option value="<%= o.valor %>"<%= String(o.valor) === _valor ? ' selected' : '' %><%= o.deshabilitada ? ' disabled' : '' %>><%= o.etiqueta %></option>
+<% } -%>
+    </select>
+<% if (locals.icono) { %>    <%- include('icono', { nombre: locals.icono, clase: 'dd-campo__icono', etiqueta: null, relleno: false }) %>
+<% } -%>
+  </div>
+<% if (_ayuda) { %>  <div class="form-text dd-campo__ayuda" id="<%= _id %>-ayuda"><%= _ayuda %></div>
+<% } -%>
+  <div class="dd-campo__error" id="<%= _id %>-error" data-dd-error-de="<%= _nombre %>"><%= _error %></div>
+</div>

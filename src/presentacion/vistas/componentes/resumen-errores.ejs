@@ -1,0 +1,12 @@
+<%#
+  Resumen de errores al inicio del formulario (pintado por el servidor tras un POST tradicional).
+  ui/formularios.js lo reutiliza y lo actualiza en el navegador. Parámetros: { campos? ({ campo: mensaje }), errores? (string[]) }
+  Va como PRIMER hijo del <form>. Si no hay errores queda oculto (hidden).
+-%>
+<% const _lista = [...Object.values(locals.campos || {}), ...((locals.errores || []))].filter((t, i, a) => t && a.indexOf(t) === i); -%>
+<div class="dd-resumen-errores" data-dd-resumen-errores role="alert" tabindex="-1"<%= _lista.length ? '' : ' hidden' %>>
+<% if (_lista.length) { -%>
+  <p class="dd-resumen-errores__titulo"><%- include('icono', { nombre: 'cancel', clase: '', etiqueta: null, relleno: true }) %><%= _lista.length === 1 ? 'Corrige este dato para continuar:' : 'Corrige estos ' + _lista.length + ' datos para continuar:' %></p>
+  <ul><% for (const t of _lista) { %><li><%= t %></li><% } %></ul>
+<% } -%>
+</div>

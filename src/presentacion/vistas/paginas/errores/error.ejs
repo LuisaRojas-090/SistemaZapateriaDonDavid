@@ -1,0 +1,11 @@
+<%#
+  Error genérico de página (05): validacion, conflicto y demasiadas_peticiones que llegan al manejador de 02.
+  Muestra el título y el mensaje de la §10 que trae el error, con los enlaces de salida de siempre.
+-%>
+<% usarLayout('simple', { titulo }) %>
+<%- include('_contenido', {
+  icono: 'info',
+  encabezado: titulo,
+  parrafo: texto,
+  acciones: null,
+}) %>

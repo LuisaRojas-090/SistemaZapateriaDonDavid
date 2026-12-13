@@ -1,0 +1,20 @@
+<%#
+  Página de demostración de los layouts (05). SOLO fuera de producción: /dev/navegacion/publico | panel | simple.
+  Sirve para revisar las barras con cada rol a 360, 768, 1280 y 1440 px y con el texto al 130 %.
+  No es una pantalla de la especificación: el contenido es de relleno con componentes de 03.
+-%>
+<%
+  const _titulos = { publico: 'Demostración del layout público', panel: 'Demostración del layout del panel', simple: 'Demostración del layout simple' };
+  usarLayout(layoutDemo, { titulo: _titulos[layoutDemo] });
+-%>
+<h1 class="h2"><%= _titulos[layoutDemo] %></h1>
+<p class="text-atenuado">Página de desarrollo de Navegación (05). No existe en producción.</p>
+<% if (layoutDemo !== 'simple') { -%>
+<div class="row g-3">
+<% for (let i = 1; i <= 6; i += 1) { -%>
+  <div class="col-12 col-md-6 col-xl-4">
+    <%- include('../../componentes/tarjeta', { titulo: `Tarjeta ${i}`, nivel: 'h2', cuerpo: '<p class="mb-0">Contenido de relleno para revisar el espacio bajo las barras y sobre la barra inferior.</p>', parcial: null, datos: null, acciones: null, tipo: 'normal', cifra: null, nota: null, icono: null, interactiva: false, id: null, clase: null, etiqueta: null }) %>
+  </div>
+<% } -%>
+</div>
+<% } -%>

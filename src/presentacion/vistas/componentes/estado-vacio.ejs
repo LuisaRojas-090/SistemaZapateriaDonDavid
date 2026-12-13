@@ -1,0 +1,12 @@
+<%#
+  Estado vacío. Parámetros: { icono, titulo, texto?, accion? ({ texto, href?, icono?, variante?, atributos? }), nivel? ('h2') }
+-%>
+<% const _nivel = /^h[1-6]$/.test(locals.nivel || '') ? locals.nivel : 'h2'; -%>
+<div class="dd-estado" data-dd-estado="vacio">
+  <div class="dd-estado__icono"><%- include('icono', { nombre: locals.icono || 'inventory_2', clase: '', etiqueta: null, relleno: false }) %></div>
+  <<%= _nivel %> class="dd-estado__titulo"><%= locals.titulo %></<%= _nivel %>>
+<% if (locals.texto) { %>  <p class="dd-estado__texto"><%= locals.texto %></p>
+<% } -%>
+<% if (locals.accion) { %>  <%- include('boton', { texto: locals.accion.texto, href: locals.accion.href || null, icono: locals.accion.icono || null, variante: locals.accion.variante || 'primario', atributos: locals.accion.atributos || {}, tamano: 'normal', tipo: 'button', cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, iconoFinal: null, bloque: false, id: null, clase: null }) %>
+<% } -%>
+</div>

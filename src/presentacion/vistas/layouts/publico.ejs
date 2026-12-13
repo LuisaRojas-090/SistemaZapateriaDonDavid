@@ -1,0 +1,30 @@
+<%#
+  Layout PÚBLICO (05): portada, catálogo, detalle, apartar y Mis apartados. Contrato: docs/contratos/layouts.md.
+  Opciones de usarLayout('publico', { … }):
+    titulo      texto de <title> ("<titulo> · Zapatería Don David")
+    activo      'inicio' | 'catalogo' | 'apartados' | null (por omisión se deduce de la ruta)
+    contenedor  true (por omisión: .container-xl con margen) | false (la página arma su propio ancho, p. ej. la franja de P1)
+    pie         true (por omisión) | false
+-%>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<%- include('../parciales/cabeza') %>
+</head>
+<body class="dd-layout-publico dd-con-barra-inferior">
+<%- include('../parciales/inicio-cuerpo') %>
+<%- include('../parciales/encabezado-publico') %>
+<main id="contenido" tabindex="-1" class="<%= pagina.contenedor === false ? 'dd-contenido' : 'dd-contenido container-xl py-4' %>">
+<%- cuerpo %>
+</main>
+<% if (pagina.pie !== false) { -%>
+<footer class="dd-pie-publico">
+  <p class="mb-0">Zapatería Don David · Sin venta en línea</p>
+</footer>
+<% } -%>
+<%- include('../parciales/barra-inferior') %>
+<%- include('../componentes/recursos-pie') %>
+<script type="module" src="/js/navegacion/publico.js"></script>
+<%- bloques.scripts %>
+</body>
+</html>

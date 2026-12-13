@@ -1,0 +1,16 @@
+<%#
+  Chip. Parámetros: { texto, tipo?: 'enlace'|'filtro'|'etiqueta', href?, resaltado?, icono?, clave?, valor?, atributos? }
+  - enlace: <a class="dd-chip"> (sucursal); resaltado → variante azul (aria-current="true").
+  - filtro: chip removible con ícono close y etiqueta "Quitar filtro <texto>". Con href es enlace (sin JS);
+    sin href es botón con data-dd-quitar-filtro="<clave>" data-valor="<valor>" (la pantalla escucha el clic).
+  - etiqueta: chip estático.
+-%>
+<% const _tipo = locals.tipo || (locals.href ? 'enlace' : 'etiqueta'); -%>
+<% if (_tipo === 'filtro') { -%>
+<% const _a = { class: 'dd-chip dd-chip--filtro', 'aria-label': 'Quitar filtro ' + locals.texto, ...(locals.atributos || {}) }; -%>
+<% if (locals.href) { %><a href="<%= locals.href %>" <%- ui.atributos(_a) %>><% } else { %><button type="button" <%- ui.atributos({ ..._a, 'data-dd-quitar-filtro': locals.clave, 'data-valor': locals.valor }) %>><% } %><span><%= locals.texto %></span><span class="dd-chip__quitar"><%- include('icono', { nombre: 'close', clase: '', etiqueta: null, relleno: false }) %></span><%- locals.href ? '</a>' : '</button>' %>
+<% } else if (_tipo === 'enlace') { -%>
+<a <%- ui.atributos({ href: locals.href, class: ui.clases('dd-chip', locals.resaltado && 'dd-chip--resaltado'), 'aria-current': locals.resaltado ? 'true' : null, ...(locals.atributos || {}) }) %>><% if (locals.icono) { %><%- include('icono', { nombre: locals.icono, clase: '', etiqueta: null, relleno: Boolean(locals.resaltado) }) %><% } %><span><%= locals.texto %></span></a>
+<% } else { -%>
+<span <%- ui.atributos({ class: ui.clases('dd-chip', locals.resaltado && 'dd-chip--resaltado'), ...(locals.atributos || {}) }) %>><% if (locals.icono) { %><%- include('icono', { nombre: locals.icono, clase: '', etiqueta: null, relleno: false }) %><% } %><span><%= locals.texto %></span></span>
+<% } -%>

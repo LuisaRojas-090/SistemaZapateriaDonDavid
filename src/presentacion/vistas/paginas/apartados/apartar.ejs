@@ -1,0 +1,126 @@
+<%#
+  P4 Apartar (agente 07, §8.1). Locales: apartar (modelos-vista.js → vistaApartar), F4, datosJson.
+  Guardias en el orden de P4 como tarjetas; si no hay guardia, el flujo de 3 pasos (los pasos 1 y 2 viven en el
+  navegador: /js/apartados/apartar.js; solo "Registrar solicitud" llama a POST /api/v1/apartados).
+-%>
+<%
+  const _a = apartar;
+  const _p = _a.producto;
+  const _boton = (o) => include('../../componentes/boton', Object.assign({ texto: null, variante: 'primario', tamano: 'normal', icono: null, iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: {} }, o));
+  const _icono = (nombre, o = {}) => include('../../componentes/icono', Object.assign({ nombre, clase: '', etiqueta: null, relleno: false }, o));
+-%>
+<% usarLayout('publico', { titulo: _p ? 'Apartar ' + _p.nombre : 'Apartar', activo: 'apartados' }) %>
+<% if (_a.caso) { -%>
+<div class="row justify-content-center">
+  <div class="col-md-10 col-lg-8 col-xl-6">
+    <section class="dd-tarjeta p-4 p-lg-5" data-dd-guardia="<%= _a.caso %>" aria-labelledby="dd-guardia-titulo">
+      <div class="dd-estado">
+        <div class="dd-estado__icono"><%- _icono(_a.guardia.icono) %></div>
+        <h1 class="dd-estado__titulo" id="dd-guardia-titulo"><%= _a.guardia.titulo %></h1>
+<% if (_p && _a.caso !== 'sin-modelo') { -%>
+        <p class="fw-semibold mb-2"><%= _p.nombre %> · <%= _p.sku %></p>
+<% } -%>
+<% if (_a.caso === 'bloqueado') { -%>
+        <p class="dd-estado__texto mb-1"><strong>Motivo:</strong> <%= _a.motivo || 'Sin motivo registrado' %></p>
+<% } -%>
+        <p class="dd-estado__texto"><%= _a.guardia.texto %></p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+<% if (_a.caso === 'sin-sesion') { -%>
+          <%- _boton({ texto: 'Iniciar sesión', href: _a.urlIniciarSesion, icono: 'login' }) %>
+          <%- _boton({ texto: 'Crear cuenta', href: _a.urlCrearCuenta, variante: 'secundario', icono: 'person_add' }) %>
+<% } else if (_a.caso === 'personal') { -%>
+          <form method="post" action="/cerrar-sesion" class="d-inline">
+            <%- _boton({ texto: 'Cerrar sesión', tipo: 'submit', icono: 'logout', atributos: { 'data-dd-confirmar': '¿Estás seguro de cerrar sesión?' } }) %>
+          </form>
+<% } else if (_a.caso === 'bloqueado') { -%>
+          <%- _boton({ texto: 'Ver mis apartados', href: '/mis-apartados', icono: 'bookmark' }) %>
+<% } -%>
+          <%- _boton({ texto: 'Ir al catálogo', href: '/catalogo', variante: _a.caso === 'sin-modelo' || _a.caso === 'sin-existencia' ? 'primario' : 'secundario', icono: 'storefront' }) %>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<% } else { -%>
+<% agregarScript('/js/apartados/apartar.js') %>
+<div hidden id="dd-datos-apartar" data-json="<%= datosJson %>"></div>
+<a class="d-inline-flex align-items-center gap-1 fw-semibold py-2 mb-2" href="/producto/<%= encodeURIComponent(_p.sku) %>"><%- _icono('arrow_back') %><span>Volver al modelo</span></a>
+<div class="row justify-content-center">
+  <div class="col-lg-10 col-xl-8 min-w-0">
+    <h1 class="mb-1">Apartar</h1>
+    <p class="fw-medium text-atenuado mb-3"><%= _p.nombre %> · <%= _p.sku %></p>
+    <div class="mb-4" data-dd-pasos>
+      <%- include('../../componentes/pasos', { pasos: ['Producto', 'Resumen', 'WhatsApp'], actual: 1, etiqueta: 'Pasos para apartar' }) %>
+    </div>
+
+    <%# Paso 1 · F4 %>
+    <section class="dd-tarjeta p-4 p-lg-5" data-dd-paso="1" aria-labelledby="dd-paso1-titulo">
+      <h2 class="h3 mb-3" id="dd-paso1-titulo">1. Producto</h2>
+      <dl class="row mb-3 small">
+        <dt class="col-sm-4 text-atenuado">Modelo</dt><dd class="col-sm-8 fw-semibold mb-1"><%= _p.nombre %></dd>
+        <dt class="col-sm-4 text-atenuado">SKU</dt><dd class="col-sm-8 mb-1"><%= _p.sku %></dd>
+        <dt class="col-sm-4 text-atenuado">Precio por par</dt><dd class="col-sm-8 mb-0"><%= ui.formato.dinero(_p.precio) %></dd>
+      </dl>
+      <form id="dd-form-apartar" novalidate data-dd-form-apartar>
+        <div class="dd-formulario__rejilla">
+          <%- include('../../componentes/selector', { regla: F4.reglas.sucursal, valor: _a.inicial.sucursalId, error: null, contexto: {}, id: 'dd-apartar-sucursal', opciones: _a.sucursales.map((s) => ({ valor: s.id, etiqueta: s.nombre })), placeholder: null, etiqueta: null, ayuda: null, icono: 'storefront', deshabilitado: false, clase: null, atributos: {} }) %>
+          <%- include('../../componentes/selector', { regla: F4.reglas.talla, valor: _a.inicial.talla, error: null, contexto: {}, id: 'dd-apartar-talla', opciones: (_a.sucursales.find((s) => String(s.id) === String(_a.inicial.sucursalId)) || { tallas: [] }).tallas.map((t) => ({ valor: t.talla, etiqueta: 'Talla ' + t.talla + ' (' + ui.formato.pares(t.pares) + ')' })), placeholder: null, etiqueta: null, ayuda: null, icono: null, deshabilitado: false, clase: null, atributos: {} }) %>
+          <%- include('../../componentes/campo', { regla: F4.reglas.pares, valor: 1, error: null, contexto: {}, id: 'dd-apartar-pares', icono: null, etiqueta: null, ayuda: 'De 1 a 5 pares, sin pasar de la existencia de esa talla.', deshabilitado: false, soloLectura: false, clase: null, atributos: { max: Math.min(5, ((_a.sucursales.find((s) => String(s.id) === String(_a.inicial.sucursalId)) || { tallas: [] }).tallas.find((t) => t.talla === _a.inicial.talla) || { pares: 5 }).pares) } }) %>
+        </div>
+        <div class="dd-formulario__pie">
+          <%- _boton({ texto: 'Continuar', tipo: 'submit', iconoFinal: 'arrow_forward', atributos: { 'data-dd-continuar': '' } }) %>
+        </div>
+      </form>
+    </section>
+
+    <%# Paso 2 · Resumen %>
+    <section class="dd-tarjeta p-4 p-lg-5" data-dd-paso="2" hidden aria-labelledby="dd-paso2-titulo">
+      <h2 class="h3 mb-3" id="dd-paso2-titulo" tabindex="-1">2. Resumen</h2>
+      <dl class="row mb-3">
+        <dt class="col-sm-4 text-atenuado">Producto</dt><dd class="col-sm-8 fw-semibold mb-2" data-dd-resumen="producto"></dd>
+        <dt class="col-sm-4 text-atenuado">Total</dt><dd class="col-sm-8 fw-extrabold mb-2" data-dd-resumen="total"></dd>
+        <dt class="col-sm-4 text-atenuado">Sucursal</dt><dd class="col-sm-8 mb-2" data-dd-resumen="sucursal"></dd>
+        <dt class="col-sm-4 text-atenuado">Anticipo 15%</dt><dd class="col-sm-8 mb-2" data-dd-resumen="anticipo"></dd>
+        <dt class="col-sm-4 text-atenuado">Fecha límite</dt><dd class="col-sm-8 mb-0" data-dd-resumen="limite"></dd>
+      </dl>
+      <div class="alert alert-info d-flex gap-2" role="note">
+        <%- _icono('info', { relleno: true }) %>
+        <p class="mb-0">El plazo es de 30 días (hasta 60 si la sucursal lo autoriza). Si no lo recoges a tiempo, el apartado vence. El anticipo sugerido es de 15% (la sucursal acepta como mínimo 10%) y se entrega en sucursal.</p>
+      </div>
+      <div class="dd-resumen-errores" role="alert" tabindex="-1" hidden data-dd-error-envio></div>
+      <div class="dd-formulario__pie">
+        <%- _boton({ texto: 'Atrás', variante: 'secundario', icono: 'arrow_back', atributos: { 'data-dd-atras': '' } }) %>
+        <%- _boton({ texto: 'Registrar solicitud', icono: 'bookmark_add', atributos: { 'data-dd-registrar': '' } }) %>
+      </div>
+    </section>
+
+    <%# Paso 3 · WhatsApp %>
+    <section class="dd-tarjeta p-4 p-lg-5" data-dd-paso="3" hidden aria-labelledby="dd-paso3-titulo">
+      <h2 class="h3 mb-3" id="dd-paso3-titulo" tabindex="-1" data-dd-titulo-folio>Solicitud registrada</h2>
+      <ul class="list-unstyled d-grid gap-3 mb-4" aria-label="Estado de tu solicitud" data-dd-verificacion>
+        <li class="d-flex gap-2" data-dd-verificacion-paso="registrada">
+          <%- _icono('check_circle', { relleno: true, clase: 'text-success' }) %>
+          <div><p class="fw-semibold mb-0">Solicitud registrada</p></div>
+        </li>
+        <li class="d-flex gap-2" data-dd-verificacion-paso="whatsapp">
+          <%- _icono('radio_button_unchecked', { clase: 'text-atenuado' }) %>
+          <div><p class="fw-semibold mb-0">WhatsApp abierto</p><p class="small text-atenuado mb-0">Abrirlo no significa que el mensaje se envió.</p></div>
+        </li>
+        <li class="d-flex gap-2" data-dd-verificacion-paso="mensaje">
+          <%- _icono('radio_button_unchecked', { clase: 'text-atenuado' }) %>
+          <div><p class="fw-semibold mb-0">Mensaje enviado</p><p class="small text-atenuado mb-0">No se puede verificar desde esta página.</p></div>
+        </li>
+        <li class="d-flex gap-2" data-dd-verificacion-paso="confirmada">
+          <%- _icono('radio_button_unchecked', { clase: 'text-atenuado' }) %>
+          <div><p class="fw-semibold mb-0">Confirmada por el vendedor</p><p class="small text-atenuado mb-0" data-dd-falta-anticipo>Falta el anticipo en sucursal.</p></div>
+        </li>
+      </ul>
+      <div class="dd-formulario__pie">
+        <%- _boton({ texto: 'Abrir WhatsApp con el mensaje', variante: 'exito', icono: 'chat', href: '#', atributos: { 'data-dd-abrir-whatsapp': '', target: '_blank', rel: 'noopener noreferrer' } }) %>
+        <a class="btn btn-dd-fantasma" href="/mis-apartados"><%- _icono('bookmark') %><span>Ver mis apartados</span></a>
+      </div>
+      <p class="small text-atenuado mt-3 mb-0" hidden data-dd-sin-whatsapp>Esta sucursal aún no tiene WhatsApp registrado. Acude a la sucursal con tu folio.</p>
+    </section>
+  </div>
+</div>
+<% } -%>

@@ -1,0 +1,123 @@
+<%#
+  P3 Detalle del producto (agente 06, §8.1). Locales: detallePagina (modelos-vista.js → vistaDetalleInicial), datosJson.
+  El estado inicial (sucursal, talla, insignias, sugerencia y botón) lo calcula el servidor con las mismas reglas que
+  el navegador (/js/catalogo/seleccion.js). Sin JavaScript, los botones de talla envían el formulario GET.
+-%>
+<%
+  const _d = detallePagina;
+  const _p = _d.producto;
+  const _v = _d.vista;
+  const _fotos = (_p.fotos || []).map((url, ranura) => ({ url, ranura, nombre: ['Principal', 'Vista 2', 'Vista 3', 'Vista 4'][ranura] })).filter((f) => f.url);
+  const _principal = _fotos[0] || null;
+  const _boton = (o) => include('../../componentes/boton', Object.assign({ texto: null, variante: 'primario', tamano: 'normal', icono: null, iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: {} }, o));
+  const _base = '/producto/' + encodeURIComponent(_p.sku);
+  const _descripcion = _p.descripcion || [_p.nombre, _p.marca, _p.categoria, _p.genero, _p.material].filter(Boolean).join(' · ');
+-%>
+<% usarLayout('publico', { titulo: _p.nombre, activo: 'catalogo' }) %>
+<% bloque('estilos', '<meta name="description" content="' + ui.escapar(_descripcion) + '">') %>
+<% agregarScript('/js/catalogo/detalle.js') %>
+<div hidden id="dd-datos-detalle" data-json="<%= datosJson %>"></div>
+<a class="d-inline-flex align-items-center gap-1 fw-semibold py-2 mb-2" href="/catalogo"><%- include('../../componentes/icono', { nombre: 'arrow_back', clase: '', etiqueta: null, relleno: false }) %><span>Catálogo</span></a>
+
+<div class="row g-4 g-lg-5">
+  <div class="col-lg-6">
+    <div class="dd-tarjeta overflow-hidden">
+<% if (_principal) { -%>
+      <button type="button" class="d-block w-100 p-0 border-0 bg-transparent" aria-label="<%= _p.nombre %>: <%= _principal.nombre %>" aria-haspopup="dialog" data-dd-galeria-principal>
+        <span class="ratio ratio-4x3 d-block overflow-hidden dd-esqueleto rounded-0" data-dd-galeria-marco>
+          <img src="<%= _principal.url %>" alt="<%= _p.nombre %> · <%= _principal.nombre %>" width="800" height="600" class="object-fit-cover" decoding="async" data-dd-galeria-imagen>
+        </span>
+      </button>
+<% } else { -%>
+      <div class="ratio ratio-4x3 bg-light">
+        <div class="d-flex flex-column align-items-center justify-content-center gap-1 text-atenuado">
+          <%- include('../../componentes/icono', { nombre: 'steps', clase: 'dd-icono--grande', etiqueta: null, relleno: false }) %>
+          <span class="fw-semibold">Sin imagen</span>
+        </div>
+      </div>
+<% } -%>
+    </div>
+<% if (_fotos.length > 1) { -%>
+    <div class="row g-2 mt-1" role="group" aria-label="Fotos de <%= _p.nombre %>" data-dd-miniaturas>
+<% _fotos.forEach((f, i) => { -%>
+      <div class="col-3">
+        <button type="button" class="d-block w-100 p-0 bg-transparent rounded-3 overflow-hidden border border-2 <%= i === 0 ? 'border-primary' : 'border-light' %>"
+          aria-pressed="<%= i === 0 ? 'true' : 'false' %>" aria-label="<%= f.nombre %>" tabindex="<%= i === 0 ? '0' : '-1' %>"
+          data-dd-miniatura data-src="<%= f.url %>" data-alt="<%= _p.nombre %> · <%= f.nombre %>">
+          <span class="ratio ratio-4x3 d-block"><img src="<%= f.url %>" alt="" width="160" height="120" class="object-fit-cover" loading="lazy" decoding="async"></span>
+        </button>
+      </div>
+<% }) -%>
+    </div>
+<% } -%>
+  </div>
+
+  <div class="col-lg-6 min-w-0">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <p class="small fw-semibold text-uppercase text-atenuado mb-0"><%= _p.sku %> · <%= _p.categoria %></p>
+<% if (_p.masVendido) { -%>
+      <%- include('../../componentes/insignia', { texto: 'Más vendido', tono: 'acento', icono: 'trending_up', grupo: null }) %>
+<% } -%>
+    </div>
+    <h1 class="mb-1"><%= _p.nombre %></h1>
+    <p class="fw-medium text-atenuado mb-3"><%= [_p.marca, _p.genero, _p.material].filter(Boolean).join(' · ') %></p>
+<% if (_p.descripcion) { -%>
+    <p class="mb-4"><%= _p.descripcion %></p>
+<% } -%>
+
+    <form action="<%= _base %>" method="get" data-dd-detalle-form>
+      <fieldset class="mb-4">
+        <legend class="h3 d-flex align-items-center gap-2 mb-3">
+          <span class="dd-insignia dd-insignia--info" aria-hidden="true">1</span><span><span class="dd-visualmente-oculto">Paso 1: </span>Elige la sucursal donde quieres apartar</span>
+        </legend>
+        <div class="d-grid gap-2">
+<% for (const s of _v.sucursales) { -%>
+          <%- include('../../componentes/radio-tarjeta', { nombre: 'suc', valor: s.nombre, titulo: s.nombre, texto: s.texto, insignia: s.insignia, marcada: s.marcada, deshabilitada: s.deshabilitada, id: 'dd-suc-' + s.id, clase: null, atributos: { 'data-dd-sucursal': String(s.id) } }) %>
+<% } -%>
+        </div>
+      </fieldset>
+
+      <fieldset class="mb-3">
+        <legend class="h3 d-flex align-items-center gap-2 mb-3">
+          <span class="dd-insignia dd-insignia--info" aria-hidden="true">2</span><span><span class="dd-visualmente-oculto">Paso 2: </span><span data-dd-titulo-tallas><%= _v.tituloTallas %></span></span>
+        </legend>
+        <div class="d-flex flex-wrap gap-2" data-dd-tallas>
+<% for (const t of _v.tallas) { -%>
+          <button type="submit" name="talla" value="<%= t.talla %>"
+            class="btn <%= t.presionada ? 'btn-primary' : 'btn-outline-primary' %><%= t.disponible ? '' : ' text-decoration-line-through opacity-50' %>"
+            aria-pressed="<%= t.presionada ? 'true' : 'false' %>"<%- t.disponible ? '' : ' aria-describedby="dd-nota-tallas"' %> data-dd-talla="<%= t.talla %>"><%= t.talla %></button>
+<% } -%>
+        </div>
+        <p class="small text-atenuado mt-2 mb-0" id="dd-nota-tallas">Las tallas tachadas no hay en la sucursal elegida.</p>
+      </fieldset>
+
+      <div aria-live="polite" data-dd-sugerencia>
+<% if (_v.sugerencia) { -%>
+        <div class="alert alert-info mb-0">
+          <p class="fw-semibold mb-2"><%= _v.sugerencia.texto %></p>
+          <div class="d-flex flex-wrap gap-2">
+<% for (const s of _v.sugerencia.sucursales) { -%>
+            <a class="btn btn-outline-primary btn-sm" href="<%= _base %>?<%= new URLSearchParams({ suc: s.nombre, talla: String(_v.sugerencia.talla) }) %>" data-dd-cambiar-sucursal="<%= s.id %>"><%- include('../../componentes/icono', { nombre: 'storefront', clase: '', etiqueta: null, relleno: false }) %><span><%= s.nombre %></span></a>
+<% } -%>
+          </div>
+        </div>
+<% } -%>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div data-dd-espaciador-barra></div>
+<div class="bg-white border-top shadow mt-4 py-2" data-dd-barra-apartar>
+  <div class="container-xl d-flex flex-wrap align-items-center gap-2 column-gap-3">
+    <div class="me-auto d-flex flex-wrap align-items-baseline column-gap-3">
+      <span class="fs-5 fw-extrabold"><%= ui.formato.dinero(_p.precio) %></span>
+      <span class="small fw-medium text-atenuado">Anticipo 15%: <%= ui.formato.dinero(_d.anticipoSugerido) %></span>
+    </div>
+    <%- _boton({ texto: _v.boton.texto, href: _v.boton.href || '#', deshabilitado: !_v.boton.habilitado, icono: 'bookmark', atributos: { 'data-dd-boton-apartar': '' } }) %>
+  </div>
+</div>
+
+<% if (_principal) { -%>
+<%- include('../../componentes/modal', { id: 'dd-modal-foto', titulo: _p.nombre, cuerpo: _principal ? '<img src="' + ui.escapar(_principal.url) + '" alt="' + ui.escapar(_p.nombre + ' · ' + _principal.nombre) + '" width="800" height="600" class="img-fluid w-100 h-auto" data-dd-modal-imagen>' : '', pie: null, tamano: 'grande', peligro: false, parcial: null, datos: null }) %>
+<% } -%>

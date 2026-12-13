@@ -1,0 +1,10 @@
+<%#
+  Chip conmutable (casilla con aspecto de chip, ícono check_box). Parámetros:
+  { nombre, valor, etiqueta, marcada?, deshabilitada?, id?, atributos? }
+  Uso: sucursales del modal F5, tallas del catálogo. Agrupar en <fieldset class="dd-chips" data-dd-grupo="<nombre>">.
+-%>
+<% const _id = locals.id || ui.idUnico('chip-' + locals.nombre); -%>
+<span class="dd-chip-casilla">
+  <input <%- ui.atributos({ class: 'dd-chip-casilla__entrada', type: 'checkbox', id: _id, name: locals.nombre, value: locals.valor, checked: Boolean(locals.marcada), disabled: Boolean(locals.deshabilitada), ...(locals.atributos || {}) }) %>>
+  <label class="dd-chip-casilla__caja" for="<%= _id %>"><%- include('icono', { nombre: 'check_box_outline_blank', clase: 'dd-marca-no', etiqueta: null, relleno: false }) %><%- include('icono', { nombre: 'check_box', clase: 'dd-marca-si', etiqueta: null, relleno: true }) %><span><%= locals.etiqueta %></span></label>
+</span>

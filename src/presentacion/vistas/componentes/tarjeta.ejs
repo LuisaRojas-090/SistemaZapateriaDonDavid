@@ -1,0 +1,30 @@
+<%#
+  Tarjeta. Parámetros:
+  { cuerpo? (HTML), parcial? + datos? (incluye un parcial como cuerpo), titulo?, nivel? ('h2'), acciones? (HTML del encabezado),
+    tipo?: 'normal'|'indicador', cifra?, nota?, icono?, interactiva?, id?, clase?, etiqueta? (aria-label de la sección) }
+  Normal: fondo blanco, borde, radio 16 px, p-4 (celular) y p-lg-5 (escritorio).
+  Indicador: título en mayúsculas pequeñas y cifra grande 800.
+-%>
+<%
+  const _indicador = locals.tipo === 'indicador';
+  const _nivel = /^h[1-6]$/.test(locals.nivel || '') ? locals.nivel : (_indicador ? 'h3' : 'h2');
+  const _clase = ui.clases('dd-tarjeta', _indicador ? 'dd-indicador p-4' : 'p-4 p-lg-5', locals.interactiva && 'dd-tarjeta--interactiva', locals.clase);
+-%>
+<section <%- ui.atributos({ id: locals.id, class: _clase, 'aria-label': locals.etiqueta }) %>>
+<% if (_indicador) { -%>
+  <<%= _nivel %> class="dd-indicador__titulo"><% if (locals.icono) { %><%- include('icono', { nombre: locals.icono, clase: '', etiqueta: null, relleno: false }) %><% } %><%= locals.titulo %></<%= _nivel %>>
+  <p class="dd-indicador__cifra"><%= locals.cifra %></p>
+<% if (locals.nota) { %>  <p class="dd-indicador__nota"><%= locals.nota %></p>
+<% } -%>
+<% } else { -%>
+<% if (locals.titulo || locals.acciones) { -%>
+  <div class="dd-tarjeta__encabezado">
+<% if (locals.titulo) { %>    <<%= _nivel %> class="dd-tarjeta__titulo"><%= locals.titulo %></<%= _nivel %>>
+<% } -%>
+<% if (locals.acciones) { %>    <div class="d-flex flex-wrap gap-2"><%- locals.acciones %></div>
+<% } -%>
+  </div>
+<% } -%>
+<% if (locals.parcial) { %><%- include(locals.parcial, locals.datos || {}) %><% } else { %><%- locals.cuerpo || '' %><% } %>
+<% } -%>
+</section>

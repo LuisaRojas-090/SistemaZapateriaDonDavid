@@ -1,0 +1,92 @@
+<%#
+  K4 Apartados del panel (agente 07, §8.2). Locales: k4 { apartados, filtros, nota, subtitulo, rol, produccion },
+  reglasFiltro (F14 apartados), F7, F8, datosJson.
+  Las tarjetas las pinta /js/apartados/panel.js con los botones de `acciones` (tabla 7.1, calculada en el servidor);
+  tras cada acción se vuelve a pintar solo esa tarjeta.
+-%>
+<%
+  const _k = k4;
+  const _boton = (o) => include('../../componentes/boton', Object.assign({ texto: null, variante: 'primario', tamano: 'normal', icono: null, iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: {} }, o));
+-%>
+<% usarLayout('panel', { titulo: 'Apartados', pantalla: 'apartados' }) %>
+<% agregarScript('/js/apartados/panel.js') %>
+<div hidden id="dd-datos-apartados" data-json="<%= datosJson %>"></div>
+<h1 class="mb-1">Apartados</h1>
+<p class="text-atenuado mb-4"><%= _k.subtitulo %></p>
+
+<form class="dd-tarjeta p-3 p-lg-4 mb-4" method="get" action="/panel/apartados" role="search" aria-label="Filtrar apartados" data-dd-filtros-apartados>
+  <div class="row g-3 align-items-end">
+    <div class="col-sm-5 col-lg-3">
+      <%- include('../../componentes/selector', { regla: reglasFiltro.estado, valor: _k.filtros.estado, error: null, contexto: {}, id: 'dd-filtro-estado', opciones: null, placeholder: null, etiqueta: null, ayuda: null, icono: 'filter_list', deshabilitado: false, clase: 'mb-0', atributos: {} }) %>
+    </div>
+    <div class="col-sm-7 col-lg-6">
+      <%- include('../../componentes/buscador', { regla: reglasFiltro.buscar, nombre: 'buscar', valor: _k.filtros.buscar, etiqueta: 'Buscar por folio o cliente', placeholder: 'Folio o cliente', etiquetaVisible: true, id: 'dd-filtro-buscar', contexto: {}, clase: null, atributos: {} }) %>
+    </div>
+    <div class="col-lg-3">
+      <%- _boton({ texto: 'Filtrar', tipo: 'submit', icono: 'search', bloque: true }) %>
+    </div>
+  </div>
+</form>
+
+<div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
+  <h2 class="h3 mb-0">Solicitudes</h2>
+  <p class="small text-atenuado mb-0" aria-live="polite" data-dd-contador-apartados></p>
+</div>
+<div aria-live="polite" aria-busy="true" data-dd-lista-apartados>
+  <%- include('../../componentes/esqueleto', { tipo: 'lista', cantidad: 3, etiqueta: 'Cargando apartados…' }) %>
+</div>
+<template data-dd-plantilla-vacio>
+  <div class="dd-tarjeta p-4">
+    <%- include('../../componentes/estado-vacio', { icono: 'bookmark', titulo: 'No hay solicitudes.', texto: 'Un cliente con cuenta puede crearlas desde el catálogo.', accion: null, nivel: 'h3' }) %>
+  </div>
+</template>
+<template data-dd-plantilla-error>
+  <div class="dd-tarjeta p-4">
+    <%- include('../../componentes/estado-error', { mensaje: 'M-GEN-06', reintentar: true, titulo: null, nivel: 'h3' }) %>
+  </div>
+</template>
+
+<p class="small text-atenuado mt-4 mb-0" data-dd-nota-k4><%= _k.nota %></p>
+
+<%# F7 Anticipo recibido %>
+<dialog id="dd-modal-anticipo" class="dd-modal" aria-labelledby="dd-modal-anticipo-titulo">
+  <div class="dd-modal__encabezado">
+    <h2 class="dd-modal__titulo" id="dd-modal-anticipo-titulo">Anticipo recibido</h2>
+    <button type="button" class="btn btn-dd-fantasma dd-boton-icono" data-dd-cerrar="cerrar" aria-label="Cerrar"><%- include('../../componentes/icono', { nombre: 'close', clase: '', etiqueta: null, relleno: false }) %></button>
+  </div>
+  <div class="dd-modal__cuerpo">
+    <p class="fw-semibold mb-1" data-dd-modal-folio></p>
+    <p class="small text-atenuado mb-3" data-dd-modal-detalle></p>
+    <form id="dd-form-anticipo" novalidate data-dd-form-anticipo>
+      <%- include('../../componentes/campo', { regla: F7.reglas.monto, valor: null, error: null, contexto: {}, id: 'dd-anticipo-monto', icono: 'payments', etiqueta: null, ayuda: ' ', deshabilitado: false, soloLectura: false, clase: null, atributos: {} }) %>
+      <%- include('../../componentes/selector', { regla: F7.reglas.formaPago, valor: 'Efectivo', error: null, contexto: {}, id: 'dd-anticipo-forma', opciones: null, placeholder: null, etiqueta: null, ayuda: null, icono: null, deshabilitado: false, clase: null, atributos: {} }) %>
+    </form>
+  </div>
+  <div class="dd-modal__pie">
+    <%- _boton({ texto: 'Cancelar', variante: 'secundario', atributos: { 'data-dd-cerrar': 'cancelar' } }) %>
+    <%- _boton({ texto: 'Registrar anticipo', tipo: 'submit', icono: 'savings', atributos: { form: 'dd-form-anticipo' } }) %>
+  </div>
+</dialog>
+
+<%# F8 Entregar apartado (Marcar recogido) %>
+<dialog id="dd-modal-entrega" class="dd-modal" aria-labelledby="dd-modal-entrega-titulo">
+  <div class="dd-modal__encabezado">
+    <h2 class="dd-modal__titulo" id="dd-modal-entrega-titulo">Entregar apartado</h2>
+    <button type="button" class="btn btn-dd-fantasma dd-boton-icono" data-dd-cerrar="cerrar" aria-label="Cerrar"><%- include('../../componentes/icono', { nombre: 'close', clase: '', etiqueta: null, relleno: false }) %></button>
+  </div>
+  <div class="dd-modal__cuerpo">
+    <p class="fw-semibold mb-3" data-dd-modal-folio></p>
+    <dl class="row mb-3">
+      <dt class="col-7 text-atenuado">Total</dt><dd class="col-5 text-end mb-1" data-dd-entrega="total"></dd>
+      <dt class="col-7 text-atenuado">Anticipo pagado</dt><dd class="col-5 text-end mb-1" data-dd-entrega="anticipo"></dd>
+      <dt class="col-7 fw-bold">Saldo a cobrar</dt><dd class="col-5 text-end fw-extrabold fs-5 mb-0" data-dd-entrega="saldo"></dd>
+    </dl>
+    <form id="dd-form-entrega" novalidate data-dd-form-entrega>
+      <%- include('../../componentes/selector', { regla: F8.reglas.formaPago, valor: 'Efectivo', error: null, contexto: {}, id: 'dd-entrega-forma', opciones: null, placeholder: null, etiqueta: null, ayuda: null, icono: null, deshabilitado: false, clase: null, atributos: {} }) %>
+    </form>
+  </div>
+  <div class="dd-modal__pie">
+    <%- _boton({ texto: 'Cancelar', variante: 'secundario', atributos: { 'data-dd-cerrar': 'cancelar' } }) %>
+    <%- _boton({ texto: F8.FORMULARIO.boton, tipo: 'submit', variante: 'exito', icono: 'shopping_bag', atributos: { form: 'dd-form-entrega' } }) %>
+  </div>
+</dialog>

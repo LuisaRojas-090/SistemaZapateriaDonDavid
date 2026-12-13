@@ -1,0 +1,8 @@
+<%#
+  Primeros hijos del <body> en los tres layouts (05): enlace "Saltar al contenido" y el aviso (toast) que deja
+  avisarTrasRedirigir() de 04 en res.locals.aviso (lo muestra /js/ui/iniciar.js).
+-%>
+<a class="dd-saltar" href="#contenido">Saltar al contenido</a>
+<% if (locals.aviso && aviso.texto) { -%>
+<div hidden data-dd-toast="<%= aviso.texto %>" data-dd-toast-tono="<%= aviso.tono || 'exito' %>"></div>
+<% } -%>

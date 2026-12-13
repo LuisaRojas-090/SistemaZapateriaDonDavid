@@ -1,0 +1,82 @@
+<%#
+  Tarjeta de producto (agente 06; contrato: docs/contratos/componentes.md §8 "Tarjeta de producto").
+  Parámetros: { producto, sucursalPreseleccionada?, nivel? ('h3'), cargaDiferida? (true), atributos? }
+    producto                ProductoCatalogo (api.md §3): sku, nombre, marca, categoria, genero, material, precio, fotos,
+                            masVendido, disponible, sucursales (activas con existencia: { sucursalId, nombre, tallas }).
+    sucursalPreseleccionada nombre, id u objeto { id, nombre } de la sucursal a resaltar (o null). El enlace principal
+                            y el chip resaltado llevan ?suc=<nombre>.
+    nivel                   etiqueta del nombre del modelo ('h2'…'h4') según la página.
+    cargaDiferida           false solo para tarjetas visibles al cargar (la foto sin loading="lazy").
+    atributos               atributos extra del <article> (p. ej. { hidden: true }).
+  Sin enlaces dentro de enlaces: el cuerpo, cada chip y el botón de información son elementos separados.
+  Comportamiento (capa de información y esqueleto de la foto): /js/catalogo/tarjeta-producto.js.
+-%>
+<%
+  const _p = locals.producto;
+  const _nivel = /^h[2-6]$/.test(locals.nivel || '') ? locals.nivel : 'h3';
+  const _pre = locals.sucursalPreseleccionada;
+  const _clave = (t) => String(t ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es-MX');
+  const _esPre = (s) => _pre !== null && _pre !== undefined && _pre !== '' && (typeof _pre === 'object'
+    ? String(_pre.id) === String(s.sucursalId) || _clave(_pre.nombre) === _clave(s.nombre)
+    : String(_pre) === String(s.sucursalId) || _clave(_pre) === _clave(s.nombre));
+  const _sucursales = _p.sucursales || [];
+  const _preseleccionada = _sucursales.find(_esPre) || null;
+  const _nombrePre = _preseleccionada ? _preseleccionada.nombre : (_pre && typeof _pre === 'object' ? _pre.nombre : (typeof _pre === 'string' && !/^\d+$/.test(_pre) ? _pre : null));
+  const _base = '/producto/' + encodeURIComponent(_p.sku);
+  const _detalle = (nombre) => _base + (nombre ? '?suc=' + encodeURIComponent(nombre) : '');
+  const _foto = (_p.fotos || [])[0] || null;
+  const _id = ui.idUnico('producto-' + _p.sku);
+  const _tallas = [...new Set(_sucursales.flatMap((s) => (s.tallas || []).filter((t) => t.pares > 0).map((t) => t.talla)))].sort((a, b) => a - b);
+  const _tallasTexto = (_tallas.length ? _tallas : (_p.tallas || [])).join(' · ');
+  const _diferida = locals.cargaDiferida !== false;
+-%>
+<article <%- ui.atributos({ class: 'dd-tarjeta dd-tarjeta--interactiva h-100 d-flex flex-column overflow-hidden', 'data-dd-tarjeta-producto': '', 'data-sku': _p.sku, ...(locals.atributos || {}) }) %>>
+  <div class="position-relative" data-dd-tarjeta-foto>
+<% if (_foto) { -%>
+    <div class="ratio ratio-4x3 dd-esqueleto rounded-0" data-dd-foto-cargando>
+      <img <%- ui.atributos({ src: _foto, alt: _p.nombre, width: 800, height: 600, class: 'object-fit-cover', loading: _diferida ? 'lazy' : null, decoding: 'async' }) %>>
+    </div>
+<% } else { -%>
+    <div class="ratio ratio-4x3 bg-light">
+      <div class="d-flex flex-column align-items-center justify-content-center gap-1 text-atenuado">
+        <%- include('icono', { nombre: 'steps', clase: 'dd-icono--grande', etiqueta: null, relleno: false }) %>
+        <span class="small fw-semibold">Sin imagen</span>
+      </div>
+    </div>
+<% } -%>
+<% if (_p.masVendido) { -%>
+    <span class="position-absolute top-0 start-0 m-2 z-1"><%- include('insignia', { texto: 'Más vendido', tono: 'acento', icono: 'trending_up', grupo: null }) %></span>
+<% } -%>
+    <div class="position-absolute top-0 start-0 w-100 h-100 p-3 pe-5 overflow-auto bg-dark bg-opacity-75 text-white z-2" id="<%= _id %>-info" data-dd-capa-info hidden>
+      <p class="fw-bold mb-2"><%= _p.nombre %></p>
+      <p class="small mb-1">Material: <%= _p.material %></p>
+      <p class="small mb-0">Tallas: <%= _tallasTexto %></p>
+    </div>
+    <button type="button" class="btn btn-outline-primary btn-sm dd-boton-icono rounded-circle shadow-sm position-absolute top-0 end-0 m-2 z-3"
+      aria-label="Más información" aria-describedby="<%= _id %>-nombre" aria-expanded="false" aria-controls="<%= _id %>-info" data-dd-boton-info><%- include('icono', { nombre: 'info', clase: '', etiqueta: null, relleno: false }) %></button>
+  </div>
+  <a class="d-block flex-grow-1 p-3 text-reset text-decoration-none" href="<%= _detalle(_nombrePre) %>" data-dd-enlace-detalle data-href-base="<%= _base %>">
+    <p class="small fw-semibold text-uppercase text-atenuado mb-1"><%= [_p.marca, _p.categoria, _p.genero].filter(Boolean).join(' · ') %></p>
+    <<%= _nivel %> class="h3 mb-2" id="<%= _id %>-nombre"><%= _p.nombre %></<%= _nivel %>>
+    <span class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <span class="fs-5 fw-extrabold"><%= ui.formato.dinero(_p.precio) %></span>
+<% if (_p.disponible) { -%>
+      <%- include('insignia', { texto: 'Disponible', tono: 'exito', icono: 'check_circle', grupo: null }) %>
+<% } else { -%>
+      <%- include('insignia', { texto: 'Agotado', tono: 'peligro', icono: 'cancel', grupo: null }) %>
+<% } -%>
+    </span>
+  </a>
+  <div class="border-top px-3 pt-2 pb-3">
+    <p class="small fw-semibold text-atenuado d-flex align-items-center gap-1 mb-2"><%- include('icono', { nombre: 'storefront', clase: '', etiqueta: null, relleno: false }) %><span>Apartar en sucursal</span></p>
+<% if (_sucursales.length) { -%>
+    <ul class="dd-chips list-unstyled mb-0">
+<% for (const s of _sucursales) { -%>
+      <li><%- include('chip', { texto: s.nombre, tipo: 'enlace', href: _detalle(s.nombre), resaltado: _preseleccionada === s, icono: null, clave: null, valor: null, atributos: { 'data-dd-chip-sucursal': s.nombre, 'aria-describedby': _id + '-nombre' } }) %></li>
+<% } -%>
+    </ul>
+<% } else { -%>
+    <p class="small text-atenuado mb-0">Sin existencia en sucursales</p>
+<% } -%>
+  </div>
+</article>

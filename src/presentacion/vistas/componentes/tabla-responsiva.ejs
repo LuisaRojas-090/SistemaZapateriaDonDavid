@@ -1,0 +1,64 @@
+<%#
+  Tabla responsiva: tabla en ≥ 768 px y en impresión; tarjetas apiladas en < 768 px (data-etiqueta).
+  Parámetros:
+  { columnas: [{ clave, titulo, tipo?: 'texto'|'numero'|'dinero'|'pares'|'fecha'|'fechaHora'|'insignia'|'html', grupo? (para insignia), principal? (dato principal: arriba y en negrita en la tarjeta), nowrap? (sin cortes: folios, SKU) }],
+    filas: object[], titulo? (caption), acciones? (fila) => HTML, etiquetaAcciones? ('Acciones'),
+    pie? ([{ texto, tipo?, colspan? }] fila de totales), vacio? ({ icono, titulo, texto, accion }), id?, clase? }
+  Celda vacía (null, undefined o '') → <td class="vacio"> sin etiqueta (se oculta en celular).
+  tipo 'html' pinta el valor SIN escapar: solo para HTML que arma la propia vista.
+-%>
+<%
+  const _cols = locals.columnas || [];
+  const _filas = locals.filas || [];
+  const _num = (t) => ['numero', 'dinero', 'pares'].includes(t);
+  const _f = ui.formato;
+  const _celda = (c, v) => {
+    if (c.tipo === 'dinero') return ui.escapar(_f.dinero(v));
+    if (c.tipo === 'numero') return ui.escapar(_f.numero(v));
+    if (c.tipo === 'pares') return ui.escapar(_f.pares(v));
+    if (c.tipo === 'fecha') return ui.escapar(_f.fecha(v));
+    if (c.tipo === 'fechaHora') return ui.escapar(_f.fechaHora(v));
+    if (c.tipo === 'insignia') return '<span class="dd-insignia dd-insignia--' + ui.tonoDe(v, c.grupo) + '">' + ui.escapar(v) + '</span>';
+    if (c.tipo === 'html') return String(v);
+    return ui.escapar(v);
+  };
+-%>
+<% if (!_filas.length && locals.vacio) { -%>
+<div class="dd-tabla-contenedor"><%- include('estado-vacio', { icono: locals.vacio.icono, titulo: locals.vacio.titulo, texto: locals.vacio.texto, accion: locals.vacio.accion || null }) %></div>
+<% } else { -%>
+<div <%- ui.atributos({ id: locals.id, class: ui.clases('dd-tabla-contenedor', locals.clase) }) %>>
+  <table class="dd-tabla">
+<% if (locals.titulo) { %>    <caption><%= locals.titulo %></caption>
+<% } -%>
+    <thead>
+      <tr>
+<% for (const c of _cols) { %>        <th scope="col"<%- _num(c.tipo) ? ' class="dd-num"' : '' %>><%= c.titulo %></th>
+<% } -%>
+<% if (locals.acciones) { %>        <th scope="col" class="dd-acciones"><%= locals.etiquetaAcciones || 'Acciones' %></th>
+<% } -%>
+      </tr>
+    </thead>
+    <tbody>
+<% for (const fila of _filas) { -%>
+      <tr>
+<% for (const c of _cols) { const v = fila[c.clave]; const vacia = v === null || v === undefined || v === ''; -%>
+<% if (vacia) { %>        <td class="vacio"></td>
+<% } else { %>        <td data-etiqueta="<%= c.titulo %>" class="<%= ui.clases(_num(c.tipo) && 'dd-num', c.principal && 'dd-principal', c.nowrap && 'dd-nowrap') %>"><%- _celda(c, v) %></td>
+<% } -%>
+<% } -%>
+<% if (locals.acciones) { %>        <td class="dd-acciones"><%- locals.acciones(fila) %></td>
+<% } -%>
+      </tr>
+<% } -%>
+    </tbody>
+<% if (locals.pie) { -%>
+    <tfoot>
+      <tr>
+<% for (const p of locals.pie) { %>        <td<%- p.colspan ? ' colspan="' + Number(p.colspan) + '"' : '' %><%- _num(p.tipo) ? ' class="dd-num"' : '' %><%- p.etiqueta ? ' data-etiqueta="' + ui.escapar(p.etiqueta) + '"' : '' %>><%- p.texto === undefined ? '' : _celda(p, p.texto) %></td>
+<% } -%>
+      </tr>
+    </tfoot>
+<% } -%>
+  </table>
+</div>
+<% } -%>
