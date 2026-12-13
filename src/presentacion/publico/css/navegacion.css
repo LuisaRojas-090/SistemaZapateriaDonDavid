@@ -1,0 +1,373 @@
+/* ==========================================================================
+   Navegación · Zapatería Don David
+   Autor: agente 05 Navegación (barras, menú del panel, barra inferior, layout simple, páginas de error).
+   Territorio: pendiente de aprobación del orquestador (ver docs/reportes/frontend-05-navegacion.md §8):
+   la carpeta css/** es de 03; este archivo solo agrega clases dd-barra*, dd-menu-panel*, dd-saltar,
+   dd-simple*, dd-pie-publico y dd-pagina-error*. Solo usa los tokens de tema.css.
+   Breakpoints (§13.4): md 768 (barra inferior) · 1280 (menú del panel) · 1536 (barra del panel completa).
+   ========================================================================== */
+
+/* ---------- Saltar al contenido (visible al recibir el foco) ---------- */
+.dd-saltar {
+  position: absolute;
+  left: 0.5rem;
+  top: -100rem;
+  z-index: 2000;
+  padding: 0.75rem 1rem;
+  background: var(--dd-superficie);
+  color: var(--dd-primario-oscuro);
+  font-weight: 600;
+  border-radius: var(--dd-radio-control);
+  box-shadow: var(--dd-sombra-2);
+}
+.dd-saltar:focus { top: 0.5rem; }
+main[tabindex='-1']:focus { outline: none; }
+
+/* ---------- Común a las barras oscuras ---------- */
+.dd-barra { color: #fff; }
+.dd-barra__marca {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: var(--dd-alto-control);
+  border-radius: 0.5rem;
+}
+.dd-barra :focus-visible,
+.dd-menu-panel :focus-visible,
+.dd-layout-simple :focus-visible {
+  outline: 3px solid var(--dd-acento);   /* 4.95:1 sobre --dd-primario; 6.0:1 sobre --dd-primario-oscuro */
+  outline-offset: 2px;
+}
+.dd-barra .btn:focus-visible,
+.dd-menu-panel .btn:focus-visible,
+.dd-barra .form-select:focus { box-shadow: 0 0 0 0.25rem rgba(var(--dd-acento-rgb), 0.6); outline: none; }
+
+/* Botón claro sobre azul marino */
+.btn-dd-claro {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: rgba(255, 255, 255, 0.55);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: rgba(255, 255, 255, 0.12);
+  --bs-btn-hover-border-color: #fff;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: rgba(255, 255, 255, 0.2);
+  --bs-btn-active-border-color: #fff;
+}
+.dd-barra__boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+  min-width: var(--dd-alto-control);
+}
+/* < 576 px: los botones de la barra quedan en ícono; el texto sigue para lectores de pantalla */
+@media (max-width: 575.98px) {
+  .dd-barra__texto {
+    position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important;
+    margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
+  }
+  .dd-barra__boton:has(.dd-barra__texto) { padding-left: 0; padding-right: 0; width: var(--dd-alto-control); }
+}
+
+/* Versión completa / compacta de un texto (la compacta solo se usa en la barra del panel, 1280–1535 px) */
+.dd-compacto { display: none; }
+
+/* ---------- Barra pública ---------- */
+.dd-barra-publica {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  background: var(--dd-primario);
+  border-bottom: 3px solid var(--dd-acento);
+}
+.dd-barra-publica__fila {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 4rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+.dd-barra-publica__nav { display: none; }
+.dd-barra-publica__enlaces { display: flex; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
+.dd-barra-publica__enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--dd-alto-control);
+  padding: 0 0.875rem;
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  border-top: 3px solid transparent;
+  border-bottom: 3px solid transparent;
+  transition: color var(--dd-duracion-rapida) var(--dd-curva), border-color var(--dd-duracion-rapida) var(--dd-curva);
+}
+.dd-barra-publica__enlace:hover { color: #fff; border-bottom-color: rgba(255, 255, 255, 0.45); }
+.dd-barra-publica__enlace[aria-current='page'] { color: var(--dd-acento); border-bottom-color: var(--dd-acento); }
+.dd-barra-publica__acciones { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; min-width: 0; }
+@media (min-width: 768px) {
+  .dd-barra-publica__nav { display: block; margin: 0 auto; }
+  .dd-barra-publica__acciones { margin-left: 0; }
+}
+/* Si en ≥ 768 px no cabe todo en una fila (p. ej. texto al 130 %), publico.js pone los enlaces en una
+   segunda fila en lugar de desbordar */
+@media (min-width: 768px) {
+  .dd-barra-publica--dos-filas .dd-barra-publica__fila { flex-wrap: wrap; row-gap: 0; }
+  .dd-barra-publica--dos-filas .dd-barra-publica__nav { order: 3; flex-basis: 100%; margin: 0; }
+  .dd-barra-publica--dos-filas .dd-barra-publica__enlaces { justify-content: center; flex-wrap: wrap; }
+  .dd-barra-publica--dos-filas .dd-barra-publica__acciones { margin-left: auto; }
+}
+@media (max-width: 575.98px) {
+  .dd-barra-publica__fila { gap: 0.375rem; padding-left: 0.75rem; padding-right: 0.75rem; }
+  .dd-barra-publica__acciones { gap: 0.375rem; }
+  .dd-barra-publica .dd-logo { height: 1.75rem; }
+}
+
+/* Menú de cuenta (desplegable de Bootstrap) */
+.dd-menu-cuenta { min-width: 14rem; max-width: calc(100vw - 1rem); }
+.dd-menu-cuenta .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: var(--dd-alto-control);
+  font-weight: 500;
+}
+.dd-menu-cuenta .dropdown-header { font-weight: 600; color: var(--dd-texto-atenuado); }
+
+/* ---------- Barra inferior pública (< 768 px) ---------- */
+.dd-barra-inferior {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1025;
+  background: var(--dd-superficie);
+  border-top: 1px solid var(--dd-borde);
+  box-shadow: 0 -4px 12px rgba(15, 42, 58, 0.08);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.dd-barra-inferior > ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.dd-barra-inferior li { min-width: 0; }
+.dd-barra-inferior__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.375rem 0.125rem;
+  border: 0;
+  background: none;
+  color: var(--dd-texto-atenuado);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.dd-barra-inferior__item > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-barra-inferior__item .dd-icono { font-size: 1.5rem; }
+.dd-barra-inferior__item:hover { color: var(--dd-primario); }
+.dd-barra-inferior__item[aria-current='page'],
+.dd-barra-inferior__item[aria-expanded='true'] { color: var(--dd-primario); }
+.dd-barra-inferior__item[aria-current='page'] > span:last-child { font-weight: 700; }
+@media (min-width: 768px) {
+  .dd-barra-inferior { display: none; }
+}
+@media (max-width: 767.98px) {
+  .dd-con-barra-inferior { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- Pie público ---------- */
+.dd-pie-publico {
+  margin-top: 2rem;
+  padding: 1.5rem 1rem;
+  border-top: 1px solid var(--dd-borde);
+  text-align: center;
+  color: var(--dd-texto-atenuado);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* ---------- Barra del panel ---------- */
+.dd-barra-panel {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  background: var(--dd-primario-oscuro);
+  box-shadow: var(--dd-sombra-2);
+}
+.dd-barra-panel__fila {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 4rem;
+  padding: 0.5rem 1rem;
+}
+.dd-barra-panel .dd-logo { height: 2.25rem; }
+.dd-barra-panel__actual {
+  display: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 0.5rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dd-barra-panel__fila > .dd-accesibilidad { margin-left: auto; }
+.dd-barra-panel__nav,
+.dd-barra-panel__cuenta,
+.dd-barra-panel__salir { display: none; }
+.dd-barra-panel__sincronizacion { display: flex; align-items: center; flex-shrink: 0; }
+.dd-barra-panel__menu { display: inline-flex; flex-shrink: 0; }
+@media (min-width: 576px) {
+  .dd-barra-panel__actual { display: block; }
+}
+@media (max-width: 575.98px) {
+  .dd-barra-panel__fila { padding-left: 0.75rem; padding-right: 0.75rem; }
+  .dd-barra-panel .dd-logo { height: 1.75rem; }
+}
+
+.dd-barra-panel__enlaces { display: flex; flex-wrap: nowrap; gap: 0.125rem; list-style: none; margin: 0; padding: 0; }
+.dd-barra-panel__enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--dd-alto-control);
+  padding: 0 0.5rem;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  border-top: 3px solid transparent;
+  border-bottom: 3px solid transparent;
+  transition: color var(--dd-duracion-rapida) var(--dd-curva), border-color var(--dd-duracion-rapida) var(--dd-curva);
+}
+.dd-barra-panel__enlace:hover { color: #fff; border-bottom-color: rgba(255, 255, 255, 0.45); }
+.dd-barra-panel__enlace[aria-current='page'] { color: #fff; border-bottom-color: var(--dd-acento); }
+
+/* Chip "Nombre · Rol", "Trabajando en" y "Todas las sucursales" */
+.dd-chip-usuario,
+.dd-todas-sucursales {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--dd-radio-pildora);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #fff;
+}
+.dd-chip-usuario { background: rgba(255, 255, 255, 0.1); }
+.dd-todas-sucursales { padding-left: 0.25rem; }
+.dd-trabajando-en { display: flex; align-items: center; gap: 0.5rem; }
+.dd-trabajando-en__etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.dd-trabajando-en__icono { display: none; }
+.dd-trabajando-en .form-select { width: auto; min-width: 9rem; }
+
+/* ≥ 1280 px: enlaces en la barra (salvo que no quepan: panel.js agrega .dd-barra-panel--compacta) */
+@media (min-width: 1280px) {
+  .dd-barra-panel:not(.dd-barra-panel--compacta) .dd-barra-panel__actual,
+  .dd-barra-panel:not(.dd-barra-panel--compacta) .dd-barra-panel__menu,
+  .dd-barra-panel:not(.dd-barra-panel--compacta) .dd-menu-panel { display: none !important; }
+  .dd-barra-panel:not(.dd-barra-panel--compacta) .dd-barra-panel__nav { display: block; flex: 1 1 auto; min-width: 0; margin-left: 0.75rem; }
+  .dd-barra-panel:not(.dd-barra-panel--compacta) .dd-barra-panel__cuenta { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+  .dd-barra-panel:not(.dd-barra-panel--compacta) .dd-barra-panel__salir { display: block; flex-shrink: 0; }
+  .dd-barra-panel:not(.dd-barra-panel--compacta) .dd-barra-panel__fila > .dd-accesibilidad { margin-left: 0; }
+}
+/* 1280–1535 px: chip, selector y "Cerrar sesión" compactos (ícono + texto corto) */
+@media (min-width: 1280px) and (max-width: 1535.98px) {
+  .dd-barra-panel__fila .dd-completo {
+    position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important;
+    margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
+  }
+  .dd-barra-panel__fila .dd-compacto { display: inline-block; max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+  .dd-barra-panel__fila { gap: 0.375rem; }
+  .dd-barra-panel__fila .dd-logo { height: 2rem; }
+  .dd-barra-panel__fila .dd-trabajando-en__icono { display: inline-flex; font-size: 1rem; }
+  .dd-barra-panel__fila .dd-trabajando-en .form-select { min-width: 7.5rem; }
+  .dd-barra-panel__fila .dd-barra-panel__enlace { padding: 0 0.3125rem; font-size: 0.8125rem; }
+  .dd-barra-panel__fila .dd-barra-panel__nav { margin-left: 0.25rem; }
+  .dd-barra-panel__fila .dd-chip-usuario { padding: 0.25rem 0.5rem; }
+  .dd-barra-panel__fila .dd-todas-sucursales { padding-right: 0; }
+  .dd-barra-panel__salir .btn { padding-left: 0.625rem; padding-right: 0.625rem; }
+}
+
+/* Panel desplegable del menú (< 1280 px o barra compacta) */
+.dd-menu-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  max-height: calc(100vh - 4.5rem);
+  max-height: calc(100dvh - 4.5rem);
+  overflow-y: auto;
+  padding: 1rem;
+  background: var(--dd-primario-oscuro);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: var(--dd-sombra-3);
+}
+.dd-menu-panel[hidden] { display: none; }
+.dd-menu-panel__rejilla { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; list-style: none; margin: 0; padding: 0; }
+@media (min-width: 420px) { .dd-menu-panel__rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .dd-menu-panel__rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.dd-menu-panel__enlace {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--dd-radio-control);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.dd-menu-panel__enlace:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.dd-menu-panel__enlace .dd-icono { color: rgba(255, 255, 255, 0.85); }
+.dd-menu-panel__enlace[aria-current='page'] { background: rgba(var(--dd-acento-rgb), 0.18); box-shadow: inset 4px 0 0 var(--dd-acento); }
+.dd-menu-panel__enlace[aria-current='page'] .dd-icono { color: var(--dd-acento); }
+.dd-menu-panel__cuenta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.dd-menu-panel__cuenta .dd-chip-usuario { white-space: normal; overflow-wrap: anywhere; }
+.dd-menu-panel__cuenta .dd-trabajando-en { flex: 1 1 14rem; flex-direction: column; align-items: stretch; gap: 0.25rem; min-width: 0; }
+.dd-menu-panel__cuenta .dd-trabajando-en .form-select { width: 100%; min-width: 0; }
+.dd-menu-panel__salir { margin: 0 0 0 auto; }
+
+/* ---------- Layout simple ---------- */
+.dd-simple__encabezado { display: flex; justify-content: center; padding: 3rem 4.5rem 1.5rem; }
+.dd-simple__logo { height: 3.25rem; }
+@media (max-width: 575.98px) {
+  .dd-simple__encabezado { padding-top: 4.25rem; padding-left: 1rem; padding-right: 1rem; }
+}
+
+/* ---------- Páginas de error ---------- */
+.dd-pagina-error__icono { color: var(--dd-primario); }
+.dd-pagina-error__acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }
+@media (max-width: 575.98px) {
+  .dd-pagina-error__acciones > .btn { flex: 1 1 100%; }
+}

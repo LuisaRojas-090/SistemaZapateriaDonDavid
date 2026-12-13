@@ -1,6 +1,6 @@
 # Plan del frontend — Zapatería Don David
 
-> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 4 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor, ver §9).
+> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 5 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4 habilitada, ver §9).
 > Fuentes: `docs/Equipo5_GTI174.pdf`, `docs/especificacion-funcional.md` (fuente única de verdad), `docs/datos-semilla.json`, `agents/frontend/01–15` y `agents/backend/01–11`.
 > Las decisiones citadas como **D-xx** están en `docs/decisiones.md`.
 
@@ -198,9 +198,9 @@ Un archivo tiene un solo dueño. Esta tabla **reemplaza** la de `agents/frontend
 |---|---|
 | 01 Orquestador | `docs/plan.md`, `docs/decisiones.md`, `docs/contratos/CAMBIOS.md`, `docs/reportes/frontend-01-orquestador.md` |
 | 02 Arquitecto | `package.json`, `.env.example`, ➕`.gitignore`, `src/servidor.js`, `src/app.js`, `src/configuracion/**`, `src/dominio/**`, `src/aplicacion/puertos/**`, `src/aplicacion/comun/**`, `src/infraestructura/simulado/**` (incluye ➕`reiniciar.js`), `src/presentacion/rutas/index.js` (cargador de rutas y ➕de tareas), `src/presentacion/middlewares/errores.js`, `pruebas/contratos/**`, ➕`pruebas/unitarias/dominio/**`, ➕`src/aplicacion/casos-uso/_ejemplo/**`, ➕`pruebas/unitarias/comun/**`, ➕`pruebas/unitarias/infraestructura/**`, ➕`pruebas/api/arquitectura/**` (D-17), `docs/contratos/**` **excepto** los archivos asignados abajo a otros agentes |
-| 03 Diseño UI | `src/presentacion/publico/css/**`, `src/presentacion/vistas/componentes/**` (**excepto** `tarjeta-producto.ejs`), `src/presentacion/publico/js/ui/**`, `src/presentacion/vistas/paginas/catalogo-componentes.ejs`, ➕`src/presentacion/modulos/dev/**`, ➕`docs/contratos/componentes.md` |
+| 03 Diseño UI | `src/presentacion/publico/css/**` (**excepto** `navegacion.css`, D-30), `src/presentacion/vistas/componentes/**` (**excepto** `tarjeta-producto.ejs`), `src/presentacion/publico/js/ui/**`, `src/presentacion/vistas/paginas/catalogo-componentes.ejs`, ➕`src/presentacion/modulos/dev/**`, ➕`docs/contratos/componentes.md` |
 | 04 Autenticación | `src/aplicacion/casos-uso/autenticacion/**`, `src/presentacion/modulos/autenticacion/**`, `src/presentacion/middlewares/sesion.js`, `src/presentacion/middlewares/guardias.js`, `src/seguridad/contrasenas.js`, ➕`src/seguridad/limitadores.js` (etapa A), `src/presentacion/vistas/paginas/autenticacion/**`, `src/presentacion/publico/js/autenticacion/**`, ➕`pruebas/unitarias/autenticacion/**`, ➕`pruebas/api/autenticacion/**`, ➕`docs/contratos/guardias.md` |
-| 05 Navegación | `src/presentacion/vistas/layouts/**`, `src/presentacion/vistas/parciales/**` (**excepto** `parciales/sincronizacion/**`), `src/presentacion/modulos/navegacion/**`, `src/presentacion/vistas/paginas/errores/**`, `src/presentacion/publico/js/navegacion/**`, `src/presentacion/publico/img/**`, ➕`pruebas/unitarias/navegacion/**`, ➕`pruebas/api/navegacion/**`, ➕`docs/contratos/rutas.md`, ➕`docs/contratos/layouts.md` |
+| 05 Navegación | `src/presentacion/vistas/layouts/**`, `src/presentacion/vistas/parciales/**` (**excepto** `parciales/sincronizacion/**`), `src/presentacion/modulos/navegacion/**`, `src/presentacion/vistas/paginas/errores/**`, `src/presentacion/publico/js/navegacion/**`, `src/presentacion/publico/img/**`, ➕`src/presentacion/publico/css/navegacion.css` (D-30), ➕`pruebas/unitarias/navegacion/**`, ➕`pruebas/api/navegacion/**`, ➕`docs/contratos/rutas.md`, ➕`docs/contratos/layouts.md` |
 | 06 Catálogo | Territorio de módulo `catalogo` + ➕`src/presentacion/vistas/componentes/tarjeta-producto.ejs` + ➕`docs/contratos/tarjeta-producto.md` |
 | 07 Apartados | Territorio de módulo `apartados` (incluye ➕`src/presentacion/modulos/apartados/tareas.js`) |
 | 08 CRUD | Territorio de módulo `inventario` |
@@ -309,9 +309,10 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | 1 | 02 Arquitecto | **Aprobado con observaciones** | 13/12/2026 | D-15 a D-19 | O-1: quitar del reporte `docs/reportes/frontend-02-arquitecto.md` el valor de `CONTRASENA_SEMILLA` (§7) antes del commit (D-19). O-2: la página "En construcción" usa estilos en línea y fuente del sistema; la reemplaza 05/06, no se corrige. |
 | 2 | 03 Diseño UI | **Aprobado con observaciones** | 13/12/2026 | D-20 a D-23 | 6/6 criterios. O-1: borde de campo bajo 3:1, pendiente del equipo (D-22, R10). O-2: la cabecera de `catalogo-componentes.ejs` (línea 32) usa un color fijo en `style`; es página solo de desarrollo, no se corrige ahora. O-3: `porcentaje()` de `js/ui/formato.js` interpreta `1` como 100 %; 12 debe pasar siempre fracciones. O-4: la entrega no está en commit; la sube el equipo humano. |
 | 3 | 04 Autenticación | **Rechazado (corrección menor)** | 13/12/2026 | D-24 a D-27 | Cumple 4 de 5 criterios; falla "`npm test` sin errores" por una prueba intermitente (C-1) y hay un texto fuera de la especificación (C-2). Encargo exacto en §9.4. Decisiones técnicas y `guardias.md` v1.0 aprobados (D-25). Escenario 23 en páginas de error: D-26. Defecto de 03 (botón flotante en celular): encargo D-27, en paralelo. |
-| 3 | 05 Navegación | **En espera** | 13/12/2026 | D-24 | Inicia cuando 04 quede aprobado. Además de lo anotado abajo, recibe de 04 (`guardias.md` §5–§6): layout `simple` (y avisar a 04 para borrar su layout provisional), pintar `res.locals.aviso` como toast en los 3 layouts, "Cerrar sesión" = `POST /cerrar-sesion` con `data-dd-confirmar`, "Trabajando en" con `PUT /api/v1/sesion/sucursal-trabajo`, enlace "Cambiar contraseña" y botón "Entrar" con `?siguiente=`. |
+| 3 | 05 Navegación | **Aprobado con observaciones** | 13/12/2026 | D-28 a D-31 | Inició por instrucción del equipo con 04 aún pendiente (D-28). Cumple 5 de 6 criterios; el 6.º (verificación final de enlaces) se ejecuta al cerrar la fase 4. Revisión en §9.5. Contratos `rutas.md` y `layouts.md` v1.0. `navegacion.css` pasa a 05 (D-30). Pendientes con dueño en D-31: C-3 para 04, D-27 para 03, clase `dd-fijo-sobre-barra-inferior` para 05 antes de P3, indicador de 13. |
+| 4 | 06 Catálogo | **Habilitado** | 13/12/2026 | D-29 | Condición cumplida: existen layouts (`layouts.md`), rutas (`rutas.md`), sesión y guardias (`guardias.md`). Las páginas usan `usarLayout('publico', …)`; P3 consume `dd-fijo-sobre-barra-inferior` cuando 05 la publique (D-31c). |
 | 3 | (encargo original) | — | 13/12/2026 | D-20 | Condición cumplida: catálogo de componentes publicado (`componentes.md` v1.0). **Antes de 04:** 02 aplica P-2 (`view options` en `app.js`, D-23) y lo anota en `docs/contratos/CAMBIOS.md`. **Para 05:** incluir `recursos-cabeza` y `recursos-pie` en los 3 layouts, colocar `panel-accesibilidad` (barra o `flotante: true` en el layout simple), usar `body.dd-con-barra-inferior` en el sitio público y agregar el favicon (D-21). |
-| 4–7 | 06–15 | Pendiente | — | — | — |
+| 4–7 | 07–15 | Pendiente | — | — | — |
 
 ### 9.1 Contratos publicados
 
@@ -323,6 +324,8 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | `/js/dominio/` (dominio servido al navegador) | 02 | 1.0 | Aprobado |
 | `docs/contratos/componentes.md` (23 parciales EJS, 11 módulos de `/js/ui/`, `res.locals.ui`, guía responsiva y de accesibilidad) | 03 | 1.0 | Aprobado (corrección D-27 pendiente, no cambia el contrato) |
 | `docs/contratos/guardias.md` (sesión, `req.contexto` extendido, 5 guardias, contraseña temporal, rutas y utilidades de 04, `generarContrasenaTemporal`) | 04 | 1.0 | Aprobado (D-25); la entrega de 04 sigue pendiente por D-24 |
+| `docs/contratos/rutas.md` (mapa de rutas de página, menú por rol, enlaces fijos, redirecciones y respuestas por permiso, páginas de error) | 05 | 1.0 | Aprobado (D-29) |
+| `docs/contratos/layouts.md` (`usarLayout`, opciones de `publico`/`panel`/`simple`, bloques `estilos`/`scripts`, indicador de 13, `res.locals.nav`, reglas para la fase 4) | 05 | 1.0 | Aprobado (D-29) |
 
 ### 9.2 Escenarios cerrados en la fase 1
 
@@ -357,3 +360,38 @@ Catálogo `/dev/componentes` a 360 y 1280 px (también a 768 y 1440 px y al impr
 3. **Reporte.** Agrega al final de `docs/reportes/frontend-04-autenticacion.md` una sección "Corrección (D-24)" con qué cambió, por qué y la evidencia: `npm test` ejecutado **10 veces seguidas** con 0 fallos (anota el total de pruebas) y `npm run dev` arrancando.
 
 **Verificación al reentregar:** el orquestador ejecuta `npm test` al menos 5 veces seguidas (0 fallos) y revisa el texto de P8. Si pasa, 04 queda aprobado y 05 inicia.
+
+**Agregado C-3 (D-31a, por la entrega de 05):** se ejecuta junto con C-1 y C-2 cuando el equipo autorice la corrección (D-28).
+
+4. **C-3 — Quitar el layout provisional.** En `iniciar-sesion.ejs`, `crear-cuenta.ejs` y `cambiar-contrasena.ejs` cambia `<%- include('_simple-inicio', { titulo: 'X' }) %>` por `<% usarLayout('simple', { titulo: 'X' }) %>` y `<%- include('_simple-fin', { script: '/js/autenticacion/formularios.js' }) %>` por `<% agregarScript('/js/autenticacion/formularios.js') %>`. Borra `_simple-inicio.ejs` y `_simple-fin.ejs`. En `pruebas/api/autenticacion/_app.js` agrega el módulo `navegacion` (`reexportar(dir, 'navegacion', 'rutas.js')`). Verificación: las pruebas de P6–P8 siguen en verde (título, `dd-accesibilidad--flotante`, sin scripts en línea) y cada página tiene **un** botón de accesibilidad y el logo del layout `simple` (no dos).
+
+### 9.5 Revisión de 05 Navegación (13/12/2026) — APROBADO con observaciones
+
+**Criterios de `agents/frontend/05-navegacion.md`:**
+
+| Criterio | Estado | Verificación del orquestador |
+|---|---|---|
+| Cada rol ve exactamente las pantallas de la §4.1, en ese orden | ✅ | Prueba de API con la lista exacta por rol (barra y menú); el menú sale de `req.contexto.pantallas` (`PANTALLAS` del dominio), sin permisos copiados. Capturas del admin (9 enlaces) y del encargado (6) |
+| Escenario 15 (página) | ✅ | Prueba: vendedor en `/panel/inventario` → 403, título y `<h1>` "Acceso denegado", texto "Tu rol (Vendedor) no tiene permiso para ver Inventario." y "Ir a mi pantalla" → `/panel/punto-de-venta`. La parte de API la cierra 08 |
+| Escenario 21 | ✅ | Recorrido del agente: 90–130 %, límites deshabilitados, Esc devuelve el foco, se conserva entre páginas y layouts. "Restablecer (100%)" es del componente de 03 aprobado en la fase 2 (§9.3); QA lo repite en la fase 6 |
+| Escenario 22 (layouts) | ✅ | 80 combinaciones (4 anchos × 100/130 % × 10 casos): 0 px de desborde; menú con botón en < 1280 px. Capturas revisadas sin cortes. Cierre definitivo en la fase 6 con todas las pantallas |
+| Un solo botón de accesibilidad por página, presente en todas | ✅ | Prueba en panel, público, simple, 404, 403 y solo personal; `curl` a `/dev/navegacion/publico`: 1 |
+| Sin desplazamiento horizontal a 360 px; menú del panel con botón en < 1280 px | ✅ | Medición del agente y capturas a 360 px (público, panel, menú abierto) |
+| Teclado, foco visible y `aria-current` | ✅ | Prueba de `aria-current="page"` en barra, menú y barra inferior; orden de Tab y "Saltar al contenido" documentados |
+| Verificación final de enlaces sin pendientes | ⏳ No se evalúa ahora | Paso 6: al cerrar la fase 4 (D-31e). No cuenta como incumplimiento |
+| **Fase:** `npm run dev` arranca | ✅ | Arranca en modo simulado (con `PUERTO=3107`: el 3000 lo ocupaba otro `node src/servidor.js` ya abierto); salud `ok`; `/panel` → 401 "Solo personal"; 404 HTML y JSON |
+| **Fase:** `npm test` sin errores | ✅ | 226/226 en 3 ejecuciones seguidas |
+| **Fase:** reporte en el formato acordado | ✅ | `docs/reportes/frontend-05-navegacion.md` con capturas por rol en celular y escritorio y mapa de rutas |
+| **Fase:** estándar visual | ✅ | Tema de la §13, componentes de 03, sin emojis, íconos Material Symbols |
+| **Reglas:** territorio | ✅ con observación | Todo en el territorio de 05 salvo `css/navegacion.css` (carpeta de 03), que el agente **reportó** (N-1); se asigna a 05 (D-30) |
+| **Reglas:** dependencias, CSP, textos | ✅ | Sin dependencias nuevas; sin `style`, `onclick` ni scripts en línea; `agregarScript` rechaza URLs externas. Textos fuera de la §8 aprobados como extensión provisional (D-30.5) |
+
+**Observaciones (no bloquean):**
+- O-1: `navegacion.css` usa `#fff` y `rgba(255,255,255,…)` literales en las barras en lugar de un token (p. ej. `--dd-superficie`). Se corrige si 05 vuelve a tocar el archivo (junto con D-31c); no cambia el resultado visual.
+- O-2: Desviaciones de su definición, aprobadas porque siguen la especificación y los contratos: `POST /cerrar-sesion` en lugar de `DELETE /api/v1/sesion` y "Solo personal" (401) en lugar de redirigir (D-30.2, D-30.3).
+- O-3: Hay un proceso `node src/servidor.js` escuchando en el puerto 3000 desde las 07:56; el equipo debe cerrarlo antes de usar `npm run dev` con el puerto por omisión.
+- O-4: La entrega no está en commit; la sube el equipo humano.
+
+**Pendientes con dueño (D-31):** C-3 para 04 (§9.4); D-27 para 03; clase `dd-fijo-sobre-barra-inferior` en `navegacion.css` para 05 antes de que 06 construya P3; indicador de sincronización de 13 en `parciales/sincronizacion/indicador.ejs`; paso 6 de 05 al cerrar la fase 4.
+
+**Siguiente paso:** se habilita la fase 4 con **06 Catálogo**.

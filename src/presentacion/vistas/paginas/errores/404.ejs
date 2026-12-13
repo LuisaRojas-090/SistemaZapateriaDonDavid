@@ -1,0 +1,12 @@
+<%#
+  404 (05, §8.3): "No encontramos esta página" + Inicio y Catálogo (o "Ir a mi pantalla" para el personal).
+  Si el módulo lanzó ErrorNoEncontrado con un texto propio (p. ej. "Modelo no encontrado."), se muestra debajo.
+  Locales del manejador de errores (02): estado, titulo, texto, error, rutaSolicitada.
+-%>
+<% usarLayout('simple', { titulo: 'No encontramos esta página' }) %>
+<%- include('_contenido', {
+  icono: 'search',
+  encabezado: 'No encontramos esta página',
+  parrafo: texto && texto !== ui.mensaje('M-GEN-09') ? texto : null,
+  acciones: null,
+}) %>

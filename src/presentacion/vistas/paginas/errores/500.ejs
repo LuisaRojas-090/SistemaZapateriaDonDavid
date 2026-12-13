@@ -1,0 +1,18 @@
+<%#
+  500 (05, §8.3): "Algo salió mal" + "Reintentar" (vuelve a abrir la página pedida), sin detalles técnicos.
+  El detalle del error solo va a la consola del servidor (manejador de 02).
+-%>
+<% usarLayout('simple', { titulo: 'Algo salió mal' }) %>
+<%
+  const _s = locals.sesion;
+  const _reintentar = rutaSolicitada && rutaSolicitada.startsWith('/') && !rutaSolicitada.startsWith('//') ? rutaSolicitada : '/';
+  const _otra = _s && _s.esPersonal && _s.pantallaInicial
+    ? { texto: 'Ir a mi pantalla', href: _s.pantallaInicial, icono: 'arrow_forward', variante: 'secundario' }
+    : { texto: 'Inicio', href: '/', icono: 'home', variante: 'secundario' };
+-%>
+<%- include('_contenido', {
+  icono: 'cancel',
+  encabezado: 'Algo salió mal',
+  parrafo: null,
+  acciones: [{ texto: 'Reintentar', href: _reintentar, icono: 'restart_alt', variante: 'primario' }, _otra],
+}) %>

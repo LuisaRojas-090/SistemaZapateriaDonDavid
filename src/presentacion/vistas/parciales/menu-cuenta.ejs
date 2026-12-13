@@ -1,0 +1,13 @@
+<%#
+  Menú de cuenta del sitio público (05): desplegable de Bootstrap con "Panel" (solo personal, en la barra inferior),
+  "Cambiar contraseña" y "Salir". Parámetros: { conPanel }. Requiere res.locals.sesion.
+-%>
+<ul class="dropdown-menu dropdown-menu-end dd-menu-cuenta">
+  <li><p class="dropdown-header text-truncate mb-0"><%= nav.textoChip(sesion) %></p></li>
+<% if (locals.conPanel && sesion.esPersonal) { -%>
+  <li><a class="dropdown-item" href="<%= sesion.pantallaInicial %>"><%- include('../componentes/icono', { nombre: 'badge', clase: '', etiqueta: null, relleno: false }) %><span>Panel</span></a></li>
+<% } -%>
+  <li><a class="dropdown-item" href="/cambiar-contrasena"><%- include('../componentes/icono', { nombre: 'lock', clase: '', etiqueta: null, relleno: false }) %><span>Cambiar contraseña</span></a></li>
+  <li><hr class="dropdown-divider"></li>
+  <li><%- include('cerrar-sesion', { claseBoton: 'dropdown-item', claseFormulario: 'm-0', completo: 'Salir', compacto: null }) %></li>
+</ul>

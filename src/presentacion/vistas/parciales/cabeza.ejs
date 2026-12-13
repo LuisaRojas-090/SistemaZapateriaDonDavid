@@ -1,0 +1,13 @@
+<%#
+  Contenido común del <head> de los tres layouts (05). Locales: pagina.titulo, bloques.estilos.
+  El tamaño de texto guardado se aplica antes de pintar: recursos-cabeza carga /js/ui/accesibilidad-inicial.js
+  como script clásico bloqueante (la CSP no permite scripts en línea, D-18).
+-%>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= pagina.titulo ? `${pagina.titulo} · Zapatería Don David` : 'Zapatería Don David' %></title>
+<link rel="icon" href="/img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/img/icono-180.png">
+<%- include('../componentes/recursos-cabeza') %>
+<link rel="stylesheet" href="/css/navegacion.css">
+<%- bloques.estilos %>

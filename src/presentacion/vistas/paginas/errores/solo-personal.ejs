@@ -1,0 +1,22 @@
+<%#
+  Solo personal (05, §8.2): "Esta zona es solo para el personal. Inicia sesión con una cuenta autorizada." + "Iniciar sesión".
+  La usa el manejador de errores (02) para no_autenticado y sesion_expirada en páginas (HTTP 401).
+  El botón regresa a la página pedida (`siguiente`); con sesión expirada agrega `expirada=1` (M-AUT-09 en P6).
+-%>
+<%
+  const _expirada = error && error.tipo === 'sesion_expirada';
+  const _titulo = _expirada ? titulo : 'Solo personal';
+  const _params = [];
+  if (_expirada) _params.push('expirada=1');
+  if (rutaSolicitada && rutaSolicitada.startsWith('/') && !rutaSolicitada.startsWith('//')) _params.push('siguiente=' + encodeURIComponent(rutaSolicitada));
+  const _url = '/iniciar-sesion' + (_params.length ? '?' + _params.join('&') : '');
+  const _acciones = [{ texto: 'Iniciar sesión', href: _url, icono: 'login', variante: 'primario' }];
+  if (locals.sesion && !sesion.esPersonal) _acciones.push({ texto: 'Catálogo', href: '/catalogo', icono: 'storefront', variante: 'secundario' });
+-%>
+<% usarLayout('simple', { titulo: _titulo }) %>
+<%- include('_contenido', {
+  icono: _expirada ? 'schedule' : 'badge',
+  encabezado: _titulo,
+  parrafo: _expirada ? texto : 'Esta zona es solo para el personal. Inicia sesión con una cuenta autorizada.',
+  acciones: _acciones,
+}) %>

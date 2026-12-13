@@ -1,0 +1,35 @@
+<%#
+  Barra superior pública (05): logo · Inicio · Catálogo · Mis apartados (≥ 768 px) · accesibilidad · cuenta.
+  Locales: sesion (o null), nav (res.locals.nav), pagina.activo (opcional: 'inicio' | 'catalogo' | 'apartados' | null).
+  En < 576 px los botones muestran solo el ícono; el texto queda para lectores de pantalla (.dd-barra__texto).
+-%>
+<%
+  const _activo = pagina.activo !== undefined ? pagina.activo : nav.enlacePublicoActivo;
+  const _icono = (nombre) => include('../componentes/icono', { nombre, clase: '', etiqueta: null, relleno: false });
+-%>
+<header class="dd-barra dd-barra-publica">
+  <div class="dd-barra-publica__fila container-xl">
+    <a class="dd-barra__marca" href="/"><img class="dd-logo" src="/img/logo-don-david.png" alt="Zapatería Don David: inicio" width="131" height="40"></a>
+    <nav class="dd-barra-publica__nav" aria-label="Principal">
+      <ul class="dd-barra-publica__enlaces">
+<% for (const e of nav.enlacesPublicos) { -%>
+        <li><a class="dd-barra-publica__enlace" href="<%= e.ruta %>"<% if (e.clave === _activo) { %> aria-current="page"<% } %>><%= e.titulo %></a></li>
+<% } -%>
+      </ul>
+    </nav>
+    <div class="dd-barra-publica__acciones">
+      <%- include('../componentes/panel-accesibilidad', { flotante: false, sobreOscuro: true, id: 'dd-accesibilidad' }) %>
+<% if (locals.sesion) { -%>
+<%   if (sesion.esPersonal) { -%>
+      <a class="btn btn-dd-claro dd-barra__boton" href="<%= sesion.pantallaInicial %>"><%- _icono('badge') %><span class="dd-barra__texto">Panel</span></a>
+<%   } -%>
+      <div class="dropdown">
+        <button type="button" class="btn btn-dd-claro dd-barra__boton" data-bs-toggle="dropdown" aria-expanded="false"><%- _icono('account_circle') %><span class="dd-barra__texto"><span class="dd-visualmente-oculto">Cuenta: </span><%= sesion.usuario.usuario %></span></button>
+        <%- include('menu-cuenta', { conPanel: false }) %>
+      </div>
+<% } else { -%>
+      <a class="btn btn-dd-acento dd-barra__boton" href="<%= nav.urlEntrar %>"><%- _icono('login') %><span class="dd-barra__texto">Entrar</span></a>
+<% } -%>
+    </div>
+  </div>
+</header>

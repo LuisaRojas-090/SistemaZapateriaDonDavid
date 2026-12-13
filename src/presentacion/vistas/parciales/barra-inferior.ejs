@@ -1,0 +1,24 @@
+<%#
+  Barra inferior pública (05, < 768 px, §13.4): Inicio · Catálogo · Apartados · Cuenta.
+  El activo va en azul marino con el ícono relleno. "Cuenta": sin sesión lleva a iniciar sesión (con `siguiente`);
+  con sesión abre el menú de cuenta. El <body> lleva .dd-con-barra-inferior para reservar el espacio.
+-%>
+<%
+  const _activo = pagina.activo !== undefined ? pagina.activo : nav.enlacePublicoActivo;
+  const _icono = (nombre, relleno) => include('../componentes/icono', { nombre, clase: '', etiqueta: null, relleno });
+-%>
+<nav class="dd-barra-inferior" aria-label="Accesos rápidos">
+  <ul>
+<% for (const e of nav.enlacesPublicos) { const _es = e.clave === _activo; -%>
+    <li><a class="dd-barra-inferior__item" href="<%= e.ruta %>"<% if (_es) { %> aria-current="page"<% } %>><%- _icono(e.icono, _es) %><span><%= e.corto %></span></a></li>
+<% } -%>
+<% if (locals.sesion) { -%>
+    <li class="dropup">
+      <button type="button" class="dd-barra-inferior__item" data-bs-toggle="dropdown" aria-expanded="false"><%- _icono('account_circle', false) %><span>Cuenta</span></button>
+      <%- include('menu-cuenta', { conPanel: true }) %>
+    </li>
+<% } else { -%>
+    <li><a class="dd-barra-inferior__item" href="<%= nav.urlEntrar %>"><%- _icono('account_circle', false) %><span>Cuenta</span></a></li>
+<% } -%>
+  </ul>
+</nav>

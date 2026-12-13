@@ -1,0 +1,23 @@
+<%#
+  Cuerpo común de las páginas de error (05). Parámetros: { icono, encabezado, parrafo, acciones: [{ texto, href, icono, variante }] }
+  Si no se pasan acciones: personal → "Ir a mi pantalla"; los demás → "Inicio" y "Catálogo" (§8.3).
+-%>
+<%
+  const _boton = (o) => include('../../componentes/boton', Object.assign({ texto: null, variante: 'primario', tamano: 'normal', icono: null, iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: {} }, o));
+  const _s = locals.sesion;
+  const _acciones = locals.acciones || (_s && _s.esPersonal && _s.pantallaInicial
+    ? [{ texto: 'Ir a mi pantalla', href: _s.pantallaInicial, icono: 'arrow_forward', variante: 'primario' }]
+    : [{ texto: 'Inicio', href: '/', icono: 'home', variante: 'primario' }, { texto: 'Catálogo', href: '/catalogo', icono: 'storefront', variante: 'secundario' }]);
+-%>
+<div class="dd-pagina-error text-center">
+  <%- include('../../componentes/icono', { nombre: icono, clase: 'dd-icono--grande dd-pagina-error__icono', etiqueta: null, relleno: false }) %>
+  <h1 class="h2 mt-3 mb-2"><%= encabezado %></h1>
+<% if (locals.parrafo) { -%>
+  <p class="mb-0"><%= parrafo %></p>
+<% } -%>
+  <div class="dd-pagina-error__acciones">
+<% for (const a of _acciones) { -%>
+    <%- _boton(a) %>
+<% } -%>
+  </div>
+</div>

@@ -1,0 +1,26 @@
+<%#
+  Chip "Nombre · Rol" y "Trabajando en" del panel (05, §8.2 y 6.10). Parámetros: { variante: 'barra' | 'menu' }.
+  - encargado y vendedor: selector con sesion.opcionesTrabajandoEn (activas + la actual). Al cambiar,
+    /js/navegacion/panel.js llama PUT /api/v1/sesion/sucursal-trabajo y recarga la página.
+  - admin: texto "Todas las sucursales".
+  En la barra, entre 1280 y 1535 px se muestra la versión compacta (.dd-compacto) con ícono y texto corto.
+-%>
+<%
+  const _v = locals.variante === 'menu' ? 'menu' : 'barra';
+  const _id = `dd-trabajando-en-${_v}`;
+  const _icono = (nombre) => include('../componentes/icono', { nombre, clase: '', etiqueta: null, relleno: false });
+  const _actual = sesion.sucursalTrabajo;
+-%>
+<span class="dd-chip-usuario"><%- _icono('account_circle') %><span class="dd-completo"><%= nav.textoChip(sesion) %></span><span class="dd-compacto" aria-hidden="true"><%= nav.nombreCorto(sesion.usuario.nombre) %></span></span>
+<% if (sesion.opcionesTrabajandoEn && sesion.opcionesTrabajandoEn.length) { -%>
+<div class="dd-trabajando-en">
+  <label class="dd-trabajando-en__etiqueta" for="<%= _id %>"><span class="dd-trabajando-en__icono"><%- _icono('store') %></span><span class="dd-completo">Trabajando en</span></label>
+  <select class="form-select" id="<%= _id %>" name="sucursalId" data-dd-trabajando-en>
+<% for (const s of sesion.opcionesTrabajandoEn) { -%>
+    <option value="<%= s.id %>"<% if (_actual && String(_actual.id) === String(s.id)) { %> selected<% } %>><%= s.nombre %></option>
+<% } -%>
+  </select>
+</div>
+<% } else if (sesion.rol === 'admin') { -%>
+<span class="dd-todas-sucursales"><%- _icono('store') %><span class="dd-completo">Todas las sucursales</span><span class="dd-compacto" aria-hidden="true">Todas</span></span>
+<% } -%>
