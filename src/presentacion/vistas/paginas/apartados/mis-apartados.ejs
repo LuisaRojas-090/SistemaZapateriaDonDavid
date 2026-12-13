@@ -1,0 +1,60 @@
+<%#
+  P5 Mis apartados (agente 07, §8.1). Locales: mis { caso, urlIniciarSesion?, apartados, cliente }, textoAnticipo.
+  La insignia muestra el estado VISIBLE: un apartado vivo cuya fecha pasó se ve "Vencido" aunque la revisión no haya corrido.
+-%>
+<%
+  const _m = mis;
+  const _boton = (o) => include('../../componentes/boton', Object.assign({ texto: null, variante: 'primario', tamano: 'normal', icono: null, iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: {} }, o));
+  const _icono = (nombre, o = {}) => include('../../componentes/icono', Object.assign({ nombre, clase: '', etiqueta: null, relleno: false }, o));
+-%>
+<% usarLayout('publico', { titulo: 'Mis apartados', activo: 'apartados' }) %>
+<h1 class="mb-1">Mis apartados</h1>
+<p class="text-atenuado mb-4">Tus solicitudes de apartado, de la más reciente a la más antigua.</p>
+<% if (_m.caso === 'sin-sesion') { -%>
+<section class="dd-tarjeta p-4 p-lg-5" data-dd-guardia="sin-sesion">
+  <div class="dd-estado">
+    <div class="dd-estado__icono"><%- _icono('login') %></div>
+    <h2 class="dd-estado__titulo">Inicia sesión para ver tus apartados.</h2>
+    <%- _boton({ texto: 'Iniciar sesión', href: _m.urlIniciarSesion, icono: 'login' }) %>
+  </div>
+</section>
+<% } else if (_m.caso === 'personal') { -%>
+<section class="dd-tarjeta p-4 p-lg-5" data-dd-guardia="personal">
+  <div class="dd-estado">
+    <div class="dd-estado__icono"><%- _icono('badge') %></div>
+    <h2 class="dd-estado__titulo">Mis apartados es solo para clientes</h2>
+    <p class="dd-estado__texto">Los apartados de las sucursales se gestionan en el panel.</p>
+    <%- _boton({ texto: 'Ir a Apartados del panel', href: '/panel/apartados', icono: 'bookmark_added' }) %>
+  </div>
+</section>
+<% } else { -%>
+<% if (_m.cliente && _m.cliente.bloqueado) { -%>
+<div class="alert alert-danger d-flex gap-2" role="alert" data-dd-alerta-bloqueo>
+  <%- _icono('block', { relleno: true }) %>
+  <p class="mb-0"><strong>Tu cuenta está bloqueada para apartar.</strong> <%= _m.cliente.motivoBloqueo %></p>
+</div>
+<% } -%>
+<% if (!_m.apartados.length) { -%>
+<div class="dd-tarjeta p-4 p-lg-5">
+  <%- include('../../componentes/estado-vacio', { icono: 'bookmark', titulo: 'Aún no tienes solicitudes.', texto: 'Elige un modelo, la sucursal y la talla en el catálogo para apartarlo.', accion: { texto: 'Ver catálogo', href: '/catalogo', icono: 'storefront' }, nivel: 'h2' }) %>
+</div>
+<% } else { -%>
+<ul class="list-unstyled d-grid gap-3 mb-0" aria-label="Mis apartados">
+<% for (const a of _m.apartados) { -%>
+  <li>
+    <article class="dd-tarjeta p-4" aria-labelledby="dd-ap-<%= a.folio %>" data-dd-apartado="<%= a.folio %>">
+      <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
+        <div class="min-w-0">
+          <p class="small fw-semibold text-atenuado mb-0"><%= a.folio %></p>
+          <h2 class="h3 mb-0" id="dd-ap-<%= a.folio %>"><%= a.nombre %></h2>
+        </div>
+        <%- include('../../componentes/insignia', { texto: a.estadoVisible, tono: null, grupo: 'apartado', icono: null }) %>
+      </div>
+      <p class="mb-1">Talla <%= a.talla %> · <%= ui.formato.pares(a.pares) %> · <%= a.sucursal %></p>
+      <p class="small text-atenuado mb-0"><%= textoAnticipo(a, ui.formato.dinero) %> · Límite <%= ui.formato.fecha(a.fechaLimite) %><%= a.extendido ? ' (extendido)' : '' %> · Total <%= ui.formato.dinero(a.total) %></p>
+    </article>
+  </li>
+<% } -%>
+</ul>
+<% } -%>
+<% } -%>
