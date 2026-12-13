@@ -1,0 +1,358 @@
+{
+  "_nota": "Datos iniciales para el modo simulado y la semilla de PostgreSQL. Existencias: producto -> sucursal -> talla -> pares. Las contraseñas de las cuentas semilla vienen de la variable de entorno CONTRASENA_SEMILLA y quedan como temporales.",
+  "configuracion": {
+    "anticipoSugeridoPct": 15,
+    "anticipoMinimoPct": 10,
+    "plazoDias": 30,
+    "plazoMaximoDias": 60,
+    "maxParesPorApartado": 5,
+    "incumplimientosParaBloqueo": 2,
+    "stockCriticoMaxPares": 3,
+    "tallaMin": 18,
+    "tallaMax": 35,
+    "textoMinPct": 90,
+    "textoMaxPct": 130,
+    "textoPasoPct": 10
+  },
+  "categorias": [
+    "Casual",
+    "Trabajo",
+    "Vaquera",
+    "Guarache",
+    "Fútbol"
+  ],
+  "generos": [
+    "Caballero",
+    "Dama",
+    "Unisex"
+  ],
+  "marcas": [
+    "Yukon",
+    "Duran",
+    "Cheyenne",
+    "El Cubilete"
+  ],
+  "sucursales": [
+    {
+      "nombre": "Don David",
+      "principal": true,
+      "activa": true,
+      "whatsapp": ""
+    },
+    {
+      "nombre": "El Inge",
+      "principal": false,
+      "activa": true,
+      "whatsapp": ""
+    },
+    {
+      "nombre": "Her-Vaz",
+      "principal": false,
+      "activa": true,
+      "whatsapp": ""
+    }
+  ],
+  "usuarios": [
+    {
+      "usuario": "admin",
+      "nombre": "Administrador",
+      "rol": "admin",
+      "sucursal": null
+    },
+    {
+      "usuario": "encargado",
+      "nombre": "Encargado Don David",
+      "rol": "encargado",
+      "sucursal": "Don David"
+    },
+    {
+      "usuario": "vendedor",
+      "nombre": "Vendedor El Inge",
+      "rol": "vendedor",
+      "sucursal": "El Inge"
+    }
+  ],
+  "productos": [
+    {
+      "sku": "DD-1045",
+      "nombre": "Mocasín Piel Clásico",
+      "marca": "Duran",
+      "categoria": "Casual",
+      "genero": "Caballero",
+      "material": "Piel vacuno",
+      "precio": 899,
+      "tallas": [
+        25,
+        26,
+        27,
+        28,
+        29
+      ],
+      "masVendido": true,
+      "descripcion": "",
+      "existencias": {
+        "Don David": {
+          "25": 8,
+          "26": 2,
+          "27": 3,
+          "28": 4
+        },
+        "El Inge": {
+          "26": 3,
+          "27": 4
+        },
+        "Her-Vaz": {
+          "25": 3,
+          "28": 6
+        }
+      }
+    },
+    {
+      "sku": "DD-1067",
+      "nombre": "Bota Industrial Piel Nubuck",
+      "marca": "Duran",
+      "categoria": "Trabajo",
+      "genero": "Caballero",
+      "material": "Piel nubuck",
+      "precio": 1199,
+      "tallas": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30
+      ],
+      "masVendido": true,
+      "descripcion": "",
+      "existencias": {
+        "Don David": {
+          "26": 3,
+          "27": 4,
+          "28": 5,
+          "29": 6
+        },
+        "El Inge": {
+          "25": 3,
+          "27": 5
+        },
+        "Her-Vaz": {}
+      }
+    },
+    {
+      "sku": "DD-1110",
+      "nombre": "Bota Roper Piel Miel",
+      "marca": "Yukon",
+      "categoria": "Vaquera",
+      "genero": "Caballero",
+      "material": "Piel vacuno",
+      "precio": 1299,
+      "tallas": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30
+      ],
+      "masVendido": true,
+      "descripcion": "",
+      "existencias": {
+        "Don David": {
+          "27": 5,
+          "28": 6
+        },
+        "El Inge": {
+          "26": 5,
+          "27": 6,
+          "28": 7,
+          "29": 8
+        },
+        "Her-Vaz": {
+          "28": 8,
+          "30": 3
+        }
+      }
+    },
+    {
+      "sku": "DD-1120",
+      "nombre": "Bota Cincelada con Girasoles",
+      "marca": "Yukon",
+      "categoria": "Vaquera",
+      "genero": "Dama",
+      "material": "Piel labrada",
+      "precio": 1450,
+      "tallas": [
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "masVendido": false,
+      "descripcion": "",
+      "existencias": {
+        "Don David": {
+          "23": 4,
+          "24": 5
+        },
+        "El Inge": {
+          "22": 4,
+          "25": 7
+        },
+        "Her-Vaz": {
+          "24": 7,
+          "26": 2
+        }
+      }
+    },
+    {
+      "sku": "DD-1130",
+      "nombre": "Bota Vaquera Grabado Avestruz",
+      "marca": "Yukon",
+      "categoria": "Vaquera",
+      "genero": "Dama",
+      "material": "Piel labrada",
+      "precio": 1399,
+      "tallas": [
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "masVendido": false,
+      "descripcion": "",
+      "existencias": {
+        "Don David": {},
+        "El Inge": {},
+        "Her-Vaz": {}
+      }
+    },
+    {
+      "sku": "DD-1140",
+      "nombre": "Botín Rodeo Punta Cuadrada",
+      "marca": "Duran",
+      "categoria": "Vaquera",
+      "genero": "Dama",
+      "material": "Piel graso",
+      "precio": 1250,
+      "tallas": [
+        22,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      "masVendido": false,
+      "descripcion": "",
+      "existencias": {
+        "Don David": {
+          "23": 3,
+          "24": 4,
+          "25": 5
+        },
+        "El Inge": {
+          "26": 7,
+          "27": 8
+        },
+        "Her-Vaz": {}
+      }
+    },
+    {
+      "sku": "DD-1201",
+      "nombre": "Guarache Tradicional Bordado",
+      "marca": "Cheyenne",
+      "categoria": "Guarache",
+      "genero": "Dama",
+      "material": "Piel natural",
+      "precio": 650,
+      "tallas": [
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "masVendido": false,
+      "descripcion": "",
+      "existencias": {
+        "Don David": {
+          "22": 7,
+          "23": 8,
+          "24": 2
+        },
+        "El Inge": {
+          "25": 4
+        },
+        "Her-Vaz": {
+          "23": 3,
+          "24": 4,
+          "25": 5,
+          "26": 6
+        }
+      }
+    },
+    {
+      "sku": "DD-1202",
+      "nombre": "Guarache Clásico Tiras Cruzadas",
+      "marca": "Cheyenne",
+      "categoria": "Guarache",
+      "genero": "Dama",
+      "material": "Piel natural",
+      "precio": 749,
+      "tallas": [
+        22,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      "masVendido": false,
+      "descripcion": "",
+      "existencias": {
+        "Don David": {
+          "23": 2,
+          "24": 3
+        },
+        "El Inge": {},
+        "Her-Vaz": {
+          "25": 6,
+          "26": 7,
+          "27": 8
+        }
+      }
+    },
+    {
+      "sku": "DD-1301",
+      "nombre": "Tenis de Fútbol Rápido",
+      "marca": "El Cubilete",
+      "categoria": "Fútbol",
+      "genero": "Unisex",
+      "material": "Sintético",
+      "precio": 749,
+      "tallas": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "masVendido": false,
+      "descripcion": "",
+      "existencias": {
+        "Don David": {
+          "24": 4,
+          "26": 6
+        },
+        "El Inge": {},
+        "Her-Vaz": {
+          "25": 7
+        }
+      }
+    }
+  ]
+}
