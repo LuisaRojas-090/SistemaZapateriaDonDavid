@@ -1,6 +1,6 @@
 # Plan del frontend — Zapatería Don David
 
-> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 7 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4: 09 (D-33) y 10 (D-36) aprobados con observaciones y 11 habilitado, ver §9).
+> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 8 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4: 09 (D-33), 10 (D-36) y 11 (D-38) aprobados con observaciones y 12 habilitado, ver §9).
 > Fuentes: `docs/Equipo5_GTI174.pdf`, `docs/especificacion-funcional.md` (fuente única de verdad), `docs/datos-semilla.json`, `agents/frontend/01–15` y `agents/backend/01–11`.
 > Las decisiones citadas como **D-xx** están en `docs/decisiones.md`.
 
@@ -314,8 +314,9 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | 3 | (encargo original) | — | 13/12/2026 | D-20 | Condición cumplida: catálogo de componentes publicado (`componentes.md` v1.0). **Antes de 04:** 02 aplica P-2 (`view options` en `app.js`, D-23) y lo anota en `docs/contratos/CAMBIOS.md`. **Para 05:** incluir `recursos-cabeza` y `recursos-pie` en los 3 layouts, colocar `panel-accesibilidad` (barra o `flotante: true` en el layout simple), usar `body.dd-con-barra-inferior` en el sitio público y agregar el favicon (D-21). |
 | 4 | 09 Administración | **Aprobado con observaciones** | 13/12/2026 | D-33 a D-35 | 4/4 criterios y 4/4 criterios de fase. Escenarios 9 y 17 cerrados; 16 cumplido en la parte de 09, se cierra con 11. Revisión en §9.6. Observaciones: textos provisionales y 3 estilos en línea (D-34); registro de extensiones de API por 02 (D-35). Las revisiones de 06, 07 y 08 no están registradas en esta copia del plan (sus entregas se integraron con el PR #6); el equipo humano debe confirmar su estado. |
 | 4 | 10 Punto de venta | **Aprobado con observaciones** | 13/12/2026 | D-36, D-37 | 3/4 criterios completos; el 4.º (venta visible en K1 y K6) se cumple en datos y API, y la parte de pantalla la cierran 11 y 12. 4/4 criterios de fase. Escenario 13 cerrado; 12 cumplido en la parte de 10, se cierra con 11 y 12. Revisión en §9.7. Entrega `enviarVenta` para 13. |
-| 4 | 11 Traspasos y movimientos | **Habilitado** | 13/12/2026 | D-36 | Siguiente en el orden de la fase 4. Además de su encargo: K6 debe mostrar los movimientos `Venta` "Venta en mostrador" que deja 10 (escenario 12). |
-| 4–7 | 12–15 | Pendiente | — | — | 12: K1 debe mostrar las ventas de mostrador en "Dinero vendido hoy", corte de caja, "Ventas realizadas hoy" y reporte (escenario 12), usando `listarVentas`/`GET /ventas` o `RepositorioInformes`; el acceso "Nueva venta" va a `/panel/punto-de-venta`. 13: consume `/js/punto-de-venta/enviar-venta.js` (D-37). |
+| 4 | 11 Traspasos y movimientos | **Aprobado con observaciones** | 13/12/2026 | D-38, D-39 | 4/4 criterios y 4/4 criterios de fase. Escenarios 14 y 16 cerrados; 12 cumplido en K6, solo falta K1 (12). Revisión en §9.8. Observaciones: texto del 409 provisional y encargo menor a 02 para M-TR-06 y M-TR-05 en F9 (D-39); textos A11-9 provisionales. |
+| 4 | 12 Dashboard (Informes) | **Habilitado** | 13/12/2026 | D-38 | Siguiente en el orden de la fase 4. Además de su encargo: cerrar el escenario 12 en K1 y mostrar "Traspasos por recibir (n)" con `repos.traspasos.listar({ estado: 'En tránsito' })` o `listarTraspasos(...).traspasos.filter(t => t.puedeRecibir)` (reporte de 11 §6); el acceso va a `/panel/traspasos`. |
+| 5–7 | 13–15 | Pendiente | — | — | 12: K1 debe mostrar las ventas de mostrador en "Dinero vendido hoy", corte de caja, "Ventas realizadas hoy" y reporte (escenario 12), usando `listarVentas`/`GET /ventas` o `RepositorioInformes`; el acceso "Nueva venta" va a `/panel/punto-de-venta`. 13: consume `/js/punto-de-venta/enviar-venta.js` (D-37). |
 
 ### 9.1 Contratos publicados
 
@@ -466,3 +467,37 @@ Catálogo `/dev/componentes` a 360 y 1280 px (también a 768 y 1440 px y al impr
 **Escenarios:** 13 cerrado; 12 cumplido en la parte de 10, se cierra con 11 y 12.
 
 **Siguiente paso:** se habilita **11 Traspasos y movimientos**.
+
+### 9.8 Revisión de 11 Traspasos y movimientos (13/12/2026) — APROBADO con observaciones
+
+**Criterios de `agents/frontend/11-traspasos-movimientos.md`:**
+
+| Criterio | Estado | Verificación del orquestador |
+|---|---|---|
+| Escenario 14 de la §15 | ✅ | Prueba unitaria, prueba de API y recorrido HTTP propio con el servidor real: `T-000001` Don David → Her-Vaz (Don David 8 → 6, En tránsito); vendedor de El Inge → 403; con "Trabajando en" Her-Vaz → 200 Recibido (Her-Vaz 3 → 5); doble recepción → 409; `T-000002` cancelado por el encargado (el vendedor en Her-Vaz → 403) y el par regresa al origen. **Cerrado** |
+| Suma de pares en sucursales + en tránsito constante | ✅ | Prueba de invariante del agente (incluye envío rechazado) y medición propia: 11 pares en cada paso (envío, recepción, envío, cancelación) |
+| Cada movimiento muestra quién, rol, sucursal base, dónde, destino y quién recibe | ✅ | `GET /movimientos` devuelve `nombre`, `rol`, `sucursalBase`, `sucursal`, `destino`, `recibe`; tarjeta K6 revisada en `k6-360` y `k6-1280` |
+| Filtros de Movimientos combinados y en la URL | ✅ | Prueba de API y de página (filtros de la URL preseleccionados); `?tipo=Traspaso&sucursal=Her-Vaz` → 4 registros (coincide por destino); valores desconocidos ignorados; capturas `k6-filtros-1280`/`k6-vacio-1280` |
+| Proceso: pruebas pedidas (envío, recepción con talla nueva, cancelación, permisos, doble recepción, destino inactivo) | ✅ | Las 6 presentes y en verde; además concurrencia de envíos |
+| Proceso: carga, vacío y error; 360 y 1280 px | ✅ | Esqueleto, vacío ("Aún no hay traspasos." / "No hay movimientos con ese filtro.") y error M-GEN-05 con "Reintentar"; 15 capturas revisadas, sin desborde a 360 px ni al 130 % |
+| Proceso: K6 muestra registros de Inventario, Apartados y Punto de venta | ✅ | Prueba unitaria con los cuatro orígenes; captura `k6-360` con "Venta en mostrador" (escenario 12) |
+| Solo lectura en K6 | ✅ | Sin botones de edición; `POST /movimientos` → 404; el módulo solo exporta la consulta |
+| **Fase:** `npm run dev` arranca | ✅ | Simulado en `PUERTO=3127` con variables de entorno temporales (sin `.env`, D-19); salud `ok`; K5 sin sesión → 401 |
+| **Fase:** `npm test` sin errores | ✅ | 377/377 en 3 ejecuciones seguidas (350 antes; 27 nuevas) |
+| **Fase:** reporte en el formato acordado | ✅ | `docs/reportes/frontend-11-traspasos-movimientos.md` con 15 capturas, casos de uso, endpoints y pruebas |
+| **Fase:** estándar visual | ✅ con observación | Tema §13, componentes de 03, insignias por estado (§7.2) y por tipo (§7.3), Material Symbols, sin emojis. Ver O-3 |
+| **Reglas:** territorio y dependencias | ✅ | Solo archivos nuevos en `traspasos` y `movimientos`, su reporte y sus capturas; 0 archivos existentes modificados; sin dependencias nuevas; sin estilos ni scripts en línea |
+| **Reglas:** reglas de negocio solo en el dominio | ⚠️ no imputable | Usa `F9`, `puedeRecibir`, `puedeCancelar`, `firma`, `exigir`, `registrarMovimiento`, `siguienteFolio`. Dos parches locales (`validarNuevoEnvio` para M-TR-05 y `exigirEnTransito` con el texto del 409) cubren huecos del dominio; los corrige 02 (D-39) |
+| **Reglas:** todo texto visible sale de la especificación | ✅ con observación | Textos literales de K5, K6, F9 y M-TR-01…05. Textos propios A11-9 y el 409 (A11-1), provisionales (D-39) |
+| **Reglas:** cambios de contrato registrados | ⚠️ | El texto del 409 difiere de `api.md` (M-TR-06); lo registra 02 (D-39) |
+
+**Observaciones (no bloquean):**
+- O-1: El texto del 409 ("Este traspaso ya fue …") es provisional. 02 alinea M-TR-06, `api.md` y `CAMBIOS.md` (D-39).
+- O-2: Encargo menor a 02: F9 debe responder M-TR-05 en `pares.maximo`. Después, 11 quita `validarNuevoEnvio`/`validarF9` y su `exigirEnTransito` local (D-39).
+- O-3: A 1280 px, en la rejilla de dos columnas, el marcador "Selecciona destino" se corta. En `k5-enviado-1280`, la tarjeta nueva se ve sobre el contador "n en tránsito" durante su animación de entrada; en reposo se ve bien (`k5-admin-1280`). Si QA (14) lo reporta, 11 lo ajusta.
+- O-4: Textos A11-9 pendientes del equipo humano.
+- O-5: La entrega no está en commit; la sube el equipo humano.
+
+**Escenarios:** 14 y 16 cerrados; 12 cumplido en K6 (10 y 11), se cierra con 12 (K1).
+
+**Siguiente paso:** se habilita **12 Dashboard (Informes)**.
