@@ -1,0 +1,48 @@
+<%#
+  K7 Clientes (agente 09, §8.2). Locales: k7 { textos, buscar }, reglasBuscar (F14 clientes), datosJson (vistaClientes).
+  Antes de listar, el servidor aplicó la revisión de vencimientos (6.6). Las tarjetas las pinta
+  /js/administracion/clientes.js; la búsqueda vuelve a pedir la lista a la API (sin recargar la página).
+-%>
+<% const _t = k7.textos; -%>
+<% usarLayout('panel', { titulo: 'Clientes', pantalla: 'clientes' }) %>
+<% agregarScript('/js/administracion/clientes.js') %>
+<div hidden id="dd-datos-clientes" data-json="<%= datosJson %>"></div>
+
+<h1 class="mb-1"><%= _t.titulo %></h1>
+<p class="text-atenuado mb-4"><%= _t.regla %></p>
+
+<form class="dd-tarjeta p-3 p-lg-4 mb-4" method="get" action="/panel/clientes" role="search" aria-label="Buscar clientes" data-dd-filtros-clientes>
+  <div class="row g-3 align-items-end">
+    <div class="col-md-8 col-lg-9">
+      <%- include('../../componentes/buscador', { regla: reglasBuscar.buscar, nombre: 'buscar', valor: k7.buscar, etiqueta: 'Buscar por nombre, usuario o teléfono', placeholder: 'Nombre, usuario o teléfono', etiquetaVisible: true, id: 'dd-clientes-buscar', contexto: {}, clase: 'mb-0', atributos: {} }) %>
+    </div>
+    <div class="col-md-4 col-lg-3">
+      <%- include('../../componentes/boton', { texto: 'Buscar', variante: 'primario', tamano: 'normal', icono: 'search', iconoFinal: null, tipo: 'submit', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: true, id: null, clase: null, atributos: {} }) %>
+    </div>
+  </div>
+</form>
+
+<div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
+  <h2 class="h3 mb-0">Clientes registrados</h2>
+  <p class="small text-atenuado mb-0" aria-live="polite" data-dd-contador-clientes></p>
+</div>
+<div aria-live="polite" aria-busy="true" data-dd-lista-clientes>
+  <%- include('../../componentes/esqueleto', { tipo: 'lista', cantidad: 3, etiqueta: 'Cargando clientes…' }) %>
+</div>
+<template data-dd-plantilla-vacio>
+  <div class="dd-tarjeta p-4">
+    <%- include('../../componentes/estado-vacio', { icono: 'group', titulo: _t.vacioTitulo, texto: 'Los clientes aparecen aquí cuando crean su cuenta desde el catálogo.', accion: null, nivel: 'h3' }) %>
+  </div>
+</template>
+<template data-dd-plantilla-sin-resultados>
+  <div class="dd-tarjeta p-4">
+    <%- include('../../componentes/estado-vacio', { icono: 'search_off', titulo: _t.sinResultados, texto: 'Prueba con otro nombre, usuario o teléfono.', accion: null, nivel: 'h3' }) %>
+  </div>
+</template>
+<template data-dd-plantilla-error>
+  <div class="dd-tarjeta p-4">
+    <%- include('../../componentes/estado-error', { mensaje: 'M-GEN-06', reintentar: true, titulo: null, nivel: 'h3' }) %>
+  </div>
+</template>
+
+<%- include('_modal-contrasena') %>

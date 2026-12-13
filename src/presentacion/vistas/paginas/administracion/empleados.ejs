@@ -1,0 +1,53 @@
+<%#
+  K8 Empleados (agente 09, §8.2). Locales: k8 { textos }, F11 (reglas del dominio), contextoF11 { sucursales },
+  datosJson (vistaEmpleados). F11 "Nuevo empleado" en dos columnas en escritorio; "Personal registrado" lo pinta
+  /js/administracion/empleados.js. La contraseña temporal se muestra una sola vez en el modal compartido.
+-%>
+<%
+  const _t = k8.textos;
+  const _boton = (o) => include('../../componentes/boton', Object.assign({ texto: null, variante: 'primario', tamano: 'normal', icono: null, iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: {} }, o));
+  const _campo = (regla, o = {}) => include('../../componentes/campo', Object.assign({ regla, valor: null, error: null, contexto: contextoF11, id: null, icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }, o));
+  const _selector = (regla, o = {}) => include('../../componentes/selector', Object.assign({ regla, valor: null, error: null, contexto: contextoF11, id: null, opciones: null, placeholder: undefined, etiqueta: null, ayuda: null, icono: null, deshabilitado: false, clase: null, atributos: {} }, o));
+-%>
+<% usarLayout('panel', { titulo: _t.titulo, pantalla: 'empleados' }) %>
+<% agregarScript('/js/administracion/empleados.js') %>
+<div hidden id="dd-datos-empleados" data-json="<%= datosJson %>"></div>
+
+<h1 class="mb-1"><%= _t.titulo %></h1>
+<p class="text-atenuado mb-4"><%= _t.intro %></p>
+
+<section class="dd-tarjeta p-4 p-lg-5 mb-4" aria-labelledby="dd-titulo-nuevo-empleado">
+  <h2 class="h3 mb-3" id="dd-titulo-nuevo-empleado"><%= F11.FORMULARIO.titulo %></h2>
+  <form id="dd-form-empleado" novalidate data-dd-form-empleado>
+    <%- include('../../componentes/resumen-errores', { campos: {}, errores: [] }) %>
+    <div class="dd-formulario__rejilla dd-formulario__rejilla--dos">
+      <%- _campo(F11.reglas.nombre, { id: 'dd-empleado-nombre', icono: 'person' }) %>
+      <%- _campo(F11.reglas.usuario, { id: 'dd-empleado-usuario', icono: 'alternate_email' }) %>
+      <%- _selector(F11.reglas.rol, { id: 'dd-empleado-rol', valor: F11.reglas.rol.porOmision, placeholder: null, icono: 'badge' }) %>
+      <%- _selector(F11.reglas.sucursal, { id: 'dd-empleado-sucursal', icono: 'store' }) %>
+    </div>
+    <div class="dd-formulario__pie">
+      <%- _boton({ texto: 'Crear empleado', tipo: 'submit', icono: 'person_add' }) %>
+    </div>
+  </form>
+</section>
+
+<div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
+  <h2 class="h3 mb-0"><%= _t.personal %></h2>
+  <p class="small text-atenuado mb-0" aria-live="polite" data-dd-contador-empleados></p>
+</div>
+<div aria-live="polite" aria-busy="true" data-dd-lista-empleados>
+  <%- include('../../componentes/esqueleto', { tipo: 'lista', cantidad: 3, etiqueta: 'Cargando personal…' }) %>
+</div>
+<template data-dd-plantilla-vacio>
+  <div class="dd-tarjeta p-4">
+    <%- include('../../componentes/estado-vacio', { icono: 'badge', titulo: _t.vacioTitulo, texto: 'Crea la primera cuenta con el formulario “Nuevo empleado”.', accion: null, nivel: 'h3' }) %>
+  </div>
+</template>
+<template data-dd-plantilla-error>
+  <div class="dd-tarjeta p-4">
+    <%- include('../../componentes/estado-error', { mensaje: 'M-GEN-06', reintentar: true, titulo: null, nivel: 'h3' }) %>
+  </div>
+</template>
+
+<%- include('_modal-contrasena') %>

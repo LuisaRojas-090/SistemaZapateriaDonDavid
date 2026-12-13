@@ -1,6 +1,6 @@
 # Plan del frontend — Zapatería Don David
 
-> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 5 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4 habilitada, ver §9).
+> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 6 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4: 09 aprobado con observaciones (D-33) y 10 habilitado, ver §9).
 > Fuentes: `docs/Equipo5_GTI174.pdf`, `docs/especificacion-funcional.md` (fuente única de verdad), `docs/datos-semilla.json`, `agents/frontend/01–15` y `agents/backend/01–11`.
 > Las decisiones citadas como **D-xx** están en `docs/decisiones.md`.
 
@@ -312,7 +312,9 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | 3 | 05 Navegación | **Aprobado con observaciones** | 13/12/2026 | D-28 a D-31 | Inició por instrucción del equipo con 04 aún pendiente (D-28). Cumple 5 de 6 criterios; el 6.º (verificación final de enlaces) se ejecuta al cerrar la fase 4. Revisión en §9.5. Contratos `rutas.md` y `layouts.md` v1.0. `navegacion.css` pasa a 05 (D-30). Pendientes con dueño en D-31: C-3 para 04, D-27 para 03, clase `dd-fijo-sobre-barra-inferior` para 05 antes de P3, indicador de 13. |
 | 4 | 06 Catálogo | **Habilitado** | 13/12/2026 | D-29 | Condición cumplida: existen layouts (`layouts.md`), rutas (`rutas.md`), sesión y guardias (`guardias.md`). Las páginas usan `usarLayout('publico', …)`; P3 consume `dd-fijo-sobre-barra-inferior` cuando 05 la publique (D-31c). |
 | 3 | (encargo original) | — | 13/12/2026 | D-20 | Condición cumplida: catálogo de componentes publicado (`componentes.md` v1.0). **Antes de 04:** 02 aplica P-2 (`view options` en `app.js`, D-23) y lo anota en `docs/contratos/CAMBIOS.md`. **Para 05:** incluir `recursos-cabeza` y `recursos-pie` en los 3 layouts, colocar `panel-accesibilidad` (barra o `flotante: true` en el layout simple), usar `body.dd-con-barra-inferior` en el sitio público y agregar el favicon (D-21). |
-| 4–7 | 07–15 | Pendiente | — | — | — |
+| 4 | 09 Administración | **Aprobado con observaciones** | 13/12/2026 | D-33 a D-35 | 4/4 criterios y 4/4 criterios de fase. Escenarios 9 y 17 cerrados; 16 cumplido en la parte de 09, se cierra con 11. Revisión en §9.6. Observaciones: textos provisionales y 3 estilos en línea (D-34); registro de extensiones de API por 02 (D-35). Las revisiones de 06, 07 y 08 no están registradas en esta copia del plan (sus entregas se integraron con el PR #6); el equipo humano debe confirmar su estado. |
+| 4 | 10 Punto de venta | **Habilitado** | 13/12/2026 | D-33 | Siguiente en el orden de la fase 4. |
+| 4–7 | 11–15 | Pendiente | — | — | — |
 
 ### 9.1 Contratos publicados
 
@@ -395,3 +397,37 @@ Catálogo `/dev/componentes` a 360 y 1280 px (también a 768 y 1440 px y al impr
 **Pendientes con dueño (D-31):** C-3 para 04 (§9.4); D-27 para 03; clase `dd-fijo-sobre-barra-inferior` en `navegacion.css` para 05 antes de que 06 construya P3; indicador de sincronización de 13 en `parciales/sincronizacion/indicador.ejs`; paso 6 de 05 al cerrar la fase 4.
 
 **Siguiente paso:** se habilita la fase 4 con **06 Catálogo**.
+
+### 9.6 Revisión de 09 Administración (13/12/2026) — APROBADO con observaciones
+
+**Criterios de `agents/frontend/09-administracion.md`:**
+
+| Criterio | Estado | Verificación del orquestador |
+|---|---|---|
+| Escenario 9 (desbloqueo) | ✅ | Pruebas unitaria y de API: dos vencimientos → bloqueado; desbloqueo en K7 conserva el historial y el cliente vuelve a apartar. Recorrido en navegador del agente (capturas `clientes-desbloquear/desbloqueado-1280`). Con 07, el escenario queda **cerrado** |
+| Escenario 16 | ✅ (parte de 09) | Con `npm run dev`: desactivar la principal → 409 "La sucursal principal no se puede desactivar."; desactivar El Inge la saca de `?activas=1` y de `/catalogo`. Prueba unitaria: fuera de los destinos de F9, de "Trabajando en" y de empleados nuevos. Se **cierra con 11** (destinos en pantalla) |
+| Escenario 17 | ✅ | Con `npm run dev`: crear empleado → 201 con la temporal; el empleado entra y `redireccion` = `/cambiar-contrasena`. **Cerrado** |
+| Temporal una vez y nunca en texto plano | ✅ | La temporal no aparece en `GET /empleados`, en el HTML de K8 ni en el archivo de datos del simulado (solo el hash). Respuesta `no-store`; el modal la borra del DOM al cerrar (comprobación del agente en navegador) |
+| Empleado eliminado: no entra y su sesión abierta deja de funcionar | ✅ | Con `npm run dev`: DELETE → 204; su sesión abierta → 401; volver a entrar → 403 "Esta cuenta está desactivada." En simulado `revocarDeUsuario` devuelve 0; lo cubre la guardia de 04, que revisa `activo` en cada petición. La revocación real es de backend/04 |
+| "Agregar producto" abre el alta con la sucursal marcada | ✅ | Botón por sucursal → `/panel/inventario?nuevo=1&suc=<id>` (lo pinta el JS; prueba de API de `?nuevo=1&suc=3` y recorrido en navegador con Her-Vaz marcada) |
+| **Fase:** `npm run dev` arranca | ✅ | Simulado en `PUERTO=3109`; salud `ok`; K7, K8 y K9 = 200 para el admin; sin sesión → 401 "Solo personal" |
+| **Fase:** `npm test` sin errores | ✅ | 322/322 en 3 ejecuciones seguidas (294 antes de 09; 28 pruebas nuevas) |
+| **Fase:** reporte en el formato acordado | ✅ | `docs/reportes/frontend-09-administracion.md`: pantallas con 23 capturas (360 y 1280 px, texto al 130 %), casos de uso, endpoints y pruebas |
+| **Fase:** estándar visual | ✅ con observación | Tema y componentes de 03, estados de carga, vacío y error en las 3 pantallas, sin desplazamiento horizontal a 360 px, sin emojis. 3 estilos en línea (D-34, A09-8) |
+| **Reglas:** territorio y dependencias | ✅ | Solo archivos nuevos del módulo `administracion`, su reporte y sus capturas. Sin dependencias nuevas; `package-lock.json` quedó sin cambios |
+| **Reglas:** CSP | ✅ | 0 `<script>` en línea en K7–K9; todo el JS en `/js/administracion/` |
+| **Reglas:** reglas de negocio solo en el dominio | ✅ | Usa F10, F11, `desbloquear`, `revisarVencimientos` y `generarContrasenaTemporal`; no copia reglas |
+| **Reglas:** todo texto visible sale de la especificación | ✅ con observación | Textos literales de la §8.2 y la §10; los que no existen se aprueban como extensión **provisional** (D-34) |
+| **Reglas:** cambios de contrato registrados | ⚠️ | Extensiones compatibles de API no anotadas en `CAMBIOS.md`; las registra 02 (D-35) |
+
+**Observaciones (no bloquean):**
+- O-1: Textos fuera de la §10 pendientes del equipo humano (D-34).
+- O-2: 3 estilos en línea hasta que 03 publique `.dd-fila-formulario` y el giro de `.dd-desplegable__icono`; después, 09 los reemplaza (D-34).
+- O-3: Registro de las extensiones de API por 02 (D-35).
+- O-4: Revocación real de sesiones al eliminar o restablecer: backend/04 en PostgreSQL. Si el admin restablece su propia contraseña, perderá su sesión.
+- O-5: `/panel/informes` (pantalla inicial del admin) responde 404 hasta que 12 entregue.
+- O-6: La entrega no está en commit; la sube el equipo humano.
+
+**Escenarios:** 9 y 17 cerrados; 16 pendiente de la parte de 11.
+
+**Siguiente paso:** se habilita **10 Punto de venta**.
