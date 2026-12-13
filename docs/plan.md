@@ -1,6 +1,6 @@
 # Plan del frontend — Zapatería Don David
 
-> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 6 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4: 09 aprobado con observaciones (D-33) y 10 habilitado, ver §9).
+> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 7 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4: 09 (D-33) y 10 (D-36) aprobados con observaciones y 11 habilitado, ver §9).
 > Fuentes: `docs/Equipo5_GTI174.pdf`, `docs/especificacion-funcional.md` (fuente única de verdad), `docs/datos-semilla.json`, `agents/frontend/01–15` y `agents/backend/01–11`.
 > Las decisiones citadas como **D-xx** están en `docs/decisiones.md`.
 
@@ -313,8 +313,9 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | 4 | 06 Catálogo | **Habilitado** | 13/12/2026 | D-29 | Condición cumplida: existen layouts (`layouts.md`), rutas (`rutas.md`), sesión y guardias (`guardias.md`). Las páginas usan `usarLayout('publico', …)`; P3 consume `dd-fijo-sobre-barra-inferior` cuando 05 la publique (D-31c). |
 | 3 | (encargo original) | — | 13/12/2026 | D-20 | Condición cumplida: catálogo de componentes publicado (`componentes.md` v1.0). **Antes de 04:** 02 aplica P-2 (`view options` en `app.js`, D-23) y lo anota en `docs/contratos/CAMBIOS.md`. **Para 05:** incluir `recursos-cabeza` y `recursos-pie` en los 3 layouts, colocar `panel-accesibilidad` (barra o `flotante: true` en el layout simple), usar `body.dd-con-barra-inferior` en el sitio público y agregar el favicon (D-21). |
 | 4 | 09 Administración | **Aprobado con observaciones** | 13/12/2026 | D-33 a D-35 | 4/4 criterios y 4/4 criterios de fase. Escenarios 9 y 17 cerrados; 16 cumplido en la parte de 09, se cierra con 11. Revisión en §9.6. Observaciones: textos provisionales y 3 estilos en línea (D-34); registro de extensiones de API por 02 (D-35). Las revisiones de 06, 07 y 08 no están registradas en esta copia del plan (sus entregas se integraron con el PR #6); el equipo humano debe confirmar su estado. |
-| 4 | 10 Punto de venta | **Habilitado** | 13/12/2026 | D-33 | Siguiente en el orden de la fase 4. |
-| 4–7 | 11–15 | Pendiente | — | — | — |
+| 4 | 10 Punto de venta | **Aprobado con observaciones** | 13/12/2026 | D-36, D-37 | 3/4 criterios completos; el 4.º (venta visible en K1 y K6) se cumple en datos y API, y la parte de pantalla la cierran 11 y 12. 4/4 criterios de fase. Escenario 13 cerrado; 12 cumplido en la parte de 10, se cierra con 11 y 12. Revisión en §9.7. Entrega `enviarVenta` para 13. |
+| 4 | 11 Traspasos y movimientos | **Habilitado** | 13/12/2026 | D-36 | Siguiente en el orden de la fase 4. Además de su encargo: K6 debe mostrar los movimientos `Venta` "Venta en mostrador" que deja 10 (escenario 12). |
+| 4–7 | 12–15 | Pendiente | — | — | 12: K1 debe mostrar las ventas de mostrador en "Dinero vendido hoy", corte de caja, "Ventas realizadas hoy" y reporte (escenario 12), usando `listarVentas`/`GET /ventas` o `RepositorioInformes`; el acceso "Nueva venta" va a `/panel/punto-de-venta`. 13: consume `/js/punto-de-venta/enviar-venta.js` (D-37). |
 
 ### 9.1 Contratos publicados
 
@@ -431,3 +432,37 @@ Catálogo `/dev/componentes` a 360 y 1280 px (también a 768 y 1440 px y al impr
 **Escenarios:** 9 y 17 cerrados; 16 pendiente de la parte de 11.
 
 **Siguiente paso:** se habilita **10 Punto de venta**.
+
+### 9.7 Revisión de 10 Punto de venta (13/12/2026) — APROBADO con observaciones
+
+**Criterios de `agents/frontend/10-punto-de-venta.md`:**
+
+| Criterio | Estado | Verificación del orquestador |
+|---|---|---|
+| Escenarios 12 y 13 (el 13 en simulado con dos peticiones simultáneas) | ✅ 13 / ✅ 12 (parte de 10) | 13: prueba de API con servidor real y dos sesiones HTTP simultáneas → `[201, 409]`, existencia 0, una venta y un movimiento; además 20 ventas concurrentes sobre 5 pares en el caso de uso. 12: prueba unitaria y de API de 2 modelos (existencias, folio `V-`, `origen` Mostrador, total con precios del servidor, un movimiento `Venta` por partida, aparece en `informes.totalesVentas` y `corteDeCaja`); recorrido real con `npm run dev` (folio `V-000001`, total 899 con `precio: 1` manipulado). **Cerrado el 13**; el 12 se cierra con 11 y 12 |
+| La venta aparece en Informes (12) y Movimientos (11) | ⚠️ parcial, no imputable a 10 | Datos y API: `GET /ventas` del admin devuelve la venta; los movimientos `Venta` existen en el repositorio (prueba). K1 y K6 aún no existen: la verificación en pantalla pasa a 11 y 12 (§9, filas de 11 y 12) |
+| Nunca existencias negativas ni ventas parciales | ✅ | Descuento atómico dentro de `ejecutarIdempotente` (`registrar-venta.js`); pruebas de M-VE-02 sin cambios (existencias, folio, venta y movimientos), agrupado 2 + 2 que rebasa, concurrencia. Con `npm run dev`: 999 pares → 409 M-VE-02 con modelo y talla en `campos.partidas` |
+| El ticket no se pierde ante un error del servidor | ✅ | Código de `punto-de-venta.js` revisado: el ticket solo se vacía tras éxito o venta pendiente. Captura `k3-conflicto-1280` (M-VE-02 real con el ticket conservado); sin red, 5xx y sesión vencida conservan el ticket (A10-14) |
+| Proceso: casos de uso con las 7 pruebas pedidas | ✅ | 2 modelos, agrupado, insuficiente sin parciales, folios consecutivos, idempotencia, vendedor en otra sucursal y precio manipulado: todas presentes y en verde |
+| Proceso: teclado, 360 y 1280 px | ✅ | Recorrido Playwright del agente (44/44) y capturas a 1280, 360 y 360 al 130 % revisadas: dos columnas, ticket fijo, botón flotante, sin desborde |
+| Entregable: `enviarVenta` para 13 | ✅ | `/js/punto-de-venta/enviar-venta.js` = 200; firma y envoltura (`envolverEnviarVenta`) documentadas en el reporte §6 |
+| **Fase:** `npm run dev` arranca | ✅ | Simulado en `PUERTO=3123` con variables de entorno temporales (sin `.env`, D-19); salud `ok`; K3 = 200 para el vendedor; sin sesión → 401, como K2 y K4 |
+| **Fase:** `npm test` sin errores | ✅ | 350/350 en 3 ejecuciones seguidas (322 antes de 10; 28 nuevas) |
+| **Fase:** reporte en el formato acordado | ✅ | `docs/reportes/frontend-10-punto-de-venta.md` con 12 capturas, casos de uso, endpoints, pruebas y firma de `enviarVenta` |
+| **Fase:** estándar visual | ✅ con observación | Tema de la §13 y componentes de 03; esqueleto, vacío y error con "Reintentar"; Material Symbols; sin emojis; sin desborde a 360 px. Estilos en línea mínimos (A10-10, D-37) |
+| **Reglas:** territorio y dependencias | ✅ | Solo archivos nuevos del módulo `punto-de-venta`, su reporte y sus capturas; ningún archivo existente modificado; sin dependencias nuevas |
+| **Reglas:** reglas de negocio solo en el dominio | ✅ | Usa `validarVenta` (F13), `agruparPartidas`, `construirPartidas`, `totalTicket`, `disponiblesConTicket`, `exigir`, `siguienteFolio`, `registrarMovimientos` |
+| **Reglas:** todo texto visible sale de la especificación | ✅ con observación | Textos literales de la §8.2 y M-VE-01/02. Extensiones provisionales en D-37 (confirmación de cambio de sucursal, botón flotante, aviso de sesión vencida con el ticket conservado, 404 "No encontramos el modelo <SKU>.") |
+| **Reglas:** cambios de contrato registrados | ⚠️ | Códigos de error adicionales sin anotar en `CAMBIOS.md`; los registra 02 junto con D-35 (D-37) |
+
+**Observaciones (no bloquean):**
+- O-1: Textos fuera de la especificación, pendientes del equipo humano (D-37). Si se rechaza el 404 del SKU, 10 lo cambia por M-GEN-09.
+- O-2: Estilos en línea hasta que 03 publique `.dd-flotante--extendido`, `.dd-columna-fija` y `.dd-desplazable-lg`; después, 10 los reemplaza (D-37).
+- O-3: Registro de los códigos de error nuevos por 02 (D-37).
+- O-4: La parte de pantalla del criterio 2 y del escenario 12 la cierran 11 (K6) y 12 (K1).
+- O-5: `/panel/informes` (pantalla inicial del admin y del encargado) sigue en 404 hasta que 12 entregue.
+- O-6: La entrega no está en commit; la sube el equipo humano.
+
+**Escenarios:** 13 cerrado; 12 cumplido en la parte de 10, se cierra con 11 y 12.
+
+**Siguiente paso:** se habilita **11 Traspasos y movimientos**.
