@@ -1,0 +1,61 @@
+<%# P1 Portada (agente 06, §8.1). Locales: portada = consultarPortada(), F6 = reglas del dominio. -%>
+<% usarLayout('publico', { titulo: 'Inicio', contenedor: false, activo: 'inicio' }) %>
+<% bloque('estilos', '<meta name="description" content="' + ui.escapar('Botas, guaraches y calzado de trabajo. Consulta modelos, tallas y disponibilidad por sucursal, y aparta con anticipo.') + '">') %>
+<% agregarScript('/js/catalogo/portada.js') %>
+<%
+  const _tarjeta = (producto, i) => include('../../componentes/tarjeta-producto', { producto, sucursalPreseleccionada: null, nivel: 'h3', cargaDiferida: i > 1, atributos: {} });
+  const _sinModelos = !portada.masVendidos.length && !portada.sugerencias.length;
+-%>
+<section class="dd-sobre-primario" aria-labelledby="dd-portada-titulo">
+  <div class="container-xl py-5">
+    <h1 class="text-white mb-2" id="dd-portada-titulo">Botas, guaraches y calzado de trabajo</h1>
+    <p class="lead text-white mb-4">Consulta modelos, tallas y disponibilidad por sucursal, y aparta con anticipo.</p>
+    <form action="/catalogo" method="get" class="col-lg-8 px-0 mb-3">
+      <%- include('../../componentes/buscador', { regla: F6.buscar, nombre: null, valor: '', etiqueta: F6.buscar.etiqueta, placeholder: null, etiquetaVisible: false, id: 'dd-portada-buscar', contexto: {}, clase: 'mb-0', atributos: {} }) %>
+    </form>
+<% if (portada.categorias.length) { -%>
+    <ul class="dd-chips list-unstyled mb-0" aria-label="Categorías">
+<% for (const c of portada.categorias) { -%>
+      <li><%- include('../../componentes/chip', { texto: c.valor, tipo: 'enlace', href: '/catalogo?cat=' + encodeURIComponent(c.valor), resaltado: false, icono: null, clave: null, valor: null, atributos: {} }) %></li>
+<% } -%>
+    </ul>
+<% } -%>
+  </div>
+</section>
+
+<div class="container-xl py-4">
+<% if (_sinModelos) { -%>
+  <%- include('../../componentes/estado-vacio', { icono: 'inventory_2', titulo: ui.mensaje('M-GEN-09'), texto: null, accion: { texto: 'Catálogo', href: '/catalogo', icono: 'storefront', variante: 'primario' }, nivel: 'h2' }) %>
+<% } -%>
+<% if (portada.masVendidos.length) { -%>
+  <section class="mb-5" aria-labelledby="dd-mas-vendidos-titulo">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <h2 class="mb-0" id="dd-mas-vendidos-titulo">Más vendidos</h2>
+      <div class="d-flex align-items-center gap-2">
+        <span class="d-none gap-2" data-dd-carrusel-botones><%# portada.js agrega d-md-inline-flex: sin JS no se muestran %>
+          <%- include('../../componentes/boton', { texto: 'Anterior', soloIcono: true, etiqueta: 'Anterior', icono: 'arrow_back', variante: 'secundario', tamano: 'normal', tipo: 'button', href: null, cargando: false, deshabilitado: false, iconoFinal: null, bloque: false, id: null, clase: 'rounded-circle', atributos: { 'data-dd-carrusel-mover': '-1', 'aria-controls': 'dd-carrusel-mas-vendidos' } }) %>
+          <%- include('../../componentes/boton', { texto: 'Siguiente', soloIcono: true, etiqueta: 'Siguiente', icono: 'arrow_forward', variante: 'secundario', tamano: 'normal', tipo: 'button', href: null, cargando: false, deshabilitado: false, iconoFinal: null, bloque: false, id: null, clase: 'rounded-circle', atributos: { 'data-dd-carrusel-mover': '1', 'aria-controls': 'dd-carrusel-mas-vendidos' } }) %>
+        </span>
+        <a class="fw-semibold d-inline-flex align-items-center gap-1 py-2" href="/catalogo">Ver todo<%- include('../../componentes/icono', { nombre: 'arrow_forward', clase: '', etiqueta: null, relleno: false }) %></a>
+      </div>
+    </div>
+    <div class="overflow-x-auto" id="dd-carrusel-mas-vendidos" role="region" aria-labelledby="dd-mas-vendidos-titulo" tabindex="0" data-dd-carrusel>
+      <ul class="row flex-nowrap list-unstyled g-3 mb-0 pb-2">
+<% portada.masVendidos.forEach((p, i) => { -%>
+        <li class="col-10 col-sm-6 col-lg-4"><%- _tarjeta(p, i) %></li>
+<% }) -%>
+      </ul>
+    </div>
+  </section>
+<% } -%>
+<% if (portada.sugerencias.length) { -%>
+  <section aria-labelledby="dd-sugerencias-titulo">
+    <h2 class="mb-3" id="dd-sugerencias-titulo">Sugerencias</h2>
+    <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 list-unstyled mb-0">
+<% portada.sugerencias.forEach((p) => { -%>
+      <li class="col"><%- _tarjeta(p, 9) %></li>
+<% }) -%>
+    </ul>
+  </section>
+<% } -%>
+</div>

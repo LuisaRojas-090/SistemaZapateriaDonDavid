@@ -1,0 +1,7 @@
+<%#
+  Estado de error de P1–P3 (agente 06): los datos no se pudieron leer (HTTP 500).
+  Locales: tituloPagina, urlReintentar. "Reintentar" recarga la misma URL.
+-%>
+<% usarLayout('publico', { titulo: tituloPagina }) %>
+<h1 class="dd-visualmente-oculto"><%= tituloPagina %></h1>
+<%- include('../../componentes/estado-error', { mensaje: 'M-GEN-06', reintentar: urlReintentar, titulo: null, nivel: 'h2' }) %>

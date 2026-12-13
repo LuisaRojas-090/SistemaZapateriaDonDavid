@@ -272,3 +272,46 @@ Exporta `aplicarTamanoGuardado()`, `fijarTamano(v)`, `leerTamano()`, `conectarAc
 9. Cada pantalla muestra **esqueleto** mientras carga, **estado vacío** y **estado de error con "Reintentar"**. Las recargas parciales también usan esqueleto o spinner.
 10. El movimiento solo usa los tokens (150 y 300 ms). Con `prefers-reduced-motion` no hay animaciones (lo hace el tema).
 11. Prohibidos `alert`, `confirm`, `prompt` y los emojis.
+
+## 8. Tarjeta de producto (agente 06)
+
+Parcial `vistas/componentes/tarjeta-producto.ejs` + comportamiento en `/js/catalogo/tarjeta-producto.js`. La usan la portada (P1), el catálogo (P2) y cualquier pantalla que muestre modelos del catálogo. No lleva CSS propio: solo clases del tema y de Bootstrap.
+
+### 8.1 Uso
+
+```ejs
+<%- include('componentes/tarjeta-producto', { producto, sucursalPreseleccionada: 'Her-Vaz', nivel: 'h3' }) %>
+```
+
+| Parámetro | Tipo | Por omisión | Qué hace |
+|---|---|---|---|
+| `producto` | `ProductoCatalogo` (api.md §3) | obligatorio | Datos del modelo. `sucursales` = solo activas con existencia (`{ sucursalId, nombre, tallas }`). |
+| `sucursalPreseleccionada` | nombre, id u objeto `{ id, nombre }`, o `null` | `null` | Sucursal resaltada (`dd-chip--resaltado` + `aria-current="true"`). El enlace al detalle y el chip llevan `?suc=<nombre>`. |
+| `nivel` | `'h2'`…`'h6'` | `'h3'` | Etiqueta del nombre del modelo, según la jerarquía de la página. |
+| `cargaDiferida` | booleano | `true` | `false` solo en las tarjetas visibles al cargar (la foto sin `loading="lazy"`). |
+| `atributos` | objeto | `{}` | Atributos extra del `<article>` (p. ej. `{ hidden: true }`). |
+
+### 8.2 Qué muestra
+
+1. Foto 4:3 con esqueleto mientras carga; sin foto: ícono `steps` + "Sin imagen".
+2. Insignia "Más vendido" (acento) arriba a la izquierda si `masVendido`.
+3. Botón de ícono "Más información" arriba a la derecha (`aria-expanded`, `aria-controls`): abre una capa oscura con nombre, "Material: …" y "Tallas: …" (tallas con existencia en sucursales activas). Con cursor también se abre al pasar el puntero; Esc la cierra.
+4. Cuerpo enlazado al detalle (`/producto/<SKU>[?suc=<nombre>]`): "MARCA · CATEGORÍA · GÉNERO", nombre, precio con `dinero` e insignia Disponible / Agotado.
+5. Pie "Apartar en sucursal": un chip enlace por sucursal activa con existencia (`/producto/<SKU>?suc=<nombre>`), o "Sin existencia en sucursales".
+
+No hay enlaces anidados: cuerpo, chips y botón de información son elementos hermanos.
+
+### 8.3 API de JavaScript (`/js/catalogo/tarjeta-producto.js`)
+
+Al importarse conecta todas las tarjetas `[data-dd-tarjeta-producto]` de la página (capa de información y esqueleto de la foto). Exporta:
+
+| Función | Qué hace |
+|---|---|
+| `conectarTarjetas(raiz = document)` | Conecta las tarjetas de `raiz` que aún no lo estén (idempotente). |
+| `fijarSucursalPreseleccionada(tarjeta, nombre \| null)` | Cambia el chip resaltado y el `?suc=` del enlace al detalle sin volver a pintar la tarjeta. |
+
+Atributos de enganche: `data-dd-tarjeta-producto`, `data-sku`, `data-dd-boton-info`, `data-dd-capa-info`, `data-dd-enlace-detalle` (+ `data-href-base`), `data-dd-chip-sucursal="<nombre>"`.
+
+### 8.4 Convención `suc`
+
+En las URL públicas la sucursal se escribe por **nombre** (`?suc=Her-Vaz`, más legible y estable para compartir). Al leer se acepta id o nombre (sin distinguir mayúsculas). Una sucursal inactiva o desconocida se ignora. El detalle (`/producto/<SKU>`) acepta además `?talla=N` y el botón de apartar lleva a `/apartar/<SKU>?talla=N&suc=<nombre>` (módulo 07).
