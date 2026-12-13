@@ -1,0 +1,26 @@
+<%#
+  P7 Crear cuenta — /crear-cuenta (F2, solo clientes). Locales: { F2, valores, campos, errores, siguiente, urlIniciarSesion }
+-%>
+<%- include('_simple-inicio', { titulo: 'Crear cuenta' }) %>
+<%
+  const campo = (regla, extra = {}) => include('componentes/campo', Object.assign({ regla, valor: null, error: null, contexto: {}, id: null, icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }, extra));
+-%>
+        <h1 class="h2 mb-2">Crear cuenta</h1>
+        <p class="text-atenuado mb-4">Necesitas cuenta para apartar. Ver el catálogo no la requiere.</p>
+        <form method="post" action="/crear-cuenta" id="form-crear-cuenta" data-dd-formulario="F2" novalidate>
+          <%- include('componentes/resumen-errores', { campos, errores }) %>
+<% if (siguiente) { -%>
+          <input type="hidden" name="siguiente" value="<%= siguiente %>">
+<% } -%>
+          <%- campo(F2.reglas.nombre, { valor: valores.nombre, error: campos.nombre, id: 'cuenta-nombre', icono: 'badge' }) %>
+          <%- campo(F2.reglas.usuario, { valor: valores.usuario, error: campos.usuario, id: 'cuenta-usuario', icono: 'person' }) %>
+          <%- campo(F2.reglas.telefono, { valor: valores.telefono, error: campos.telefono, id: 'cuenta-telefono', icono: 'call' }) %>
+          <%- campo(F2.reglas.contrasena, { error: campos.contrasena, id: 'cuenta-contrasena', icono: 'lock' }) %>
+          <div class="dd-formulario__pie">
+            <%- include('componentes/boton', { texto: 'Crear cuenta', variante: 'primario', tamano: 'normal', icono: 'person_add', iconoFinal: null, tipo: 'submit', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: true, id: null, clase: null, atributos: {} }) %>
+          </div>
+        </form>
+
+        <hr class="dd-separador my-4">
+        <p class="mb-0">¿Ya tienes cuenta? <a class="fw-semibold" href="<%= urlIniciarSesion %>">Iniciar sesión</a></p>
+<%- include('_simple-fin', { script: '/js/autenticacion/formularios.js' }) %>

@@ -1,6 +1,6 @@
 # Plan del frontend — Zapatería Don David
 
-> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 3 (fases 1 y 2 aprobadas; ver §9).
+> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 4 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor, ver §9).
 > Fuentes: `docs/Equipo5_GTI174.pdf`, `docs/especificacion-funcional.md` (fuente única de verdad), `docs/datos-semilla.json`, `agents/frontend/01–15` y `agents/backend/01–11`.
 > Las decisiones citadas como **D-xx** están en `docs/decisiones.md`.
 
@@ -308,7 +308,9 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 |---|---|---|---|---|---|
 | 1 | 02 Arquitecto | **Aprobado con observaciones** | 13/12/2026 | D-15 a D-19 | O-1: quitar del reporte `docs/reportes/frontend-02-arquitecto.md` el valor de `CONTRASENA_SEMILLA` (§7) antes del commit (D-19). O-2: la página "En construcción" usa estilos en línea y fuente del sistema; la reemplaza 05/06, no se corrige. |
 | 2 | 03 Diseño UI | **Aprobado con observaciones** | 13/12/2026 | D-20 a D-23 | 6/6 criterios. O-1: borde de campo bajo 3:1, pendiente del equipo (D-22, R10). O-2: la cabecera de `catalogo-componentes.ejs` (línea 32) usa un color fijo en `style`; es página solo de desarrollo, no se corrige ahora. O-3: `porcentaje()` de `js/ui/formato.js` interpreta `1` como 100 %; 12 debe pasar siempre fracciones. O-4: la entrega no está en commit; la sube el equipo humano. |
-| 3 | 04 Autenticación → 05 Navegación | **Habilitada** (puede iniciar) | 13/12/2026 | D-20 | Condición cumplida: catálogo de componentes publicado (`componentes.md` v1.0). **Antes de 04:** 02 aplica P-2 (`view options` en `app.js`, D-23) y lo anota en `docs/contratos/CAMBIOS.md`. **Para 05:** incluir `recursos-cabeza` y `recursos-pie` en los 3 layouts, colocar `panel-accesibilidad` (barra o `flotante: true` en el layout simple), usar `body.dd-con-barra-inferior` en el sitio público y agregar el favicon (D-21). |
+| 3 | 04 Autenticación | **Rechazado (corrección menor)** | 13/12/2026 | D-24 a D-27 | Cumple 4 de 5 criterios; falla "`npm test` sin errores" por una prueba intermitente (C-1) y hay un texto fuera de la especificación (C-2). Encargo exacto en §9.4. Decisiones técnicas y `guardias.md` v1.0 aprobados (D-25). Escenario 23 en páginas de error: D-26. Defecto de 03 (botón flotante en celular): encargo D-27, en paralelo. |
+| 3 | 05 Navegación | **En espera** | 13/12/2026 | D-24 | Inicia cuando 04 quede aprobado. Además de lo anotado abajo, recibe de 04 (`guardias.md` §5–§6): layout `simple` (y avisar a 04 para borrar su layout provisional), pintar `res.locals.aviso` como toast en los 3 layouts, "Cerrar sesión" = `POST /cerrar-sesion` con `data-dd-confirmar`, "Trabajando en" con `PUT /api/v1/sesion/sucursal-trabajo`, enlace "Cambiar contraseña" y botón "Entrar" con `?siguiente=`. |
+| 3 | (encargo original) | — | 13/12/2026 | D-20 | Condición cumplida: catálogo de componentes publicado (`componentes.md` v1.0). **Antes de 04:** 02 aplica P-2 (`view options` en `app.js`, D-23) y lo anota en `docs/contratos/CAMBIOS.md`. **Para 05:** incluir `recursos-cabeza` y `recursos-pie` en los 3 layouts, colocar `panel-accesibilidad` (barra o `flotante: true` en el layout simple), usar `body.dd-con-barra-inferior` en el sitio público y agregar el favicon (D-21). |
 | 4–7 | 06–15 | Pendiente | — | — | — |
 
 ### 9.1 Contratos publicados
@@ -319,7 +321,8 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | `docs/contratos/api.md` + `openapi.yaml` (48 operaciones, 24 esquemas, formato de error §11) | 02 | 1.0 | Aprobado |
 | `docs/contratos/puertos.md` (14 repositorios, `AlmacenFotos`, `UnidadDeTrabajo`, `reloj`) | 02 | 1.0 | Aprobado |
 | `/js/dominio/` (dominio servido al navegador) | 02 | 1.0 | Aprobado |
-| `docs/contratos/componentes.md` (23 parciales EJS, 11 módulos de `/js/ui/`, `res.locals.ui`, guía responsiva y de accesibilidad) | 03 | 1.0 | Aprobado |
+| `docs/contratos/componentes.md` (23 parciales EJS, 11 módulos de `/js/ui/`, `res.locals.ui`, guía responsiva y de accesibilidad) | 03 | 1.0 | Aprobado (corrección D-27 pendiente, no cambia el contrato) |
+| `docs/contratos/guardias.md` (sesión, `req.contexto` extendido, 5 guardias, contraseña temporal, rutas y utilidades de 04, `generarContrasenaTemporal`) | 04 | 1.0 | Aprobado (D-25); la entrega de 04 sigue pendiente por D-24 |
 
 ### 9.2 Escenarios cerrados en la fase 1
 
@@ -328,3 +331,29 @@ Pruebas unitarias del dominio y de contrato con el simulado: pasan (124/124). El
 ### 9.3 Escenarios cerrados en la fase 2
 
 Catálogo `/dev/componentes` a 360 y 1280 px (también a 768 y 1440 px y al imprimir): sin desplazamiento horizontal, tabla como tarjetas por debajo de 768 px y como tabla al imprimir, 0 errores de consola. Las partes de componente de los escenarios **21** (panel de accesibilidad 90–130 %, se conserva, Esc devuelve el foco) y **22** (tabla responsiva) quedan listas; los cierra 05 en la fase 3 con los layouts reales.
+
+### 9.4 Revisión de 04 Autenticación (13/12/2026) — RECHAZADO, corrección menor
+
+**Criterios de `agents/frontend/04-autenticacion.md`:**
+
+| Criterio | Estado | Verificación del orquestador |
+|---|---|---|
+| Escenarios 1, 2, 3, 17 (inicio con temporal) y 20 | ✅ | Pruebas de API y de página de 04 (`sesion.test.js`, `paginas-guardias.test.js`) revisadas y en verde; flujo real con `npm run dev`. Las pantallas iniciales del personal aún responden 404 (son de 10 y 12): el escenario 1 se cierra con rutas de prueba, como prevé la §3. |
+| Ningún endpoint devuelve el hash ni datos de otra cuenta | ✅ | `UsuarioPublico` sin `hashContrasena`; prueba dedicada |
+| Inexistente y contraseña incorrecta: mismo mensaje y mismo tiempo | ✅ funcional / ❌ prueba | Mismo `401` M-AUT-01 y comparación bcrypt contra un hash fijo del mismo costo. La prueba de tiempos es **intermitente** (C-1) |
+| `siguiente` no redirige a otro dominio | ✅ | `https://`, `//`, `/\` y `javascript:` → `/catalogo` |
+| Teclado, 360 px y texto al 130 % | ✅ | Capturas y medición de 04 (0 px de desborde en 360/768/1280/1440 y 360 al 130 %). El botón flotante en celular queda a la izquierda por un defecto de 03 (D-27), no de 04 |
+| **Fase:** `npm run dev` arranca | ✅ | Salud `ok`; P6 y P7 = 200; P8 sin sesión → 303 a P6 |
+| **Fase:** `npm test` sin errores | ❌ | 195/196 en la primera ejecución (falla la prueba de tiempos) y 196/196 en las 3 siguientes |
+| **Fase:** reporte en el formato acordado | ✅ | `docs/reportes/frontend-04-autenticacion.md` |
+| **Fase:** estándar visual | ✅ | Tema, componentes de 03, sin estilos propios, sin emojis, sin scripts en línea |
+| **Reglas:** territorio, dependencias, capas | ✅ | Solo archivos nuevos en su territorio; sin dependencias nuevas; la capa de aplicación no importa paquetes |
+| **Reglas:** todo texto visible sale de la especificación | ❌ | "Escribe tu contraseña actual y la nueva." (P8 voluntario) no existe en la §8 ni en la definición del agente (C-2). "Guardar contraseña", "Cancelar" y "Saltar al contenido" se aprueban como extensión (D-25) |
+
+**Encargo exacto de corrección para 04 Autenticación** (solo estos cambios; no tocar el contrato `guardias.md`, ni la API, ni otros archivos):
+
+1. **C-1 — Prueba de tiempos determinista.** En `pruebas/unitarias/autenticacion/contrasenas.test.js`, reemplaza la prueba "usuario inexistente y contraseña incorrecta cuestan lo mismo", que compara tiempos de reloj, por una verificación que no dependa de la carga de la máquina: demuestra que `comparar(texto, null)` ejecuta `bcrypt.compare` contra un hash **del mismo costo** que el cifrador (por ejemplo, exportando desde `src/seguridad/contrasenas.js` un acceso de solo lectura al hash fijo, o leyendo su costo, y comprobando que es `$2b$<costo>$`). Conserva la prueba del espía de `casos-uso.test.js` (los dos caminos llaman a `comparar`). Si quieres dejar una medición de tiempo, que solo informe y nunca haga fallar la suite.
+2. **C-2 — Texto fuera de la especificación.** En `src/presentacion/vistas/paginas/autenticacion/cambiar-contrasena.ejs`, quita el párrafo "Escribe tu contraseña actual y la nueva." del cambio voluntario. Ajusta la prueba de P8 que corresponda. Si crees que hace falta un texto ahí, pídelo al orquestador en tu reporte; no lo agregues.
+3. **Reporte.** Agrega al final de `docs/reportes/frontend-04-autenticacion.md` una sección "Corrección (D-24)" con qué cambió, por qué y la evidencia: `npm test` ejecutado **10 veces seguidas** con 0 fallos (anota el total de pruebas) y `npm run dev` arrancando.
+
+**Verificación al reentregar:** el orquestador ejecuta `npm test` al menos 5 veces seguidas (0 fallos) y revisa el texto de P8. Si pasa, 04 queda aprobado y 05 inicia.
