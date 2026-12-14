@@ -110,3 +110,19 @@ test('E14 · F9: destino igual al origen y pares por encima de la existencia se 
   const r = await page.request.post('/api/v1/traspasos', { data: { origen: SUC['Don David'], destino: SUC['Don David'], sku: 'DD-1045', talla: 25, pares: 1 } });
   expect(r.status()).toBe(400);
 });
+
+// Regresión de D-006 (§13.4, §9 F9): el marcador "Selecciona destino" cabe completo en el select (sin cortes) en ambos tamaños.
+test('E14 · D-006 · "Sucursal destino" muestra "Selecciona destino" sin cortarse', async ({ page }) => {
+  await entrar(page, srv, 'admin');
+  await page.goto('/panel/traspasos');
+  const sel = page.getByRole('region', { name: 'Nuevo envío' }).getByLabel('Sucursal destino');
+  await expect(sel.locator('option:checked')).toHaveText('Selecciona destino');
+  const m = await sel.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const texto = el.options[el.selectedIndex].text;
+    return { texto: Math.ceil(ctx.measureText(texto).width), disponible: el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) };
+  });
+  expect(m.texto, `texto ${m.texto} px vs. espacio ${m.disponible} px`).toBeLessThanOrEqual(m.disponible);
+});

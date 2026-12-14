@@ -4,8 +4,8 @@
 import { test, expect, servidorPorArchivo, entrar, esperarToast, aceptarConfirmacion, SUC } from './soporte/comun.js';
 
 const srv = servidorPorArchivo();
-// La §10 pide "Producto guardado"; K2 muestra otros textos (defecto D-001). La prueba funcional acepta ambos.
-const TOAST_PRODUCTO = /Producto guardado|Producto agregado|Producto actualizado|Pares sumados/;
+// La §10 pide "Producto guardado" para alta, edición y suma (D-001, verificado el 13/12/2026).
+const TOAST_PRODUCTO = /Producto guardado/;
 const modal = (page) => page.locator('#dd-modal-producto');
 const marcarSucursal = (page, nombre) => page.locator(`label[for="dd-producto-suc-${SUC[nombre]}"]`).click();
 
@@ -116,10 +116,14 @@ test('E10 · F5: vacío muestra todos los errores; talla 17/36 rechazadas, 18/35
     await m.getByRole('button', { name: 'Guardar producto' }).click();
     await expect(page.locator('dialog[open]').last()).toContainText('El SKU QA-2002 ya existe (Tenis QA Límites). Los pares que escribiste se SUMARÁN a sus existencias actuales. ¿Continuar?');
     await aceptarConfirmacion(page, 'Sí, sumar pares');
-    await esperarToast(page, /Pares sumados|Producto guardado/);
+    // El toast del alta anterior puede seguir visible con el mismo texto: se espera la suma en la API.
+    await esperarToast(page, TOAST_PRODUCTO);
+    const paresT18 = async () => {
+      const { productos } = await (await page.request.get('/api/v1/productos?buscar=QA-2002')).json();
+      return productos[0].existencias.find((e) => e.sucursalId === SUC['Don David']).tallas.find((t) => t.talla === 18).pares;
+    };
+    await expect.poll(paresT18).toBe(5);
     const { productos } = await (await page.request.get('/api/v1/productos?buscar=QA-2002')).json();
-    const dd = productos[0].existencias.find((e) => e.sucursalId === SUC['Don David']);
-    expect(dd.tallas.find((t) => t.talla === 18).pares).toBe(5);
     expect(productos[0].nombre).toBe('Tenis QA Límites');
   });
 
@@ -133,9 +137,8 @@ test('E10 · F5: vacío muestra todos los errores; talla 17/36 rechazadas, 18/35
   });
 });
 
-// Defecto D-001 abierto: esta prueba se espera que falle hasta que 08 use el texto de la §10.
+// Regresión de D-001 (verificado): el toast de alta es exactamente "Producto guardado".
 test('E10 · D-001 · el toast de éxito de K2 es "Producto guardado" (§10)', async ({ page }) => {
-  test.fail(true, 'D-001 abierto: K2 muestra "Producto agregado"/"Producto actualizado"');
   await entrar(page, srv, 'admin');
   await page.goto('/panel/inventario');
   await page.getByRole('button', { name: 'Agregar producto' }).first().click();
@@ -144,5 +147,6 @@ test('E10 · D-001 · el toast de éxito de K2 es "Producto guardado" (§10)', a
   await page.locator('#dd-talla-0').fill('25');
   await page.locator(`#dd-pares-0-${SUC['Don David']}`).fill('1');
   await modal(page).getByRole('button', { name: 'Guardar producto' }).click();
-  await expect(page.locator('.dd-toast').filter({ hasText: /^\W*Producto guardado\W*$/ }).first()).toBeVisible({ timeout: 4000 });
+  // Solo el texto del aviso (.dd-toast__texto): el toast completo también contiene los nombres de los íconos.
+  await expect(page.locator('.dd-toast .dd-toast__texto').filter({ hasText: /^\s*Producto guardado\s*$/ }).first()).toBeVisible({ timeout: 4000 });
 });

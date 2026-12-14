@@ -1,6 +1,6 @@
 // Escenario 12 (§15): venta en mostrador de 2 modelos: descuenta existencia, folio consecutivo, aparece en informes
 // y movimientos. También K3: M-VE-01 con ticket vacío, agregar el mismo SKU/talla suma 1, doble clic no duplica.
-import { test, expect, servidorPorArchivo, entrar, existencia, SUC } from './soporte/comun.js';
+import { test, expect, servidorPorArchivo, entrar, otraSesion, existencia, SUC } from './soporte/comun.js';
 
 const srv = servidorPorArchivo();
 
@@ -63,9 +63,8 @@ test('E12 · vendedor (El Inge) vende 2 modelos → V-000001, existencias, Infor
   });
 
   await test.step('Informes (admin): ventas de hoy, dinero vendido y corte', async () => {
-    const admin = await browser.newContext({ baseURL: srv.url, viewport: info.project.use.viewport });
-    const p = await admin.newPage();
-    await entrar(p, srv, 'admin');
+    // otraSesion aplica la caché de fuentes: con D-002 corregido el SW descarga Material Symbols (~9 s en esta red).
+    const { ctx: admin, page: p } = await otraSesion(browser, srv, info, 'admin');
     await p.goto('/panel/informes');
     const hoy = p.getByRole('region', { name: 'Ventas realizadas hoy' });
     await expect(hoy).toContainText('V-000001');

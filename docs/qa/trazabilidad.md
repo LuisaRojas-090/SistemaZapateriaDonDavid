@@ -19,7 +19,7 @@ La especificación no tiene apartados 1.3.1, 1.3.2 ni 1.3.4 (vienen del document
 | 7 | Vendedor confirma, anticipo < 10 % rechazado, sugerido → existencia baja y `Salida` | `e07-confirmar-anticipo.spec.js` | ✅ | ✅ | — |
 | 8 | Entrega cobra solo el saldo; corte con anticipo y saldo | `e08-entrega-corte.spec.js` | ✅ | ✅ | — |
 | 9 | Vencer 2 apartados bloquea; no puede apartar; admin desbloquea y puede apartar | `e09-vencimiento-bloqueo.spec.js` | ✅ | ✅ | — |
-| 10 | Alta en Don David y Her-Vaz; catálogo solo con esas; desmarcar Her-Vaz da de baja con movimiento | `e10-alta-producto.spec.js` | ✅ | ✅ | D-001 (texto del aviso, Baja; prueba `test.fail`) |
+| 10 | Alta en Don David y Her-Vaz; catálogo solo con esas; desmarcar Her-Vaz da de baja con movimiento | `e10-alta-producto.spec.js` | ✅ | ✅ | D-001 verificado (regresión "E10 · D-001" sin `test.fail`) |
 | 11 | Encargado: alta solo en su sucursal de trabajo; sin bloque de fotos | `e11-encargado-alta.spec.js` | ✅ | ✅ | — |
 | 12 | Venta de 2 modelos: descuenta, folio consecutivo, en informes y movimientos | `e12-venta-mostrador.spec.js` | ✅ | ✅ | — |
 | 13 | Dos ventas simultáneas por el último par: una se aplica, otra M-VE-02 | `e13-venta-simultanea.spec.js` | ✅ | ✅ | — |
@@ -31,10 +31,10 @@ La especificación no tiene apartados 1.3.1, 1.3.2 ni 1.3.4 (vienen del document
 | 19 | Venta sin conexión (V-PEND-n); sincroniza una vez aunque se reenvíe; conflicto "Con conflicto" | `e19-sin-conexion.spec.js` | ✅ | ✅ | — |
 | 20 | Sesión expira tras 30 min sin actividad (M-AUT-09) | `e20-sesion-expira.spec.js` (reloj del servidor adelantado por IPC) | ✅ | ✅ | — |
 | 21 | Accesibilidad: 90–130 %, restablecer, se conserva, Esc cierra y devuelve el foco | `e21-accesibilidad-texto.spec.js` | ✅ | ✅ | — |
-| 22 | 360/768/1280/1440 px sin desplazamiento horizontal; tablas → tarjetas; "Menú" < 1280 px | `e22-responsivo.spec.js` (+ 130 % en 360 y 1280 px) | ✅ | ✅ (375 px) | D-006 (marcador cortado a 1280 px, Baja) |
-| 23 | Sin errores en la consola en ninguna pantalla | `e23-consola.spec.js` | ❌ admin, encargado y vendedor | ❌ admin, encargado y vendedor | **D-002 (Alta)** |
+| 22 | 360/768/1280/1440 px sin desplazamiento horizontal; tablas → tarjetas; "Menú" < 1280 px | `e22-responsivo.spec.js` (+ 130 % en 360 y 1280 px) | ❌ admin a 1280 px muestra "Menú" | ✅ (375 px) | **D-007 (Alta)**; D-006 verificado |
+| 23 | Sin errores en la consola en ninguna pantalla | `e23-consola.spec.js` | ✅ | ✅ | D-002 verificado |
 
-**Escenarios aprobados: 22 de 23** en los dos tamaños. El 23 falla por D-002 en todas las pantallas del panel (anónimo y cliente pasan).
+**Escenarios aprobados (regresión del 13/12/2026): 22 de 23** en escritorio y 23 de 23 en celular. El 23 ya pasa (D-002 verificado). Ahora falla el 22 en escritorio: con Montserrat cargada, la barra del admin pasa a "Menú" a 1280 px (D-007).
 
 ## 2. Funcionalidades: sitio público (§1, cara 1; §8 P1–P8)
 
@@ -45,20 +45,20 @@ La especificación no tiene apartados 1.3.1, 1.3.2 ni 1.3.4 (vienen del document
 | P3 Detalle: sucursal, talla, sugerencia, botón "Apartar talla X en Y" | e05, e16 (sin El Inge), visual | ✅ |
 | P4 Apartar (3 pasos, F4, WhatsApp) | e06, e09 (bloqueado), e16 | ✅ |
 | P5 Mis apartados | e06, e09, visual (cliente) | ✅ |
-| P6 Iniciar sesión (F1, `siguiente`, temporal) | e01, e02, e20 | ✅ · D-003, D-005 (Media/Baja, accesibilidad y layout) |
-| P7 Crear cuenta (F2) | e03, accesibilidad-teclado (errores con `aria-invalid`) | ✅ · D-003, D-005 |
-| P8 Cambiar contraseña (F3) | e01, e17 | ✅ · D-003, D-004, D-005 |
+| P6 Iniciar sesión (F1, `siguiente`, temporal) | e01, e02, e20 | ✅ · D-003 y D-005 verificados |
+| P7 Crear cuenta (F2) | e03, accesibilidad-teclado (errores con `aria-invalid`) | ✅ · D-003 y D-005 verificados |
+| P8 Cambiar contraseña (F3) | e01, e17 | ✅ · D-003, D-004 y D-005 verificados |
 | Solo personal (401), Acceso denegado (403), 404 | e15, visual (anónimo, vendedor) | ✅ |
 
 ## 3. Funcionalidades: panel del personal (§1, cara 2; §8 K1–K9)
 
 | Pantalla / funcionalidad | Pruebas | Resultado |
 |---|---|---|
-| K1 Informes y corte de caja; reporte, CSV y PDF | e08, e12, e18 | ✅ · fuentes D-002 |
-| K2 Inventario multisucursal: alta, edición, suma de SKU, baja, filtros; fotos solo admin | e10, e11, e22 (tabla → tarjetas) | ✅ · D-001 · ⚠️ la subida real de fotos no se prueba de punta a punta (cubierta por las pruebas de 08 en `pruebas/`) |
-| K3 Punto de venta: ticket, cobro, folio, cambio de sucursal, sin conexión | e12, e13, e19 | ✅ · fuentes D-002 |
+| K1 Informes y corte de caja; reporte, CSV y PDF | e08, e12, e18 | ✅ |
+| K2 Inventario multisucursal: alta, edición, suma de SKU, baja, filtros; fotos solo admin | e10, e11, e22 (tabla → tarjetas) | ✅ · D-001 verificado · ⚠️ la subida real de fotos no se prueba de punta a punta (cubierta por las pruebas de 08 en `pruebas/`) |
+| K3 Punto de venta: ticket, cobro, folio, cambio de sucursal, sin conexión | e12, e13, e19 | ✅ |
 | K4 Apartados: confirmar, anticipo, entrega, vencer, extender (diálogo) | e07, e08, e09, accesibilidad-teclado | ✅ · ⚠️ "Extender plazo" y "Cancelar" solo se abren y se cierran con Esc; su efecto lo cubren las pruebas de 07 |
-| K5 Traspasos: enviar, recibir, cancelar, F9 | e14, e16 | ✅ · D-006 |
+| K5 Traspasos: enviar, recibir, cancelar, F9 | e14, e16 | ✅ · D-006 verificado (regresión "E14 · D-006") |
 | K6 Movimientos / bitácora | e07, e10, e12, e14 | ✅ |
 | K7 Clientes: desbloquear | e09 | ✅ · ⚠️ "Contraseña temporal" de cliente no se prueba en el navegador (sí por API en 09) |
 | K8 Empleados: alta con temporal, F11, eliminar | e15, e16, e17 | ✅ |
@@ -98,10 +98,10 @@ La especificación no tiene apartados 1.3.1, 1.3.2 ni 1.3.4 (vienen del document
 
 | Revisión | Prueba | Resultado |
 |---|---|---|
-| Recorrido visual: cada pantalla de cada rol en los dos tamaños | `visual-recorrido.spec.js` → `docs/qa/capturas/<rol>/` (70 capturas: 34 pantallas × 2 tamaños, más menú del panel y filtros del catálogo abiertos en celular) | ❌ admin/encargado/vendedor por D-002; anónimo y cliente ✅ |
+| Recorrido visual: cada pantalla de cada rol en los dos tamaños | `visual-recorrido.spec.js` → `docs/qa/capturas/<rol>/` (70 capturas: 34 pantallas × 2 tamaños, más menú del panel y filtros del catálogo abiertos en celular) | ✅ (D-002 verificado); en las capturas de admin a 1280 px se ve "Menú" (D-007) |
 | Estados de §13.4: cargando, vacío y error (API 500 forzada) | `visual-recorrido.spec.js` → `docs/qa/capturas/estados/` | ✅ |
 | Campos con etiqueta, botones con nombre, `lang`, contraste AA calculado | `accesibilidad-teclado.spec.js` (5 roles, 2 tamaños) | ✅ |
-| "Saltar al contenido" primero, visible y funcional | `accesibilidad-teclado.spec.js` | ❌ D-003 (P6, P7, P8) |
+| "Saltar al contenido" primero, visible y funcional | `accesibilidad-teclado.spec.js` | ✅ (D-003 verificado) |
 | Foco visible con Tab | `accesibilidad-teclado.spec.js` (P2, P6, K2, K3) | ✅ |
 | Esc cierra modales y devuelve el foco (K2, K4, K9, menú del panel) | `accesibilidad-teclado.spec.js` | ✅ |
 | Errores de formulario: `aria-invalid`, `aria-describedby`, foco al primero | `accesibilidad-teclado.spec.js` | ✅ |

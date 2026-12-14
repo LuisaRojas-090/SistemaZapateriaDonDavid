@@ -6,27 +6,31 @@
 
 | Indicador | Resultado |
 |---|---|
-| Escenarios de la §15 aprobados | **22 de 23** en escritorio (1280×800) y en celular (375×812). Falla el **23** (consola) por D-002. |
-| Pruebas | 156: **135 pasan**, **13 fallan**, 8 omitidas por diseño (teclado y anchos fijos solo en escritorio), 0 intermitentes |
-| Duración de `npm run test:e2e` | **7,2 min** (límite: 10 min), 4 trabajadores |
-| Defectos registrados | 6: **Crítica 0 · Alta 1 · Media 1 · Baja 4**. Los 6 están **Abiertos**. |
-| Capturas | 70 de pantallas por rol en los dos tamaños + 8 de estados + 2 de impresión, CSV y PDF del reporte |
-| Accesibilidad | Etiquetas, nombres, contraste AA del texto, foco visible, Esc en modales, errores de formulario: ✅. "Saltar al contenido" en P6–P8: ❌ (D-003). axe/Lighthouse: sin ejecutar (falta aprobación) |
+> **Actualización 13/12/2026 (regresión tras las correcciones):** D-001 a D-006 están **Verificados**. Se registró un defecto nuevo, **D-007 (Alta)**, que quedó a la vista al corregir D-002. Detalle en el §10. La primera ejecución está en el §10.4.
 
-**Resultado: no se cumplen los criterios de aceptación de 14**: el escenario 23 falla y hay un defecto Alto abierto (D-002). Los 13 fallos de la suite vienen de solo **dos causas**: D-002 (12 fallos: e23 y el recorrido visual de admin, encargado y vendedor en ambos tamaños) y D-003 (1 fallo).
+| Indicador | Resultado (regresión) |
+|---|---|
+| Escenarios de la §15 aprobados | Escritorio (1280×800): **22 de 23** (falla el **22** por D-007). Celular (375×812): **23 de 23**. El 23 (consola) ya pasa. |
+| Pruebas | 158 (156 + 2 de la regresión de D-006): **148 pasan**, **1 falla** (D-007), 8 omitidas por diseño (teclado y anchos fijos solo en escritorio) y 1 sin ejecutar en la corrida completa. Esa es "E22 · tablas → tarjetas": no corrió porque el archivo es serial y se detiene tras el fallo de D-007. Ejecutada aparte, pasa. 0 intermitentes. |
+| `npm test` (unitarias, contratos, API) | 414/414 pasan |
+| Duración de `npm run test:e2e` | **6,6 min** (límite: 10 min), 4 trabajadores |
+| Defectos registrados | 7: **Crítica 0 · Alta 2 · Media 1 · Baja 4**. **6 Verificados** (D-001 a D-006) y **1 Abierto** (D-007, Alta). |
+| Capturas | Regeneradas: 70 de pantallas por rol en los dos tamaños + 8 de estados + 2 de impresión, CSV y PDF del reporte |
+| Accesibilidad | Etiquetas, nombres, contraste AA del texto, foco visible, Esc en modales, errores de formulario y "Saltar al contenido" en todas las páginas (incluidas P6–P8): ✅. axe/Lighthouse: sin ejecutar (falta aprobación) |
+
+**Resultado: todavía no se cumplen los criterios de aceptación de 14**: el escenario 22 falla en escritorio y hay un defecto Alto abierto (D-007). El único fallo de la suite viene de esa causa.
 
 ### Defectos
 
 | ID | Severidad | Título | Dueño | Estado |
 |---|---|---|---|---|
-| [D-002](../qa/defectos/D-002.md) | **Alta** | Panel bajo el SW: sin Montserrat ni Material Symbols, íconos como texto, 2 errores de consola por página | 02 (`src/app.js:24`, C-0) y 13 (`sw.js`, C-1/C-2) | Abierto |
-| [D-003](../qa/defectos/D-003.md) | Media | "Saltar al contenido" invisible al enfocarse en P6, P7 y P8 | 04 (`_simple-inicio.ejs:16`) | Abierto |
-| [D-001](../qa/defectos/D-001.md) | Baja | K2 dice "Producto agregado/actualizado/Pares sumados…" en vez de "Producto guardado" (§10) | 08 (`js/inventario/panel.js:442`) | Abierto |
-| [D-004](../qa/defectos/D-004.md) | Baja | P8: texto "Escribe tu contraseña actual y la nueva." fuera de la especificación | 04 (`cambiar-contrasena.ejs:16`) | Abierto |
-| [D-005](../qa/defectos/D-005.md) | Baja | P6–P8 siguen con el layout provisional `_simple-inicio`/`_simple-fin` | 04 | Abierto |
-| [D-006](../qa/defectos/D-006.md) | Baja | K5 a 1280 px: "Selecciona destin" cortado | 11 (`traspasos.ejs`) | Abierto |
-
-D-002, D-004 y D-005 ya estaban en el plan (D-42/D-43, C-2 y C-3 de 04); QA confirma que **siguen sin aplicarse**. D-006 es la O-3 de 11 ("si QA lo reporta, 11 lo ajusta").
+| [D-007](../qa/defectos/D-007.md) | **Alta** | Barra del admin a 1280 px en modo "Menú": con Montserrat los 9 enlaces no caben (759 px en 753 px) | 05 (`css/navegacion.css`, `parciales/encabezado-panel.ejs`) | **Abierto** |
+| [D-002](../qa/defectos/D-002.md) | Alta | Panel bajo el SW: sin Montserrat ni Material Symbols, íconos como texto, 2 errores de consola por página | 02 (`src/app.js`, C-0) y 13 (`sw.js`, C-1/C-2) | Verificado |
+| [D-003](../qa/defectos/D-003.md) | Media | "Saltar al contenido" invisible al enfocarse en P6, P7 y P8 | 04 | Verificado |
+| [D-001](../qa/defectos/D-001.md) | Baja | K2 decía "Producto agregado/actualizado/Pares sumados…" en vez de "Producto guardado" (§10) | 08 (`js/inventario/panel.js`) | Verificado |
+| [D-004](../qa/defectos/D-004.md) | Baja | P8: texto "Escribe tu contraseña actual y la nueva." fuera de la especificación | 04 (`cambiar-contrasena.ejs`) | Verificado |
+| [D-005](../qa/defectos/D-005.md) | Baja | P6–P8 con el layout provisional `_simple-inicio`/`_simple-fin` | 04 | Verificado |
+| [D-006](../qa/defectos/D-006.md) | Baja | K5 a 1280 px: "Selecciona destin" cortado | 11 (`traspasos.ejs`) | Verificado |
 
 ### Precondición del plan
 El plan pide empezar la fase 6 con 13 aprobado y la fase 4 cerrada. Al ejecutar, 13 estaba **rechazado** (D-42 a D-44) y 04 tenía pendientes C-1 a C-3. QA se ejecutó porque el equipo lo pidió. Con eso, D-002 a D-005 eran esperables. Cuando se apliquen las correcciones hay que repetir toda la suite (regresión, paso 5 del proceso).
@@ -116,26 +120,65 @@ Con la marca ★ de la §15 (también cubiertos por backend/10 a nivel de API): 
 | `pruebas/e2e/accesibilidad-teclado.spec.js` | Etiquetas, contraste, salto, foco, Esc, errores |
 | `pruebas/e2e/.gitignore` | Resultados y caché de fuentes fuera de git |
 | `docs/qa/trazabilidad.md` | Matriz |
-| `docs/qa/defectos/D-001.md` … `D-006.md` | Defectos |
+| `docs/qa/defectos/D-001.md` … `D-007.md` | Defectos |
 | `docs/qa/capturas/**` | Evidencia visual, CSV y PDF |
 
 ## 8. Decisiones tomadas sin consultar
 - **E02**: el bloqueo se prueba con clave IP + usuario, como decidió D-05. Otro usuario desde la misma IP no queda bloqueado.
 - **"1 par" frente a "par(es)"** en el mensaje de WhatsApp: se aceptan los dos. Es una interpretación válida de la plantilla de la §10, así que no se registró como defecto.
-- **E10** acepta los dos textos de aviso para que el flujo no quede oculto por D-001. La prueba exacta de D-001 está marcada `test.fail`: cuando 08 lo corrija, Playwright la marcará como "pasó inesperadamente" y habrá que quitar la marca.
+- ~~**E10** acepta los dos textos de aviso para que el flujo no quede oculto por D-001; la prueba exacta de D-001 lleva `test.fail`.~~ Reemplazada en la regresión (§10): sin `test.fail`, y E10/E11 exigen solo "Producto guardado".
 - **E20**: se espera a que termine la precarga del SW antes de adelantar el reloj. Con un reloj que salta 30 minutos, esa precarga contaría como actividad. En uso real ocurre en los primeros segundos, así que no es defecto.
 - **K6 Movimientos** es una lista de tarjetas por diseño. La regla "tablas → tarjetas" se verifica en K2, la única pantalla con tabla.
-- Descartado: la sospecha de que el panel del admin mostraba "Menú" a 1280 px. No se reproduce: a 1280 y 1440 px se ven los 9 enlaces.
+- ~~Descartado: la sospecha de que el panel del admin mostraba "Menú" a 1280 px.~~ Se descartó porque D-002 dejaba el panel con la fuente del sistema. Con Montserrat cargada sí se reproduce: es **D-007** (§10).
 
 ## 9. Criterios de aceptación de 14
 
-- [ ] Los 23 escenarios pasan en escritorio y celular: **22/23** (falla el 23 por D-002).
-- [ ] Cero defectos críticos o altos abiertos: **1 Alto abierto (D-002)**.
-- [x] La matriz cubre módulos, funcionalidades y reglas (con los huecos señalados en §3).
-- [x] Captura de cada pantalla por rol en ambos tamaños.
-- [x] `npm run test:e2e` en menos de 10 minutos (7,2 min).
+Estado tras la regresión del 13/12/2026:
+
+- [ ] Los 23 escenarios pasan en escritorio y celular: celular **23/23**; escritorio **22/23** (falla el 22 por D-007).
+- [ ] Cero defectos críticos o altos abiertos: **1 Alto abierto (D-007)**. D-002 está verificado.
+- [x] La matriz cubre módulos, funcionalidades y reglas (con los huecos señalados en §3). Actualizada con la regresión.
+- [x] Captura de cada pantalla por rol en ambos tamaños (regeneradas).
+- [x] `npm run test:e2e` en menos de 10 minutos (6,6 min).
 
 Siguiente paso propuesto al orquestador:
-1. Aplicar C-0 (02) y C-1/C-2 (13) para D-002, y C-2/C-3 (04) para D-003 a D-005.
-2. Asignar D-001 a 08 y D-006 a 11.
-3. Después QA verifica cada corrección, cambia el estado de cada defecto y vuelve a correr toda la suite.
+1. Asignar D-007 a 05 (Navegación).
+2. Después QA verifica D-007 y vuelve a correr toda la suite. Si la corrección toca la barra o el layout del panel, también se repasan las capturas de las 9 pantallas del admin.
+
+## 10. Verificación de correcciones y regresión (13/12/2026)
+
+Se partió de `fa0a159` (correcciones de 02, 04, 08, 11 y 13). QA no modificó código de la aplicación: solo `pruebas/e2e/**`, `docs/qa/**` y este reporte.
+
+### 10.1 Defectos verificados
+
+| ID | Cómo se verificó | Resultado |
+|---|---|---|
+| D-001 | Se quitó `test.fail` de "E10 · D-001". `panel.js:442` usa `mensaje('productoGuardado')` para alta, edición y suma. | ✅ Pasa en escritorio y celular. **Verificado** |
+| D-002 | `e23-consola` y `visual-recorrido` (Montserrat y Material Symbols en cada pantalla del panel, ambos tamaños). `connectSrc` de `src/app.js` incluye los orígenes de Google Fonts. | ✅ e23 10/10 y recorrido visual 13/13. **Verificado** |
+| D-003 | "A11y · 'Saltar al contenido'…" en `/iniciar-sesion`, `/crear-cuenta` y `/cambiar-contrasena`. | ✅ El enlace se ve con foco y lleva a `<main>`. **Verificado** |
+| D-004 | Revisión de `cambiar-contrasena.ejs` y de las capturas regeneradas de P8. | ✅ El párrafo ya no existe. **Verificado** |
+| D-005 | P6–P8 usan `usarLayout('simple', …)`; `_simple-inicio.ejs` y `_simple-fin.ejs` ya no existen; E01–E03 pasan. | ✅ **Verificado** |
+| D-006 | Nueva prueba "E14 · D-006": mide el ancho de "Selecciona destino" contra el espacio útil del `select`. Se comprobó que **falla con el código anterior** (worktree temporal en `cba1656`: 150 px de texto contra 138 px) y pasa con la corrección. Revisión visual de `admin/traspasos-escritorio.png`. | ✅ Pasa en ambos tamaños. **Verificado** |
+
+### 10.2 Defecto nuevo
+
+- **D-007 (Alta, dueño 05)**: a 1280 px, la barra del panel del admin pasa a "Menú" porque, con Montserrat, la lista de 9 enlaces mide 759 px y el `<nav>` solo 753 px. La §13.4 y el escenario 22 piden enlaces desde 1280 px. A 1366 y 1440 px cabe. Antes no se veía porque D-002 dejaba el panel con la fuente del sistema, que es más angosta.
+
+### 10.3 Cambios en las pruebas (territorio de 14)
+
+| Archivo | Cambio | Motivo |
+|---|---|---|
+| `e10-alta-producto.spec.js` | Sin `test.fail` en "E10 · D-001". El aviso exacto se busca en `.dd-toast__texto`. `TOAST_PRODUCTO` exige solo "Producto guardado". La suma por SKU existente espera el valor en la API (`expect.poll`). | El `textContent` del toast incluye los nombres de los íconos ("check_circle…close"): la regex anterior `^\W*Producto guardado\W*$` nunca podía coincidir, y el `test.fail` lo ocultaba. Con un solo texto, el toast del alta anterior seguía visible y la espera terminaba antes de la suma (carrera de la prueba, no de la app). |
+| `e11-encargado-alta.spec.js` | `TOAST_PRODUCTO` exige solo "Producto guardado". | D-001 verificado. |
+| `e12-venta-mostrador.spec.js` | La sesión del admin del paso "Informes" se crea con `otraSesion()` y no con `browser.newContext()`. | Ese contexto no tenía la caché de fuentes. Con D-002 corregido, el SW descarga Material Symbols de la red (unos 9 s desde esta red) y `page.goto` superaba los 20 s. Es un problema del arnés, no un defecto. |
+| `e14-traspasos.spec.js` | Nueva prueba "E14 · D-006". | Regresión de D-006. |
+
+Se usó un diagnóstico temporal de Playwright para medir la carga de `/panel/informes` y la barra a 1280/1366/1440 px; ya se borró.
+
+### 10.4 Ejecuciones
+
+1. Primera corrida tras las correcciones: 141 pasan y 6 fallan. Tres fallos eran de las propias pruebas (§10.3), uno era D-007 y otro, un tiempo de espera de E12. Esta corrida coincidió con una verificación en paralelo en el worktree y con `npm test`.
+2. Regresión final, sin otra carga: **148 pasan, 1 falla (D-007), 8 omitidas por diseño, 1 sin ejecutar** (bloqueada por el fallo serial; pasa sola). 6,6 min.
+3. `npm test`: 414/414.
+
+Nota: el registro de consola de la ejecución final (`pruebas/e2e/.resultados/consola/`) se sobrescribió al volver a ejecutar E22 por separado. La evidencia de consola es el resultado de `e23-consola` (10/10).

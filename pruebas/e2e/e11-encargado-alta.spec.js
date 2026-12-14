@@ -3,8 +3,8 @@
 import { test, expect, servidorPorArchivo, entrar, esperarToast, cambiarTrabajandoEn, SUC } from './soporte/comun.js';
 
 const srv = servidorPorArchivo();
-// La §10 pide "Producto guardado"; K2 muestra otros textos (defecto D-001). La prueba funcional acepta ambos.
-const TOAST_PRODUCTO = /Producto guardado|Producto agregado|Producto actualizado|Pares sumados/;
+// La §10 pide "Producto guardado" (D-001, verificado el 13/12/2026).
+const TOAST_PRODUCTO = /Producto guardado/;
 
 test('E11 · encargado: solo su sucursal (fija), sin fotos; la API rechaza otra sucursal', async ({ page }) => {
   await entrar(page, srv, 'encargado');
