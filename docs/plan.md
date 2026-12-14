@@ -320,6 +320,7 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | 5 | 13 Sincronización local | **Aprobado con observaciones** (segunda entrega) | 13/12/2026 | D-42 a D-46 | Primera entrega rechazada por el estándar visual (D-42). Corregido con C-0 de 02 (D-43) y C-1 a C-3 de 13. `npm test` 412/412, `npm run dev`, prueba sin conexión 26/26 y suite de QA `e19`, `e23` y `visual-recorrido` 27/27. Escenario 19 cerrado. Revisión en §9.11. Observaciones O-1 a O-8 (D-44, D-46). |
 | 6 | 14 QA | **Aprobado con observaciones** (regresión final) | 13/12/2026 | D-46, D-47 | 23/23 escenarios en ambos tamaños; `npm test` 414/414; e2e 150 pasan, 1 falla esperada y 0 fallos inesperados. D-001 a D-007 Verificados. **D-008 (Media, 05) abierto**; no bloquea. |
 | — | Entrega a `backend/01` | **Entregada** | 13/12/2026 | D-47 | `docs/reportes/entrega-a-backend.md`: reporte de QA, contratos vigentes, plan y pendientes P-01 a P-10 y H-1 a H-7. |
+| B-1 | backend/02 Arquitecto (etapa B) | **Aprobado con observaciones** | 14/12/2026 | DB-15 a DB-20 | Seguimiento en `docs/plan-backend.md` §10–§11. Afecta al frontend: ver §9.12 |
 | 7 | 15 Integrador | Pendiente | — | — | — |
 
 ### 9.1 Contratos publicados
@@ -648,4 +649,17 @@ Catálogo `/dev/componentes` a 360 y 1280 px (también a 768 y 1440 px y al impr
 2. 04 aplica C-1 a C-3 de §9.4; eso corrige también D-003, D-004 y D-005 de QA.
 3. 08 corrige D-001 y 11 corrige D-006 (defectos de QA).
 4. 14 verifica las correcciones y repite la suite completa. Después el orquestador revisa la entrega de 14.
+
+### 9.12 Etapa B: fase 1 del backend (14/12/2026) — efecto en archivos del frontend
+
+Registrado por `backend/01`. El detalle está en `docs/plan-backend.md` §11 y en `docs/decisiones.md` (DB-15 a DB-20).
+
+| Archivo del frontend | Qué pasó | Qué falta (dueño) |
+|---|---|---|
+| `package.json`, `package-lock.json` (02) | backend/02 agregó `pg` y `connect-pg-simple` (DB-13) y los scripts `db:migrar`, `db:sembrar`, `db:reiniciar`, `test:contratos:postgres` y `test:infra:postgres`. Lo autorizó backend/01 según §5.1 (DB-16) | Registro en `docs/contratos/CAMBIOS.md` (01) y visto bueno de 02 (SC-01) |
+| `pruebas/contratos/postgres.test.js` (02, `pruebas/contratos/**`) | Lo creó backend/02, como indica README §5. Sin `DATABASE_URL_PRUEBAS` se omite; `npm test` da 414 pasan y 1 omitida | Confirmación de 02 (SC-02) |
+| `src/configuracion/contenedor.js` (02) | Sin cambios | Exponer `almacenLimites: infra.almacenLimites ?? null` para el limitador persistente (SC-08, DB-17) |
+| `.env.example` (02 → backend/11, §5.1) | Sin cambios todavía | backend/02 agrega `DATABASE_URL_PRUEBAS=` (comentada y sin valor) por autorización puntual (DB-19) |
+
+`src/dominio`, `src/aplicacion` y `src/presentacion` no cambiaron. Las pruebas del frontend siguen en verde.
 

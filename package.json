@@ -13,19 +13,26 @@
     "start": "node src/servidor.js",
     "test": "node --test pruebas/unitarias pruebas/contratos pruebas/api",
     "test:e2e": "playwright test",
-    "datos:reiniciar": "node src/infraestructura/simulado/reiniciar.js"
+    "datos:reiniciar": "node src/infraestructura/simulado/reiniciar.js",
+    "db:migrar": "node db/migrar.js",
+    "db:sembrar": "node db/sembrar.js",
+    "db:reiniciar": "node db/reiniciar.js",
+    "test:contratos:postgres": "node --import dotenv/config --test --test-concurrency=1 pruebas/contratos/postgres.test.js",
+    "test:infra:postgres": "node --import dotenv/config --test --test-concurrency=1 pruebas/postgres/infraestructura.test.js"
   },
   "dependencies": {
     "animate.css": "^4.1.1",
     "bcrypt": "^6.0.0",
     "bootstrap": "~5.3.9",
+    "connect-pg-simple": "^10.0.0",
     "dotenv": "^18.0.10",
     "ejs": "^7.0.2",
     "express": "^4.22.3",
     "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",
     "helmet": "^9.0.0",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

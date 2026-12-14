@@ -1,5 +1,5 @@
 // PUNTO ÚNICO DE DATOS. Lee MODO_DATOS y entrega a toda la aplicación el mismo objeto:
-//   { repos, unidadDeTrabajo, almacenFotos, reloj, almacenSesiones, modo, verificarConexion, cerrar }
+//   { repos, unidadDeTrabajo, almacenFotos, reloj, almacenSesiones, almacenLimites, modo, verificarConexion, cerrar }
 // Ninguna pantalla, ruta ni caso de uso importa repositorios directamente.
 // Cambiar de simulado a PostgreSQL = cambiar MODO_DATOS (ver docs/contratos/README.md).
 import fs from 'node:fs';
@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { leerEntorno } from './entorno.js';
 import { reloj as relojDelSistema } from '../aplicacion/comun/reloj.js';
 import { faltantes } from '../aplicacion/puertos/index.js';
+import { crearTareaVencimientos } from '../infraestructura/tareas/vencimientos.js';
 
 let instancia = null;
 
@@ -58,7 +59,12 @@ export async function crearContenedor(entorno = leerEntorno(), opciones = {}) {
     almacenFotos: infra.almacenFotos,
     reloj: opciones.reloj ?? infra.reloj ?? relojDelSistema,
     almacenSesiones: infra.almacenSesiones ?? null,
+    // Store de express-rate-limit (PostgreSQL, backend/04; SC-08). null = memoria (modo simulado).
+    almacenLimites: infra.almacenLimites ?? null,
     modo: infra.modo ?? entorno.modoDatos,
+    // Ejecutores de tareas programadas (backend/06). PostgreSQL agrega exclusión entre instancias;
+    // el simulado (un solo proceso) solo ejecuta y registra.
+    tareas: infra.tareas ?? Object.freeze({ vencimientos: crearTareaVencimientos() }),
     verificarConexion: infra.verificarConexion ?? (async () => true),
     cerrar: infra.cerrar ?? (async () => {}),
   });
