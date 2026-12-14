@@ -110,3 +110,26 @@ test('E22 · tablas → tarjetas debajo de 768 px; catálogo 1/2/3–4 columnas;
     if (ancho < 992) await expect(page.locator('[data-dd-boton-filtros]')).toBeVisible();
   }
 });
+
+// Defecto D-008 abierto: a partir de 1536 px (fin de la compactación de 1280–1535 px) la barra vuelve a "Menú" para
+// admin (≈1536–1759 px) y encargado (1536 px). §13.4: enlaces en la barra desde 1280 px. Quitar test.fail al verificarlo.
+test('E22 · D-008 · enlaces en la barra también de 1536 a 1760 px (admin y encargado)', async ({ page }, info) => {
+  test.skip(info.project.name === 'celular', 'anchos fijos');
+  test.fail(true, 'D-008 abierto: la barra pasa a "Menú" desde 1536 px');
+  const menu = page.getByRole('button', { name: 'Menú' });
+  const barra = page.locator('header nav[aria-label="Pantallas del panel"]').first();
+  const fallas = [];
+  for (const rol of ['admin', 'encargado']) {
+    await page.context().clearCookies();
+    await sesionDeRol(page, srv, rol);
+    for (const ancho of [1536, 1600, 1680, 1760]) {
+      await page.setViewportSize({ width: ancho, height: 900 });
+      await page.goto('/panel/apartados');
+      await esperarPagina(page);
+      await page.evaluate(() => document.fonts.ready);
+      const r = { menu: await menu.isVisible(), enlaces: await barra.isVisible().catch(() => false) };
+      if (r.menu || !r.enlaces) fallas.push(`${rol} a ${ancho} px`);
+    }
+  }
+  expect(fallas, 'anchos con "Menú" en lugar de enlaces').toEqual([]);
+});

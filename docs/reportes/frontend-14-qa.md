@@ -4,27 +4,27 @@
 
 ## 1. Resumen
 
-| Indicador | Resultado |
-|---|---|
-> **Actualización 13/12/2026 (regresión tras las correcciones):** D-001 a D-006 están **Verificados**. Se registró un defecto nuevo, **D-007 (Alta)**, que quedó a la vista al corregir D-002. Detalle en el §10. La primera ejecución está en el §10.4.
+> **Actualización 13/12/2026 (regresión final, sobre `ed25734`):** D-001 a D-007 están **Verificados**. Queda abierto **D-008 (Media)**, que ya existía y apareció al medir la barra después de D-007. Detalle en los §10 y §11. La primera ejecución está en el §10.4.
 
-| Indicador | Resultado (regresión) |
+| Indicador | Resultado (regresión final) |
 |---|---|
-| Escenarios de la §15 aprobados | Escritorio (1280×800): **22 de 23** (falla el **22** por D-007). Celular (375×812): **23 de 23**. El 23 (consola) ya pasa. |
-| Pruebas | 158 (156 + 2 de la regresión de D-006): **148 pasan**, **1 falla** (D-007), 8 omitidas por diseño (teclado y anchos fijos solo en escritorio) y 1 sin ejecutar en la corrida completa. Esa es "E22 · tablas → tarjetas": no corrió porque el archivo es serial y se detiene tras el fallo de D-007. Ejecutada aparte, pasa. 0 intermitentes. |
+| Escenarios de la §15 aprobados | **23 de 23** en escritorio (1280×800) y en celular (375×812) |
+| Pruebas | 160 (156 + 2 de la regresión de D-006 + 2 de D-008): **150 pasan**, **1 falla como se espera** ("E22 · D-008", marcada `test.fail` mientras D-008 siga abierto), **9 omitidas por diseño** (teclado y anchos fijos solo en escritorio), **0 fallos inesperados**, 0 intermitentes |
+| Consola | 74 entradas, todas esperadas: 401/403/404 de las pruebas de permisos y de la página 404, 409 de SKU o usuario repetidos (E10, E17), `ERR_INTERNET_DISCONNECTED` del escenario sin red (E19) y 500 forzado en la prueba de estados. Sin `net::ERR_FAILED` y sin advertencias. |
 | `npm test` (unitarias, contratos, API) | 414/414 pasan |
-| Duración de `npm run test:e2e` | **6,6 min** (límite: 10 min), 4 trabajadores |
-| Defectos registrados | 7: **Crítica 0 · Alta 2 · Media 1 · Baja 4**. **6 Verificados** (D-001 a D-006) y **1 Abierto** (D-007, Alta). |
+| Duración de `npm run test:e2e` | **6,8 min** (límite: 10 min), 4 trabajadores |
+| Defectos registrados | 8: **Crítica 0 · Alta 2 · Media 2 · Baja 4**. **7 Verificados** (D-001 a D-007) y **1 Abierto** (D-008, Media). |
 | Capturas | Regeneradas: 70 de pantallas por rol en los dos tamaños + 8 de estados + 2 de impresión, CSV y PDF del reporte |
 | Accesibilidad | Etiquetas, nombres, contraste AA del texto, foco visible, Esc en modales, errores de formulario y "Saltar al contenido" en todas las páginas (incluidas P6–P8): ✅. axe/Lighthouse: sin ejecutar (falta aprobación) |
 
-**Resultado: todavía no se cumplen los criterios de aceptación de 14**: el escenario 22 falla en escritorio y hay un defecto Alto abierto (D-007). El único fallo de la suite viene de esa causa.
+**Resultado: se cumplen los criterios de aceptación de 14**: los 23 escenarios pasan en ambos tamaños y no hay defectos críticos ni altos abiertos. Queda D-008 (Media) para 05; no bloquea la entrega, pero conviene corregirlo porque 1536 px es un ancho de escritorio común.
 
 ### Defectos
 
 | ID | Severidad | Título | Dueño | Estado |
 |---|---|---|---|---|
-| [D-007](../qa/defectos/D-007.md) | **Alta** | Barra del admin a 1280 px en modo "Menú": con Montserrat los 9 enlaces no caben (759 px en 753 px) | 05 (`css/navegacion.css`, `parciales/encabezado-panel.ejs`) | **Abierto** |
+| [D-008](../qa/defectos/D-008.md) | Media | Barra en modo "Menú" a 1536–1759 px (admin) y a 1536 px (encargado), al terminar la compactación de 1280–1535 px | 05 (`css/navegacion.css`) | **Abierto** |
+| [D-007](../qa/defectos/D-007.md) | Alta | Barra del admin a 1280 px en modo "Menú": con Montserrat los 9 enlaces no cabían (759 px en 753 px) | 05 (`css/navegacion.css`) | Verificado |
 | [D-002](../qa/defectos/D-002.md) | Alta | Panel bajo el SW: sin Montserrat ni Material Symbols, íconos como texto, 2 errores de consola por página | 02 (`src/app.js`, C-0) y 13 (`sw.js`, C-1/C-2) | Verificado |
 | [D-003](../qa/defectos/D-003.md) | Media | "Saltar al contenido" invisible al enfocarse en P6, P7 y P8 | 04 | Verificado |
 | [D-001](../qa/defectos/D-001.md) | Baja | K2 decía "Producto agregado/actualizado/Pares sumados…" en vez de "Producto guardado" (§10) | 08 (`js/inventario/panel.js`) | Verificado |
@@ -120,7 +120,7 @@ Con la marca ★ de la §15 (también cubiertos por backend/10 a nivel de API): 
 | `pruebas/e2e/accesibilidad-teclado.spec.js` | Etiquetas, contraste, salto, foco, Esc, errores |
 | `pruebas/e2e/.gitignore` | Resultados y caché de fuentes fuera de git |
 | `docs/qa/trazabilidad.md` | Matriz |
-| `docs/qa/defectos/D-001.md` … `D-007.md` | Defectos |
+| `docs/qa/defectos/D-001.md` … `D-008.md` | Defectos |
 | `docs/qa/capturas/**` | Evidencia visual, CSV y PDF |
 
 ## 8. Decisiones tomadas sin consultar
@@ -135,15 +135,15 @@ Con la marca ★ de la §15 (también cubiertos por backend/10 a nivel de API): 
 
 Estado tras la regresión del 13/12/2026:
 
-- [ ] Los 23 escenarios pasan en escritorio y celular: celular **23/23**; escritorio **22/23** (falla el 22 por D-007).
-- [ ] Cero defectos críticos o altos abiertos: **1 Alto abierto (D-007)**. D-002 está verificado.
+- [x] Los 23 escenarios pasan en escritorio y celular: **23/23** en ambos (regresión final).
+- [x] Cero defectos críticos o altos abiertos: D-002 y D-007 verificados. Queda abierto D-008 (Media).
 - [x] La matriz cubre módulos, funcionalidades y reglas (con los huecos señalados en §3). Actualizada con la regresión.
 - [x] Captura de cada pantalla por rol en ambos tamaños (regeneradas).
-- [x] `npm run test:e2e` en menos de 10 minutos (6,6 min).
+- [x] `npm run test:e2e` en menos de 10 minutos (6,8 min).
 
 Siguiente paso propuesto al orquestador:
-1. Asignar D-007 a 05 (Navegación).
-2. Después QA verifica D-007 y vuelve a correr toda la suite. Si la corrección toca la barra o el layout del panel, también se repasan las capturas de las 9 pantallas del admin.
+1. Asignar D-008 a 05 (Navegación). Al corregirlo, revisar también 1280 px, para no perder la holgura que dejó D-007.
+2. Después QA quita `test.fail` de "E22 · D-008", verifica y vuelve a correr toda la suite.
 
 ## 10. Verificación de correcciones y regresión (13/12/2026)
 
@@ -182,3 +182,46 @@ Se usó un diagnóstico temporal de Playwright para medir la carga de `/panel/in
 3. `npm test`: 414/414.
 
 Nota: el registro de consola de la ejecución final (`pruebas/e2e/.resultados/consola/`) se sobrescribió al volver a ejecutar E22 por separado. La evidencia de consola es el resultado de `e23-consola` (10/10).
+
+## 11. Verificación de D-007 y regresión final (13/12/2026)
+
+Se partió de `ed25734` (corrección de 05). QA no modificó código de la aplicación.
+
+### 11.1 D-007: Verificado
+
+- "E22 · panel: 'Menú' debajo de 1280 px y enlaces en la barra a partir de 1280 px" pasa: a 1280 y 1440 px el admin ve los 9 enlaces, y por debajo de 1280 px se ve "Menú".
+- Medición con Montserrat cargada (diagnóstico temporal de Playwright, ya borrado). Lista de enlaces necesaria / ancho del `<nav>`:
+
+| Ancho | Admin (9) | Encargado (6) | Vendedor (4) |
+|---|---|---|---|
+| 1280 px | 743 / 761 (**+18**) | 513 / 693 | 365 / 700 |
+| 1440 px | 743 / 921 | 513 / 853 | 365 / 860 |
+| 1535 px | 743 / 1016 | 513 / 948 | 365 / 955 |
+
+- Sin desplazamiento horizontal en ningún ancho. El texto al 130 % sigue pasando a "Menú" sin desbordar (E22).
+- La captura regenerada `admin/traspasos-escritorio.png` muestra los 9 enlaces con el subrayado de la pantalla activa.
+
+### 11.2 Defecto nuevo: D-008 (Media, dueño 05)
+
+Al medir más anchos, de 1536 px en adelante la barra vuelve a modo "Menú":
+
+| Ancho | Admin | Encargado | Vendedor |
+|---|---|---|---|
+| 1536 px | 864 / 659 ❌ | 593 / 555 ❌ | 420 / 596 |
+| 1600 px | 864 / 723 ❌ | 593 / 619 | 420 / 660 |
+| 1680 px | 864 / 803 ❌ | 593 / 699 | 420 / 740 |
+| 1760 px | 864 / 883 | 593 / 779 | 420 / 820 |
+
+La causa es que en 1536 px termina la compactación de 1280–1535 px de `navegacion.css`: el chip, el selector y "Cerrar sesión" vuelven a su texto completo y la columna del `<nav>` pierde unos 357 px. No lo causó D-007, porque esas reglas no cambiaron; ya existía, oculto por D-002. Severidad **Media**: no falla ningún escenario de la §15 (el 22 pide 360/768/1280/1440 px), pero sí la regla de la §13.4, y existe la alternativa del menú.
+
+### 11.3 Cambios en las pruebas
+
+| Archivo | Cambio |
+|---|---|
+| `e22-responsivo.spec.js` | Nueva prueba "E22 · D-008 · enlaces en la barra también de 1536 a 1760 px (admin y encargado)", marcada `test.fail`. Se comprobó que falla exactamente por D-008: "admin a 1536/1600/1680 px" y "encargado a 1536 px". Al verificar D-008 hay que quitar la marca. |
+
+### 11.4 Ejecuciones
+
+1. Suite completa sobre `ed25734`, antes de la prueba de D-008: **150 pasan**, 8 omitidas y 0 fallan (6,6 min).
+2. E22 sola con la prueba nueva: 14 se comportan como se espera (incluida la falla esperada de D-008) y 4 se omiten.
+3. **Regresión final** (suite completa, 160 pruebas): **150 pasan, 1 falla como se espera (D-008), 9 omitidas y 0 fallos inesperados** (6,8 min).

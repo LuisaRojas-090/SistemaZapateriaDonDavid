@@ -31,10 +31,10 @@ La especificación no tiene apartados 1.3.1, 1.3.2 ni 1.3.4 (vienen del document
 | 19 | Venta sin conexión (V-PEND-n); sincroniza una vez aunque se reenvíe; conflicto "Con conflicto" | `e19-sin-conexion.spec.js` | ✅ | ✅ | — |
 | 20 | Sesión expira tras 30 min sin actividad (M-AUT-09) | `e20-sesion-expira.spec.js` (reloj del servidor adelantado por IPC) | ✅ | ✅ | — |
 | 21 | Accesibilidad: 90–130 %, restablecer, se conserva, Esc cierra y devuelve el foco | `e21-accesibilidad-texto.spec.js` | ✅ | ✅ | — |
-| 22 | 360/768/1280/1440 px sin desplazamiento horizontal; tablas → tarjetas; "Menú" < 1280 px | `e22-responsivo.spec.js` (+ 130 % en 360 y 1280 px) | ❌ admin a 1280 px muestra "Menú" | ✅ (375 px) | **D-007 (Alta)**; D-006 verificado |
+| 22 | 360/768/1280/1440 px sin desplazamiento horizontal; tablas → tarjetas; "Menú" < 1280 px | `e22-responsivo.spec.js` (+ 130 % en 360 y 1280 px) | ✅ | ✅ (375 px) | D-006 y D-007 verificados · fuera de los anchos del escenario: **D-008 (Media)**, "Menú" a 1536–1759 px (prueba `test.fail`) |
 | 23 | Sin errores en la consola en ninguna pantalla | `e23-consola.spec.js` | ✅ | ✅ | D-002 verificado |
 
-**Escenarios aprobados (regresión del 13/12/2026): 22 de 23** en escritorio y 23 de 23 en celular. El 23 ya pasa (D-002 verificado). Ahora falla el 22 en escritorio: con Montserrat cargada, la barra del admin pasa a "Menú" a 1280 px (D-007).
+**Escenarios aprobados (regresión final del 13/12/2026): 23 de 23** en escritorio y en celular. D-002 y D-007 verificados. Queda abierto D-008 (Media): la barra pasa a "Menú" entre 1536 y ~1759 px (admin) y a 1536 px (encargado). Son anchos que el escenario 22 no incluye, pero sí la regla de la §13.4.
 
 ## 2. Funcionalidades: sitio público (§1, cara 1; §8 P1–P8)
 
@@ -98,7 +98,7 @@ La especificación no tiene apartados 1.3.1, 1.3.2 ni 1.3.4 (vienen del document
 
 | Revisión | Prueba | Resultado |
 |---|---|---|
-| Recorrido visual: cada pantalla de cada rol en los dos tamaños | `visual-recorrido.spec.js` → `docs/qa/capturas/<rol>/` (70 capturas: 34 pantallas × 2 tamaños, más menú del panel y filtros del catálogo abiertos en celular) | ✅ (D-002 verificado); en las capturas de admin a 1280 px se ve "Menú" (D-007) |
+| Recorrido visual: cada pantalla de cada rol en los dos tamaños | `visual-recorrido.spec.js` → `docs/qa/capturas/<rol>/` (70 capturas: 34 pantallas × 2 tamaños, más menú del panel y filtros del catálogo abiertos en celular) | ✅ (D-002 y D-007 verificados: a 1280 px se ven los 9 enlaces del admin) |
 | Estados de §13.4: cargando, vacío y error (API 500 forzada) | `visual-recorrido.spec.js` → `docs/qa/capturas/estados/` | ✅ |
 | Campos con etiqueta, botones con nombre, `lang`, contraste AA calculado | `accesibilidad-teclado.spec.js` (5 roles, 2 tamaños) | ✅ |
 | "Saltar al contenido" primero, visible y funcional | `accesibilidad-teclado.spec.js` | ✅ (D-003 verificado) |
