@@ -109,3 +109,15 @@ Escenarios de la especificación cubiertos: **1** (inicio por rol y redirección
 - **05:** cuando exista `repos.sucursales`, la suite oficial `usuariosClientes` pasa 4/4 sin cambios y el sustituto de pruebas deja de usarse solo.
 - **06:** el escenario 9 (incumplimiento → bloqueo) queda para cuando existan apartados. `clientes.actualizar({ incumplimientos })` acepta el historial completo y es idempotente por folio.
 - **10/11:** `.env` no existe en el repositorio. Las pruebas se corrieron con `DATABASE_URL=…:55433/zapateria` y `DATABASE_URL_PRUEBAS=…:55433/zapateria_pruebas` en la terminal.
+- **Orquestador:** el código y este reporte se publicaron en el commit `351b94f`, cuyo mensaje dice "backend-03". El contenido es de 04 (13 archivos, §6). No se reescribió el historial.
+
+## 8. Segunda verificación (14/12/2026)
+
+Se volvieron a correr las pruebas sobre el mismo contenedor (`zapateria-db-postgres-1`, puerto 55433), sin cambiar código:
+
+| Suite | Resultado |
+|---|---|
+| `pruebas/postgres/autenticacion.test.js` | ✅ 25/25. Tiempos: mediana de 113,4 ms con usuario inexistente y de 108,5 ms con contraseña incorrecta |
+| `npm run test:contratos:postgres` | 5/33. Las 28 fallas son `No implementado` de otros agentes: `sucursales.listar` (21), `sucursales.crear`, `productos.crear`, `productos.listar` (05), `folios.siguiente`, `folios.actual` (06) y `operaciones.registrar` (08). Ninguna sale de un repositorio de 04 |
+| `npm run test:infra:postgres` | ✅ 35/35 |
+| `npm test` (sin base) | ✅ 414 pasan, 0 fallan (la suite de PostgreSQL se omite) |
