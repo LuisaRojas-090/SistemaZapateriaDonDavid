@@ -1,0 +1,307 @@
+# Contrato de implementación PostgreSQL
+
+> **Dueño:** agente `backend/02` Arquitecto · **Versión:** 1.0 · **Fecha:** 14/12/2026 · **Rama:** `backend-pablo`
+> **Fuentes:** `src/aplicacion/puertos/` y `pruebas/contratos/` (mandan sobre todo lo demás, DB-01), `docs/contratos/README.md` §5, `docs/contratos/puertos.md`, `docs/plan-backend.md` §2, §5 y §6.
+> Cada agente agrega **su sección** (§14) pidiéndoselo a 02; el resto del documento solo lo cambia 02.
+
+---
+
+## 1. Estado
+
+| Pieza | Archivo | Estado |
+|---|---|---|
+| Pool, `verificarConexion`, `cerrar` | `src/infraestructura/postgres/pool.js` | ✅ probado |
+| Unidad de trabajo (anidada, reintento 40001/40P01) | `src/infraestructura/postgres/unidad-de-trabajo.js` | ✅ probado |
+| Traducción de errores | `src/infraestructura/postgres/errores.js` | ✅ probado |
+| Índice (`crearInfraestructura`) con sustitutos "No implementado" | `src/infraestructura/postgres/index.js` | ✅ pasa `faltantes()` |
+| Utilidades y plantilla de repositorio | `src/infraestructura/postgres/repositorios/_comun.js` | ✅ |
+| Ejecutor de migraciones | `db/migrar.js` | ✅ idempotente, detecta cambios |
+| Contratos contra PostgreSQL | `pruebas/contratos/postgres.test.js` + `pruebas/postgres/infra-de-prueba.js` | ✅ corren: 2/33 pasan (`forma`); el resto dice qué falta |
+| Pruebas de la infraestructura | `pruebas/postgres/infraestructura.test.js` | ✅ 35/35 |
+
+## 2. Estructura
+
+```
+db/
+  migrar.js                      02  ejecutor de migraciones
+  migraciones/NNNN_*.sql         03  esquema (0001–0007, 0008 límites)
+  sembrar.js · reiniciar.js      03  semilla (§11) y reinicio completo
+src/infraestructura/postgres/
+  index.js                       02  crearInfraestructura(config) → misma forma que el simulado
+  pool.js                        02  pg.Pool, verificarConexion, cerrarPool
+  unidad-de-trabajo.js           02  BEGIN/COMMIT/ROLLBACK, anidamiento, reintento
+  errores.js                     02  SQLSTATE → errores del dominio
+  repositorios/_comun.js         02  consultar, dinero, fechas, camelCase, sustitutos
+  repositorios/<puerto>.js       04–08  un archivo por puerto (§13)
+  consultas/informes.js          07  implementa repos.informes
+  almacen-fotos.js               05  implementa almacenFotos
+  almacen-sesiones.js            04  store de express-session (ver §12)
+pruebas/
+  contratos/postgres.test.js     02  las mismas 33 pruebas del simulado
+  postgres/infra-de-prueba.js    02  fábrica: base de pruebas vaciada y sembrada (< 1 s)
+  postgres/infraestructura.test.js 02  pool, unidad de trabajo, errores, migraciones, índice
+```
+
+**Carga por convención.** `index.js` busca cada archivo de la tabla §13 y su función fábrica. Si el archivo no existe, usa un sustituto cuyos métodos lanzan `Error('No implementado: repos.<puerto>.<método> (backend/NN)')`. La app arranca y `faltantes()` pasa desde la fase 1. **Para entregar tu repositorio solo creas tu archivo; no editas `index.js`.** Si el archivo existe pero no exporta la fábrica con el nombre exacto, el arranque falla con un mensaje que dice cuál falta.
+
+## 3. Convención de nombres (para 03 y para las consultas)
+
+| Elemento | Regla | Ejemplo |
+|---|---|---|
+| Tablas | `snake_case`, plural | `existencias`, `fotos_producto`, `operaciones` |
+| Columnas | `snake_case` | `sucursal_id`, `id_operacion`, `fecha_limite` |
+| Dinero | entero en **centavos**, sufijo `_centavos` | `precio_centavos integer`, `total_centavos bigint` |
+| Fechas | `timestamptz` (nunca `timestamp`) | `fecha`, `creado_en`, `recibida_en` |
+| Llave primaria | `<tabla>_pkey` (lo pone PostgreSQL) | `ventas_pkey` |
+| Único simple | `<tabla>_<columna>_key` | `usuarios_usuario_key`, `ventas_id_operacion_key` |
+| Único sobre forma normalizada | `<tabla>_<columna>_ci_key` (índice único sobre una expresión) | `sucursales_nombre_ci_key`, `operaciones_id_operacion_ci_key` |
+| Check | `<tabla>_<regla>_check` | `existencias_pares_check` |
+| Llave foránea | `<tabla>_<columna>_fkey` | `ventas_sucursal_id_fkey` |
+| Índice | `<tabla>_<columnas>_idx` | `movimientos_fecha_id_idx` |
+
+- Los nombres de restricción **importan**: `errores.js` los usa para decidir el campo y el mensaje (§9). Si 03 usa otro nombre, la traducción cae en el mensaje genérico y una prueba de contrato fallará.
+- Sin extensiones (`citext`, `unaccent`…): DB-13. Para "sin distinguir mayúsculas" usa índices únicos sobre `lower(...)`. Para nombres de sucursal: `lower(regexp_replace(btrim(nombre), '\s+', ' ', 'g'))` (DB-10).
+- Los repositorios devuelven **entidades del dominio en `camelCase`** pasadas por `normalizar<Entidad>` (`src/dominio/entidades/`). Nunca devuelven filas crudas.
+
+## 4. Fábrica de repositorio
+
+```js
+/**
+ * @param {import('pg').Pool|import('pg').PoolClient} ejecutor  pool (fuera de transacción) o
+ *        cliente de la unidad de trabajo (dentro). El MISMO código sirve para los dos.
+ * @param {{ enTransaccion: boolean, paraActualizar: '' | ' FOR UPDATE' }} contexto
+ */
+export function crearRepositorioX(ejecutor, contexto) { … return { metodo1, metodo2 }; }
+```
+
+- `index.js` crea los 14 repositorios **una vez ligados al pool** (`contenedor.repos`) y **otra vez por cada transacción**, ligados a su cliente (`repos` que recibe `ejecutar`). La fábrica debe ser barata: no consultes la base al crearla.
+- Implementa **exactamente** los métodos de `METODOS` del puerto (DB-01). No agregues métodos públicos (`forma` comprueba que `movimientos` no tenga `actualizar` ni `eliminar`).
+- Sin reglas de negocio: leer, escribir, bloquear y garantizar unicidad/atomicidad.
+- Devuelve objetos congelados vía `normalizar<Entidad>`.
+
+### Plantilla
+
+```js
+// src/infraestructura/postgres/repositorios/sucursales.js (ejemplo de forma; lo escribe 05)
+import { normalizarSucursal } from '../../../dominio/entidades/sucursal.js';
+import { ErrorNoEncontrado } from '../../../dominio/errores.js';
+import { consultar, consultarUno, filaACamel } from './_comun.js';
+
+const COLUMNAS = 'id, nombre, principal, activa, whatsapp, creada_en';   // → normalizarSucursal
+const aEntidad = (fila) => normalizarSucursal(filaACamel(fila));
+
+export function crearRepositorioSucursales(ejecutor, { paraActualizar }) {
+  return {
+    async listar({ activas } = {}) {
+      const filas = await consultar(
+        ejecutor,
+        `SELECT ${COLUMNAS} FROM sucursales
+          WHERE ($1::boolean IS NULL OR activa = $1)
+          ORDER BY principal DESC, id`,
+        [activas ?? null],
+      );
+      return filas.map(aEntidad);
+    },
+    async obtener(id) {
+      const fila = await consultarUno(ejecutor, `SELECT ${COLUMNAS} FROM sucursales WHERE id = $1${paraActualizar}`, [id]);
+      return fila ? aEntidad(fila) : null;
+    },
+    async actualizar(id, cambios) {
+      const fila = await consultarUno(ejecutor, `UPDATE sucursales SET nombre = coalesce($2, nombre) WHERE id = $1 RETURNING ${COLUMNAS}`, [id, cambios.nombre ?? null]);
+      if (!fila) throw new ErrorNoEncontrado('M-GEN-09');
+      return aEntidad(fila);   // un 23505 ya llegó traducido como ErrorConflicto campos.nombre (M-SU-02)
+    },
+    // …
+  };
+}
+```
+
+## 5. Consultas
+
+- **Toda consulta es parametrizada** (`$1, $2…`). Nunca concatenes valores. Solo se interpolan constantes del propio código (`COLUMNAS`, `paraActualizar`).
+- Usa los ayudantes de `_comun.js`, que **traducen los errores** de PostgreSQL:
+  `consultar(ejecutor, sql, valores, { restricciones? })` → filas · `consultarUno(…)` → fila o `null` · `ejecutarConteo(…)` → `rowCount`.
+- Filtros opcionales: `($1::int[] IS NULL OR sucursal_id = ANY($1))` con `listaOpcional(lista)`, que convierte `[]` o `undefined` en `null`. Recuerda que en los puertos `sucursalIds: null` significa **todas**.
+- Listas con detalle (ventas con partidas, apartados con historial): una sola consulta con `json_agg` o dos consultas con `= ANY($1)`. Nunca N+1.
+- Tipos que entrega el pool: `bigint` (`count(*)`, `sum` de enteros) y `numeric` llegan como **Number**; `timestamptz` como **Date**. No hagas `Number(fila.n)`.
+
+## 6. Dinero y fechas
+
+| Tema | Regla |
+|---|---|
+| Dinero | El dominio trabaja en **pesos** con 2 decimales. La base guarda **centavos** enteros. Escribe con `aCentavos(pesos)` y lee con `aPesos(centavos)` (mismo redondeo que `redondearDinero` del dominio). Las sumas se hacen en centavos en SQL y se convierten al final. |
+| Fechas | Columnas `timestamptz`. La sesión de cada conexión está en **UTC**. Envía `Date` (o usa `aFecha(valor)`, que acepta Date, ISO o milisegundos y rechaza fechas inválidas). |
+| Periodos | `desde` **inclusivo**, `hasta` **exclusivo**: `fecha >= $1 AND fecha < $2`. "Hoy", semana y mes los calcula `rangoPeriodo` del dominio (DB-07); el repositorio solo recibe `desde`/`hasta`. |
+| "Ahora" | Lo da el caso de uso (`contenedor.reloj.ahora()`) en los datos. **No uses `now()`** para fechas de negocio (las pruebas mueven el reloj). `now()`/`DEFAULT now()` solo para columnas técnicas (`aplicada_en`, `creado_en` de auditoría). |
+
+## 7. Unidad de trabajo, bloqueos y concurrencia
+
+**Uso (casos de uso del frontend, sin cambios):** `ejecutar(contenedor, async (repos) => { … })`. Dentro se usan **solo** los `repos` recibidos (ligados a la transacción).
+
+Lo que garantiza `unidad-de-trabajo.js`:
+
+1. `BEGIN ISOLATION LEVEL READ COMMITTED` en un cliente propio → trabajo → `COMMIT`. Ante cualquier error: `ROLLBACK` y se relanza el error (traducido si viene de PostgreSQL; los errores del dominio pasan tal cual).
+2. **Anidamiento:** `ejecutar` dentro de otra unidad reutiliza la transacción externa (AsyncLocalStorage). No hay `SAVEPOINT`: si la externa falla, se revierte todo.
+3. **Reintento:** si la transacción falla con `40001` (serialización) o `40P01` (interbloqueo), se revierte y se **vuelve a ejecutar el trabajo completo una vez**. Si vuelve a fallar → error interno (M-GEN-06).
+4. Un cliente cuya conexión se rompió a mitad se descarta (no vuelve al pool).
+
+Reglas para los repositorios y para quien escriba trabajos:
+
+| Regla | Por qué |
+|---|---|
+| **Descontar atómico:** `UPDATE existencias SET pares = pares - $4 WHERE sku=$1 AND sucursal_id=$2 AND talla=$3 AND pares >= $4 RETURNING pares`. Si no regresa fila → lee los pares actuales y lanza `ErrorConflicto('No hay existencia suficiente.', { disponibles })`. | Dos ventas del último par: la segunda espera el bloqueo de fila, reevalúa `pares >= $4` y falla sin dejar negativos. |
+| **Bloqueo en la lectura:** `apartados.obtener` y `traspasos.obtener` agregan `${contexto.paraActualizar}` (`' FOR UPDATE'` dentro de la unidad, `''` fuera). | DB-06: los casos de uso leen y luego actualizan; el bloqueo debe tomarse al leer. |
+| **Orden fijo de bloqueo:** apartado/traspaso → folios → existencias ordenadas por (sku, sucursal, talla). Si bloqueas varias existencias, hazlo en ese orden. | Evita interbloqueos (el reintento es la red de seguridad, no la estrategia). |
+| **Folios** con fila contador por tipo: `UPDATE folios SET ultimo = ultimo + 1 WHERE tipo = $1 RETURNING ultimo`. | Se revierte con la unidad (sin huecos) y serializa a los concurrentes (contrato `folios`). |
+| Dentro de una unidad **no atrapes un error de PostgreSQL para seguir consultando**: la transacción queda abortada (`25P02`). Deja que suba. | La unidad completa se revierte. |
+| El trabajo puede **ejecutarse dos veces** (reintento): no hagas efectos fuera de la base (archivos, correos) dentro de `ejecutar`, o hazlos idempotentes. | Reintento ante 40001/40P01. |
+| No lances trabajo "suelto" (promesas sin `await`) que use `repos` después de que `ejecutar` termine. | El cliente ya volvió al pool. |
+
+## 8. Pool y conexión
+
+| Parámetro | Valor |
+|---|---|
+| Conexiones máximas | 10 |
+| `idleTimeoutMillis` | 30 000 |
+| `connectionTimeoutMillis` | 5 000 |
+| `statement_timeout` | 10 s (una consulta más lenta → error interno) |
+| Zona horaria / codificación de la sesión | `UTC` / `UTF8` (enviadas al conectar, sin consulta extra) |
+| Conexión inactiva perdida | Se registra en consola y el pool abre otra; el proceso no cae (probado reiniciando PostgreSQL con el servidor arriba) |
+| Arranque sin base | La app arranca, avisa en consola y `GET /api/v1/salud` responde 503 `degradado` hasta que la base vuelve |
+| Sin `DATABASE_URL` | No arranca: "MODO_DATOS=postgres necesita DATABASE_URL" |
+| Apagado | `contenedor.cerrar()` (lo llama `servidor.js` con SIGINT/SIGTERM): cierra el almacén de sesiones y luego `pool.end()`. Se puede llamar dos veces. |
+
+El pool **no** se expone en el contenedor. `infra.pool` existe solo para `db/` y `pruebas/postgres/`.
+
+## 9. Errores
+
+`errores.js → traducirError(error, { restricciones? })`. El texto de PostgreSQL **nunca** llega al cliente: queda en `error.cause` para la consola del servidor.
+
+| SQLSTATE | Error del dominio | Detalle |
+|---|---|---|
+| `23505` único | `ErrorConflicto` | Por nombre de restricción (tabla abajo); si no está registrada: "El registro ya existe." |
+| `23503` llave foránea al insertar/actualizar | `ErrorNoEncontrado('M-GEN-09')` | La referencia no existe |
+| `23503` al borrar algo referenciado | `ErrorConflicto` | "El registro está en uso y no se puede eliminar." |
+| `23514` check | `ErrorConflicto` | Por nombre (p. ej. `existencias_pares_check` → "No hay existencia suficiente.") o genérico |
+| `23502` / `22P02` / `22003` / `22001` | `ErrorValidacion({ <columnaCamel>: … })` | Datos que el dominio no debió dejar pasar |
+| `40001` / `40P01` | (reintento) → `ErrorBaseDatos` | Ver §7 |
+| Conexión (`08***`, `53***`, `57P0*`, `ECONNREFUSED`…), `57014` tiempo agotado, `42***` SQL inválido, otros | `ErrorBaseDatos` | `tipo: 'interno'`, mensaje M-GEN-06 |
+
+`ErrorBaseDatos` **no** es `ErrorNegocio` a propósito: el manejador responde 500 con M-GEN-06 y `ejecutarIdempotente` **no** lo guarda como "rechazada" (la operación se puede reenviar).
+
+**Restricciones registradas** (`RESTRICCIONES` en `errores.js`, mismos textos que el simulado):
+
+| Restricción | Error |
+|---|---|
+| `usuarios_usuario_key`, `usuarios_usuario_ci_key` | `ErrorConflicto('M-AUT-03')`, `campos.usuario` |
+| `clientes_pkey` | `ErrorConflicto('M-AUT-03')` |
+| `sucursales_nombre_key`, `sucursales_nombre_ci_key` | `ErrorConflicto('M-SU-02')`, `campos.nombre` |
+| `productos_pkey` | `ErrorConflicto('M-PR-11', { sku })`, `campos.sku` |
+| `existencias_pares_check` | `ErrorConflicto('No hay existencia suficiente.')` |
+| `ventas_pkey`, `apartados_pkey`, `traspasos_pkey` | `ErrorConflicto('El folio <folio> ya existe.')` |
+| `ventas_id_operacion_key`, `operaciones_pkey`, `operaciones_id_operacion_ci_key` | `ErrorConflicto('La operación ya se registró.')` |
+
+Para agregar una, pídela a 02 o pásala localmente: `consultar(ejecutor, sql, valores, { restricciones: { mi_tabla_x_key: () => new ErrorConflicto(…) } })`. Los errores que necesitan datos de negocio (p. ej. `datos.disponibles` al descontar) los arma el repositorio, no la traducción.
+
+## 10. Migraciones (`db/migrar.js`)
+
+```bash
+npm run db:migrar                  # aplica las pendientes (DATABASE_URL de .env)
+node db/migrar.js --estado         # aplicadas y pendientes, sin aplicar
+```
+
+- Archivos `db/migraciones/NNNN_descripcion.sql` (4 dígitos, minúsculas, `_`). Se aplican en orden, **cada archivo en su propia transacción**, y se registran en `migraciones (nombre, aplicada_en, suma_verificacion)`.
+- **Idempotente**: lo aplicado se salta. Usa un bloqueo consultivo, así que dos procesos a la vez no se pisan.
+- **Se niega a continuar** si un archivo aplicado cambió (SHA-256 distinto), si desapareció, si hay dos con el mismo número o si una migración nueva tiene un número menor que la última aplicada. Las migraciones publicadas **no se editan**: se agrega una nueva. CRLF y LF dan la misma suma.
+- Si un archivo falla, no queda nada de él y no se registra. El mensaje dice el archivo y la posición.
+- No uses `CREATE INDEX CONCURRENTLY`, `VACUUM` ni `BEGIN`/`COMMIT` dentro de los archivos (ya van en una transacción).
+
+## 11. Semilla y pruebas de contrato
+
+**Gancho que debe exportar 03 en `db/sembrar.js`:**
+
+```js
+/** Carga docs/datos-semilla.json en una base ya migrada y vacía. NO abre ni cierra transacción
+ *  (la abre quien llama) y tarda < 1 s (DB-09). Folios en 0; cuentas semilla temporales. */
+export async function sembrar(ejecutor, { semilla, hashContrasena }) { … }
+```
+
+`npm run db:sembrar` y `db:reiniciar` (CLI de 03) usan esa misma función con `bcrypt(CONTRASENA_SEMILLA, 12)`. Las pruebas la usan con `bcrypt('contrato', 4)` precalculado.
+
+**Pruebas de contrato contra PostgreSQL:**
+
+```bash
+# .env (o variables del entorno)
+DATABASE_URL_PRUEBAS=postgres://usuario:clave@localhost:5432/zapateria_pruebas
+npm run test:contratos:postgres    # las mismas 33 pruebas que el simulado
+npm run test:infra:postgres        # 35 pruebas de pool, unidad de trabajo, errores, migraciones, índice
+```
+
+- `pruebas/postgres/infra-de-prueba.js`: la primera vez por proceso aplica las migraciones. **Antes de cada prueba** hace `TRUNCATE` de todas las tablas de `public` (salvo `migraciones`) `RESTART IDENTITY CASCADE` y llama a `sembrar`, todo en una transacción. Después crea una infraestructura nueva.
+- **Protecciones:** la URL de pruebas debe ser distinta de `DATABASE_URL`, el nombre de la base debe contener `prueba` o `test`, y nunca corre con `NODE_ENV=production`.
+- Sin `DATABASE_URL_PRUEBAS`, `postgres.test.js` se omite (`npm test` sigue en 414/414 sin base). Las suites corren en serie (`--test-concurrency=1`).
+- Mientras falte un repositorio, sus pruebas fallan con `No implementado: repos.<puerto>.<método> (backend/NN)` y al inicio se listan los pendientes.
+
+## 12. Sesiones (para 04): ubicación del almacén
+
+La regla de capas (`pruebas/unitarias/dominio/capas.test.js`) **no deja** que `infraestructura` importe `seguridad` ni que `seguridad` importe `infraestructura`. El store de `connect-pg-simple` necesita el pool. Por eso:
+
+- **Propuesta de 02 (DB-15, pendiente de decisión de 01):** el almacén vive en `src/infraestructura/postgres/almacen-sesiones.js` (dueño 04), no en `src/seguridad/almacen-sesiones.js`.
+- Exporta `crearAlmacenSesiones({ pool, entorno })` → store de `express-session` (`new (connectPgSimple(session))({ pool, tableName: 'sesiones', pruneSessionInterval: 900 })`). `index.js` lo carga solo y lo entrega como `almacenSesiones`. Mientras no exista, `almacenSesiones` es `null` (memoria).
+- Si el store tiene `close()`, `cerrar()` lo llama antes de `pool.end()` (detiene la limpieza periódica).
+- Lo mismo aplica al almacén del limitador persistente (SC-08): se propone exponerlo desde este índice con el pool.
+
+## 13. Puertos, archivos y agente responsable
+
+| # | Puerto | Archivo (en `src/infraestructura/postgres/`) | Fábrica exportada | Agente | Suite de contrato |
+|---|---|---|---|---|---|
+| 1 | `sucursales` | `repositorios/sucursales.js` | `crearRepositorioSucursales` | 05 | `sucursales` (3) |
+| 2 | `usuarios` | `repositorios/usuarios.js` | `crearRepositorioUsuarios` | 04 | `usuariosClientes` (4) |
+| 3 | `clientes` | `repositorios/clientes.js` | `crearRepositorioClientes` | 04 | `usuariosClientes` |
+| 4 | `productos` | `repositorios/productos.js` | `crearRepositorioProductos` | 05 | `productos` (2) |
+| 5 | `existencias` | `repositorios/existencias.js` | `crearRepositorioExistencias` | 05 | `existencias` (4) |
+| 6 | `ventas` | `repositorios/ventas.js` | `crearRepositorioVentas` | 06 | `ventasAnticipos` (2) |
+| 7 | `anticipos` | `repositorios/anticipos.js` | `crearRepositorioAnticipos` | 06 | `ventasAnticipos` |
+| 8 | `apartados` | `repositorios/apartados.js` | `crearRepositorioApartados` | 06 | `apartadosTraspasos` (2) |
+| 9 | `traspasos` | `repositorios/traspasos.js` | `crearRepositorioTraspasos` | 06 | `apartadosTraspasos` |
+| 10 | `movimientos` | `repositorios/movimientos.js` | `crearRepositorioMovimientos` | 06 | `movimientos` (1) + `forma` |
+| 11 | `operaciones` | `repositorios/operaciones.js` | `crearRepositorioOperaciones` | 08 | `operaciones` (3) |
+| 12 | `folios` | `repositorios/folios.js` | `crearRepositorioFolios` | 06 | `folios` (2) |
+| 13 | `informes` | `consultas/informes.js` | `crearRepositorioInformes` | 07 | `informes` (2) |
+| 14 | `sesiones` | `repositorios/sesiones.js` | `crearRepositorioSesiones` | 04 | `sesionesFotos` (1) |
+| — | `almacenFotos` | `almacen-fotos.js` | `crearAlmacenFotos({ ejecutor, rutaFotos })` | 05 | `sesionesFotos` (1) |
+| — | `almacenSesiones` | `almacen-sesiones.js` | `crearAlmacenSesiones({ pool, entorno })` | 04 | API (escenarios 1, 20) |
+| — | `unidadDeTrabajo` | `unidad-de-trabajo.js` | — | 02 | `unidadDeTrabajo` (4, pasa cuando 05 y 06 entreguen) |
+| — | `verificarConexion`, `cerrar` | `pool.js` / `index.js` | — | 02 | `forma` (2) ✅ |
+
+Métodos exactos y garantías: `docs/plan-backend.md` §2.1 y `src/aplicacion/puertos/`.
+
+## 14. Secciones de cada agente
+
+> Cada agente agrega aquí, por pedido a 02, su estrategia y sus consultas principales.
+
+### 14.1 Autenticación (backend/04)
+_Pendiente._
+
+### 14.2 Consultas principales de catálogo e inventario (backend/05)
+_Pendiente._
+
+### 14.3 Estrategia de bloqueo de operaciones (backend/06)
+_Pendiente._
+
+### 14.4 Consultas de informes (backend/07)
+_Pendiente._
+
+### 14.5 Estrategia de idempotencia (backend/08)
+_Pendiente._
+
+## 15. Variables de entorno del modo PostgreSQL
+
+| Variable | Uso |
+|---|---|
+| `MODO_DATOS=postgres` | Activa este índice (contenedor.js) |
+| `DATABASE_URL` | Base de la aplicación y de `db:migrar` / `db:sembrar` / `db:reiniciar` |
+| `DATABASE_URL_PRUEBAS` | Solo pruebas de contrato e infraestructura; **otra** base, con "prueba" o "test" en el nombre |
+| `RUTA_FOTOS` | Igual que en el simulado |
+
+`.env.example` (dueño 11, D-09) debe agregar `DATABASE_URL_PRUEBAS=` (solicitud en el reporte de 02).

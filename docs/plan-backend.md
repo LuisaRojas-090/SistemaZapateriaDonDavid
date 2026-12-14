@@ -47,7 +47,8 @@ Fuente: `METODOS` de cada archivo de `src/aplicacion/puertos/` y `faltantes()` d
 |---|---|---|---|---|
 | `unidadDeTrabajo` | `ejecutar(async (repos) => resultado)` | Todo o nada (existencias, folios, movimientos…); dos unidades concurrentes no ven cambios a medias; **una unidad anidada reutiliza la externa** y se revierte con ella; reintento único ante `40001`/`40P01` | `src/infraestructura/postgres/unidad-de-trabajo.js` | **02** |
 | `almacenFotos` | `guardar({sku, ranura, contenido, tipoMime})` → URL `/fotos/<archivo>`; `eliminar(url)` | Ignora URLs ajenas; no sale de `RUTA_FOTOS`; registra la ruta en `fotos_producto` | `src/infraestructura/postgres/almacen-fotos.js` | **05** |
-| `almacenSesiones` | store de `express-session` | `connect-pg-simple` sobre el pool, tabla `sesiones`, limpieza cada 15 min | `src/seguridad/almacen-sesiones.js` (lo expone `index.js`) | **04** |
+| `almacenSesiones` | store de `express-session` | `connect-pg-simple` sobre el pool, tabla `sesiones`, limpieza cada 15 min | `src/infraestructura/postgres/almacen-sesiones.js` (lo carga `index.js` por convención; DB-17) | **04** |
+| `almacenLimites` | store de `express-rate-limit` | Contadores de intentos en PostgreSQL (`0008_limites_intentos.sql`); sobrevive reinicios | `src/infraestructura/postgres/almacen-limites.js` (lo expone `index.js`; el contenedor lo pasa a `limitadores.js` por inyección; DB-17, SC-08) | **04** |
 | `verificarConexion()` | `Promise<boolean>` | `SELECT 1`; lo usa `GET /api/v1/salud` | `pool.js` | **02** |
 | `cerrar()` | `Promise<void>` | `pool.end()`; detiene la limpieza de sesiones | `pool.js` / `index.js` | **02** |
 | `crearInfraestructura(config)` | `{ repos (14), unidadDeTrabajo, almacenFotos, almacenSesiones, modo: 'postgres', verificarConexion, cerrar }` | Recibe `{ databaseUrl, rutaFotos, rutaSemilla, contrasenaSemilla, entorno }` (contenedor.js) | `src/infraestructura/postgres/index.js` | **02** |
@@ -115,7 +116,7 @@ Cada encargo remite a su definición en `agents/backend/NN-*.md`; aquí va solo 
 |---|---|---|---|---|
 | 02 Arquitecto | Pool, unidad de trabajo (anidada y con reintento), traducción de errores, `index.js` con stubs, `db/migrar.js`, `pruebas/contratos/postgres.test.js` (con `test.skip` sin `DATABASE_URL_PRUEBAS`), fábrica de infraestructura de prueba con reinicio rápido | Contenedor, puertos, `dominio/errores.js`, README §5 | `docs/contratos/postgres.md` v1.0 (convenciones, dinero, fechas, bloqueo, plantilla de repositorio, **tabla de puertos de §2 de este plan**) | Sus 4 criterios; prueba de reversión; `npm test` sigue 414/414 |
 | 03 Base de datos | Migraciones `0001`–`0007` (+ `0008_limites_intentos.sql` para 04), semilla idéntica, `db/sembrar.js`, `db/reiniciar.js`, `docker-compose.db.yml` | `postgres.md`, §5–7 y §14, `datos-semilla.json` | `docs/contratos/esquema.md` v1.0 (Mermaid) | Sus 4 criterios; conteos iguales al simulado; restricciones que rechazan datos inválidos |
-| 04 Autenticación | Repos `usuarios`, `clientes`, `sesiones`; `almacen-sesiones.js`; `limitadores.js` persistente | Puertos, `guardias.md`, `sesion.js`, esquema | Sección "Autenticación" de `postgres.md` | Suites `usuariosClientes` y `sesiones`; escenarios 1, 2, 17, 20; verificaciones de seguridad |
+| 04 Autenticación | Repos `usuarios`, `clientes`, `sesiones`; `src/infraestructura/postgres/almacen-sesiones.js` y `almacen-limites.js` (DB-17); `limitadores.js` persistente con el almacén inyectado | Puertos, `guardias.md`, `sesion.js`, esquema | Sección "Autenticación" de `postgres.md` | Suites `usuariosClientes` y `sesiones`; escenarios 1, 2, 17, 20; verificaciones de seguridad |
 | 05 CRUD | Repos `sucursales`, `productos`, `existencias`; `almacen-fotos.js`; script de carga en `pruebas/carga/` (coordinado con 10) | Puertos, casos de uso de frontend/06, 08 y 09, esquema | Consultas principales en `postgres.md` | Suites `sucursales`, `productos`, `existencias`, `fotos`; escenarios 4, 10, 11, 16 |
 | 06 Operaciones | Repos `folios`, `movimientos`, `ventas`, `anticipos`, `apartados`, `traspasos`; `src/infraestructura/tareas/vencimientos.js` (según SC-03) | Puertos, casos de uso de frontend/07, 10 y 11, existencias de 05 | Estrategia de bloqueo en `postgres.md` | Suites `folios`, `ventasAnticipos`, `apartadosTraspasos`, `movimientos`, `forma` (bitácora); escenarios 6–9, 12–14; concurrencia |
 | 07 Dashboard | `consultas/informes.js` (5 métodos del puerto) | Puerto, `frontend-12-dashboard.md`, `rangoPeriodo` del dominio | Consultas en `postgres.md` | Suite `informes`; equivalencia sin diferencias; escenarios 8 y 18; tiempos |
@@ -133,16 +134,16 @@ Un archivo tiene un solo dueño. Esta tabla **reemplaza** la de `agents/backend/
 | Agente | Dueño de |
 |---|---|
 | 01 Orquestador | `docs/plan-backend.md`, sección **Backend** de `docs/decisiones.md` (D-10), `docs/reportes/backend-01-orquestador.md` |
-| 02 Arquitecto | `src/infraestructura/postgres/index.js`, `pool.js`, `unidad-de-trabajo.js`, `errores.js`, ➕`src/infraestructura/postgres/repositorios/_comun.js` (plantilla y conversiones centavos/fechas), `db/migrar.js`, ➕`pruebas/contratos/postgres.test.js` (autorizado por README §5), ➕`pruebas/postgres/infra-de-prueba.js` (fábrica que usan los contratos), `docs/contratos/postgres.md` (cada agente agrega su sección por pedido a 02) |
+| 02 Arquitecto | `src/infraestructura/postgres/index.js`, `pool.js`, `unidad-de-trabajo.js`, `errores.js`, ➕`src/infraestructura/postgres/repositorios/_comun.js` (plantilla y conversiones centavos/fechas), `db/migrar.js`, ➕`pruebas/contratos/postgres.test.js` (autorizado por README §5), ➕`pruebas/postgres/infra-de-prueba.js` (fábrica que usan los contratos), ➕`pruebas/postgres/infraestructura.test.js` (DB-18), `docs/contratos/postgres.md` (cada agente agrega su sección por pedido a 02). Por autorización puntual: scripts y dependencias de `package.json` (DB-16, ya aplicados) y la línea `DATABASE_URL_PRUEBAS` de `.env.example` (DB-19) |
 | 03 Base de datos | `db/migraciones/**`, `db/semillas/**`, `db/sembrar.js`, `db/reiniciar.js`, ➕`docker-compose.db.yml`, `docs/contratos/esquema.md` |
-| 04 Autenticación | `src/infraestructura/postgres/repositorios/usuarios.js`, `clientes.js`, ➕`sesiones.js`, `src/seguridad/almacen-sesiones.js`, `src/seguridad/limitadores.js` (cambio de dueño D-09) |
+| 04 Autenticación | `src/infraestructura/postgres/repositorios/usuarios.js`, `clientes.js`, ➕`sesiones.js`, ➕`src/infraestructura/postgres/almacen-sesiones.js` (DB-17; **no** `src/seguridad/almacen-sesiones.js`), ➕`src/infraestructura/postgres/almacen-limites.js` (DB-17), `src/seguridad/limitadores.js` (cambio de dueño D-09) |
 | 05 CRUD | `src/infraestructura/postgres/repositorios/productos.js`, `existencias.js`, `sucursales.js`, `src/infraestructura/postgres/almacen-fotos.js` |
 | 06 Operaciones | `src/infraestructura/postgres/repositorios/ventas.js`, `anticipos.js`, `apartados.js`, `traspasos.js`, `movimientos.js`, `folios.js`, `src/infraestructura/tareas/vencimientos.js` |
 | 07 Dashboard | `src/infraestructura/postgres/consultas/informes.js` (implementa `repos.informes`; el puerto ya existe y es de frontend/02) |
 | 08 Sincronización | `src/infraestructura/postgres/repositorios/operaciones.js`, ➕`src/infraestructura/tareas/limpieza-operaciones.js` |
 | 09 Integración | `src/presentacion/middlewares/seguridad.js`, `registro-peticiones.js`, `src/presentacion/modulos/salud/**` (según SC-04), `src/presentacion/modulos/documentacion/**`; montaje en `src/app.js` **solo con autorización** (D-09) |
-| 10 Pruebas | `pruebas/postgres/**` (**excepto** `infra-de-prueba.js`), `pruebas/api-postgres/**`, `pruebas/carga/**`, `docs/qa/defectos/B-*.md` (D-09) |
-| 11 Despliegue | `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `scripts/**`, `docs/despliegue.md`, ➕`.env.example` (cambio de dueño D-09) |
+| 10 Pruebas | `pruebas/postgres/**` (**excepto** `infra-de-prueba.js` e `infraestructura.test.js`, de 02 por DB-18), `pruebas/api-postgres/**`, `pruebas/carga/**`, `docs/qa/defectos/B-*.md` (D-09) |
+| 11 Despliegue | `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `scripts/**`, `docs/despliegue.md`, ➕`.env.example` (cambio de dueño D-09; la línea `DATABASE_URL_PRUEBAS` la agrega 02 por DB-19) |
 
 Cada agente es dueño de su reporte `docs/reportes/backend-NN-<nombre>.md`.
 
@@ -168,6 +169,12 @@ Cada agente es dueño de su reporte `docs/reportes/backend-NN-<nombre>.md`.
 | DB-12 | Límites de cuerpo: se mantiene 1 MB para JSON y formularios (contrato README §9) y 2 MB para fotos; el límite de 200 KB y 50 operaciones aplica solo a `POST /sincronizacion` (413/400). Cambiar el global a 200 KB requiere decisión con el frontend. | No romper el contrato publicado. |
 | DB-13 | Dependencias aprobadas para la etapa B: `pg` y `connect-pg-simple`. Ninguna otra (incluida la extensión `unaccent` o `citext`) sin decisión nueva. | D-10, D-14; §2 de la especificación. |
 | DB-14 | Pendientes del equipo humano que afectan al backend se implementan con el valor provisional vigente: **H-2** 3 sucursales (semilla), **H-3** clave IP + usuario, **H-4** días calendario (`rangoPeriodo`). Si cambian, el impacto se limita a semilla (03), limitador (04) o dominio (frontend/02). | Entrega §5.2. |
+| DB-15 | Fase 1 (02) **aprobada con observaciones**. Se aceptan las decisiones de diseño §6 del reporte de 02, entre ellas la firma `crearRepositorioX(ejecutor, contexto)`. | §11. |
+| DB-16 | Se autoriza a posteriori el cambio de 02 a `package.json` y `package-lock.json` (SC-01 más `test:infra:postgres`). El archivo sigue siendo de frontend/02 y los cambios futuros se piden antes de aplicarlos. | Cambio aditivo; `docs/plan.md` §5.1 permite la autorización del orquestador. |
+| DB-17 | Los almacenes que necesitan el pool viven en `src/infraestructura/postgres/`: `almacen-sesiones.js` y `almacen-limites.js` (los dos de 04). `limitadores.js` recibe su almacén por inyección (SC-08). | Regla de capas (`capas.test.js`). |
+| DB-18 | `pruebas/postgres/infraestructura.test.js` es de 02. | El dueño del código es el dueño de su prueba. |
+| DB-19 | 02 agrega `DATABASE_URL_PRUEBAS=` (comentada y sin valor) a `.env.example`. Durante las fases 2–5 la variable va solo en `.env`; no se exporta en la terminal ni en CI. | 03–08 la necesitan antes de que entre 11. |
+| DB-20 | Los nombres de restricción de `postgres.md` §3/§9 son obligatorios para 03, con una prueba que los comprueba y la tabla "restricción → error" en `esquema.md`. | `errores.js` traduce por nombre. |
 
 ---
 
@@ -175,14 +182,14 @@ Cada agente es dueño de su reporte `docs/reportes/backend-NN-<nombre>.md`.
 
 | # | Solicitud | Dueño (frontend) | Bloquea | Estado |
 |---|---|---|---|---|
-| SC-01 | Agregar `pg` y `connect-pg-simple` a `package.json` y los scripts `db:migrar`, `db:sembrar`, `db:reiniciar`, `test:contratos:postgres` (después `test:backend`, `levantar`, `detener`, `logs`, `db:respaldar`, `db:restaurar` a pedido de 10 y 11) | 02 | Fase 1 | Por enviar |
-| SC-02 | Confirmar que backend/02 crea `pruebas/contratos/postgres.test.js` (README §5 lo indica) dentro de `pruebas/contratos/**`, territorio de frontend/02 | 02 | Fase 1 | Por enviar |
+| SC-01 | Agregar `pg` y `connect-pg-simple` a `package.json` y los scripts `db:migrar`, `db:sembrar`, `db:reiniciar`, `test:contratos:postgres` (después `test:backend`, `levantar`, `detener`, `logs`, `db:respaldar`, `db:restaurar` a pedido de 10 y 11) | 02 | Fase 1 | **Aplicada por backend/02 y autorizada por DB-16** (más `test:infra:postgres`). Por enviar al frontend: registro en `CAMBIOS.md` y visto bueno de frontend/02. Los scripts siguientes se piden antes de aplicarlos |
+| SC-02 | Confirmar que backend/02 crea `pruebas/contratos/postgres.test.js` (README §5 lo indica) dentro de `pruebas/contratos/**`, territorio de frontend/02 | 02 | Fase 1 | **Creado por backend/02** (territorio en §5). Por enviar: confirmación del frontend |
 | SC-03 | **Tarea de vencimientos:** hoy la ejecuta `modulos/apartados/tareas.js` (07) y el plan §5.1 la pasa a backend/06. Propuesta: el contenedor expone opcionalmente `ejecutarExclusivo(nombre, trabajo)` (en PostgreSQL: `pg_try_advisory_lock`; en simulado: ejecuta directo) y la tarea de 07 la usa; así no hay dos programadores. Mientras tanto, la tarea de 07 sigue siendo la única y la idempotencia la garantiza DB-06. | 02 y 07 | Fase 3 (06) | Por enviar |
 | SC-04 | **Salud:** `GET /api/v1/salud` hoy lo da el cargador (`rutas/index.js`). Para que tenga un solo dueño, 02 retira la ruta del cargador cuando exista `modulos/salud/` de backend/09, o 09 no crea el módulo y 02 agrega `modo` a la respuesta. | 02 | Fase 4 | Por enviar |
 | SC-05 | Registrar la API v1.1 (P-02: D-35, D-37, D-41d, D-44a) y M-TR-06 / M-TR-05 (P-03, D-39) en `api.md`, `openapi.yaml` y `CAMBIOS.md` | 02 | Fase 4 (09, 10) | Ya asignada en la entrega |
 | SC-06 | Autorizar a backend/09 a montar `seguridad.js` y `registro-peticiones.js` en `src/app.js` y a backend/08 el límite de 200 KB en `POST /sincronizacion` | 02 | Fase 4 | Por enviar |
 | SC-07 | **E20 (sesión de 30 min):** confirmar que la inactividad la sigue decidiendo `sesion.js` con el reloj inyectable; backend/04 deja que `connect-pg-simple` solo guarde y expire filas (TTL ≥ 30 min), sin cambiar la regla | 04 | Fase 3 (04) | Por enviar |
-| SC-08 | **Límite persistente:** `limitadores.js` necesita el pool para su almacén; acordar cómo lo recibe sin que presentación importe infraestructura (p. ej. el contenedor expone `almacenLimites` o `null` en simulado) | 02 y 04 | Fase 3 (04) | Por enviar |
+| SC-08 | **Límite persistente (concretada por DB-17):** `src/configuracion/contenedor.js` expone `almacenLimites: infra.almacenLimites ?? null` (hoy el contenedor arma el objeto campo por campo y descarta lo que no conoce), y el arranque se lo pasa a `src/seguridad/limitadores.js` por inyección; con `null` se usa memoria. backend/02 lo agrega a `index.js` (E-02-1) y backend/04 crea `src/infraestructura/postgres/almacen-limites.js` | 02 y 04 | Fase 3 (04) | Por enviar (propuesta cerrada) |
 
 ---
 
@@ -209,12 +216,13 @@ Estados: ⬜ pendiente · 🟡 en curso · ✅ hecho · ❌ falla. "Contrato" = 
 
 | Puerto | Métodos | Agente | Fase | Implementado | Pasa contrato | Suite (pruebas) |
 |---|---|---|---|---|---|---|
-| `unidadDeTrabajo` | 1 | 02 | 1 / 3 | ⬜ | ⬜ | `unidadDeTrabajo` (4) |
-| `crearInfraestructura` + `verificarConexion` + `cerrar` | 3 | 02 | 1 | ⬜ | ⬜ | `forma` (1 de 2) |
+| `unidadDeTrabajo` | 1 | 02 | 1 / 3 | ✅ | 🟡 35/35 de infraestructura; contrato depende de 05 y 06 | `unidadDeTrabajo` (4) |
+| `crearInfraestructura` + `verificarConexion` + `cerrar` | 3 | 02 | 1 | ✅ | ✅ | `forma` (2/2 con sustitutos; se repite al cerrar la fase 3) |
 | `usuarios` | 5 | 04 | 3 | ⬜ | ⬜ | `usuariosClientes` (4, compartida) |
 | `clientes` | 4 | 04 | 3 | ⬜ | ⬜ | `usuariosClientes` |
 | `sesiones` | 1 | 04 | 3 | ⬜ | ⬜ | `sesionesFotos` (1 de 2) |
 | `almacenSesiones` | — | 04 | 3 | ⬜ | n/a (API) | Escenarios 1, 20 |
+| `almacenLimites` (DB-17) | — | 04 | 3 | ⬜ | n/a (API) | Escenario 2 (límite sobrevive reinicio) |
 | `sucursales` | 5 | 05 | 3 | ⬜ | ⬜ | `sucursales` (3) |
 | `productos` | 4 | 05 | 3 | ⬜ | ⬜ | `productos` (2) |
 | `existencias` | 5 | 05 | 3 | ⬜ | ⬜ | `existencias` (4) |
@@ -227,7 +235,7 @@ Estados: ⬜ pendiente · 🟡 en curso · ✅ hecho · ❌ falla. "Contrato" = 
 | `traspasos` | 4 | 06 | 3 | ⬜ | ⬜ | `apartadosTraspasos` |
 | `informes` | 5 | 07 | 3 | ⬜ | ⬜ | `informes` (2) |
 | `operaciones` | 2 | 08 | 3 | ⬜ | ⬜ | `operaciones` (3) |
-| **Total** | **56** | | | **0 / 18** | **0 / 33 pruebas** | |
+| **Total** | **56** | | | **2 / 19** | **2 / 33 pruebas** (14/12/2026: 31 fallan con "No implementado", como se espera) | |
 
 ---
 
@@ -236,10 +244,60 @@ Estados: ⬜ pendiente · 🟡 en curso · ✅ hecho · ❌ falla. "Contrato" = 
 | Fase | Agente | Estado | Fecha | Decisión | Observaciones |
 |---|---|---|---|---|---|
 | 0 | 01 Orquestador | **Cerrada** | 14/12/2026 | DB-01 a DB-14 | Plan publicado; reporte `docs/reportes/backend-01-orquestador.md`; solicitudes SC-01 a SC-08 por enviar al frontend |
-| 1 | 02 Arquitecto | **Habilitada** (espera SC-01) | 14/12/2026 | — | — |
-| 2 | 03 Base de datos | Pendiente | — | — | — |
+| 1 | 02 Arquitecto | **Cerrada: APROBADO con observaciones** | 14/12/2026 | DB-15 a DB-20 | 4/4 criterios del agente y 4/4 de fase. `postgres.md` v1.0 vigente. Revisión en §11. Encargo menor **E-02-1** (no bloquea la fase 2): `postgres.md` v1.1, `almacenLimites` en `index.js` y `DATABASE_URL_PRUEBAS` en `.env.example` |
+| 2 | 03 Base de datos | **Habilitada** | 14/12/2026 | DB-20 | Condición cumplida: `postgres.md` publicado. Debe usar los nombres de restricción de DB-20, el gancho `sembrar(ejecutor, { semilla, hashContrasena })` (postgres.md §11) y la migración `0008_limites_intentos.sql` para el almacén de límites (DB-17). Base de desarrollo disponible: `dd-pg-arquitecto` (puerto 55432) |
 | 3 | 04 → 05 → 06 → 07 → 08 | Pendiente | — | — | — |
 | 4 | 09 Integración | Pendiente | — | — | — |
 | 5 | 10 Pruebas | Pendiente | — | — | — |
 | 6 | 11 Despliegue | Pendiente | — | — | — |
 | — | Entrega a `frontend/15` | Pendiente | — | — | — |
+
+---
+
+## 11. Revisión de 02 Arquitecto (14/12/2026): APROBADO con observaciones
+
+**Verificación propia del orquestador.** Rama `backend-pablo` sin commit. PostgreSQL 16.16 en el contenedor `dd-pg-arquitecto` (puerto 55432), Node v26.13.1 y Windows 11.
+
+| Comando | Resultado |
+|---|---|
+| `npm test` (simulado) | 415 pruebas: **414 pasan, 1 omitida** (`Contrato de puertos · postgres`, sin `DATABASE_URL_PRUEBAS`) y 0 fallas. Incluye `capas.test.js` |
+| `npm run test:infra:postgres` | **35/35** en 1.3 s |
+| `npm run test:contratos:postgres` | 33 pruebas: **2 pasan** (`forma`) y 31 fallan con `No implementado: repos.<puerto>.<método> (backend/NN)`. Al inicio lista los 14 pendientes |
+| `npm run db:migrar` (dos veces) y `node db/migrar.js --estado` | "Nada que aplicar: la base está al día (0 migraciones)" las dos veces; estado 0/0. `db/migraciones/` todavía no existe (es de 03) |
+| `MODO_DATOS=postgres npm run dev` (puerto 3917) | Arranca: "datos: postgres". `GET /api/v1/salud` → **200** `{"estado":"ok","baseDatos":"ok","version":"0.1.0"}`. Avisa los 15 pendientes. La tarea de vencimientos registra "No implementado: repos.apartados.listar (backend/06)" y la app sigue arriba, como se espera en la fase 1 |
+
+Revisé el código de `pool.js`, `unidad-de-trabajo.js`, `errores.js`, `index.js`, `repositorios/_comun.js`, `db/migrar.js`, `infra-de-prueba.js` y `postgres.test.js`. Todas las consultas son parametrizadas; solo se interpolan constantes del código (`paraActualizar`, nombres de tabla leídos de `pg_tables` con `format('%I.%I')`). No hay cambios en `src/dominio`, `src/aplicacion` ni `src/presentacion`. El lockfile solo agrega `pg`, `connect-pg-simple` y sus dependencias transitivas.
+
+**Criterios de `agents/backend/02-arquitecto-backend.md`:**
+
+| Criterio | Estado | Evidencia |
+|---|---|---|
+| `MODO_DATOS=postgres npm run dev` arranca y `verificarConexion()` responde | ✅ | Salud 200 con `baseDatos: ok` (verificado por el orquestador). Las pruebas cubren `false` sin lanzar error cuando no hay base |
+| Una prueba demuestra que la unidad de trabajo revierte todo si falla la última operación | ✅ | `infraestructura.test.js` › "si falla la ÚLTIMA operación se revierte todo (folio, existencia, bitácora)", más error ajeno al negocio, error de PostgreSQL a mitad, anidada, concurrencia del último par y reintento 40001/40P01 |
+| `npm run db:migrar` es idempotente y detecta migraciones modificadas | ✅ | El CLI dos veces sin cambios. Pruebas de idempotencia, suma distinta, archivo desaparecido, número repetido, fuera de orden, fallo sin residuos y CRLF = LF |
+| `npm run test:contratos:postgres` se ejecuta y falla en lo no implementado con mensaje claro | ✅ | 33 pruebas; las fallas dicen el puerto, el método y el agente responsable |
+
+**Responsabilidades del agente (1–9):** todas cumplidas. Hay tres diferencias con la definición, todas aceptadas (DB-15): (a) la fábrica recibe `(ejecutor, contexto)` y no solo `(ejecutor)`; (b) el índice no exporta `reloj`, pero el contenedor usa el reloj del sistema, igual que en el simulado; (c) la migración de ejemplo vive en una carpeta temporal de la prueba y no en `db/migraciones/`, para no ocupar la numeración de 03. El reinicio de la base de pruebas es **por prueba** (DB-09), más estricto que el "por suite" de la definición.
+
+**Especificación (§2, §3, §11):** usa el stack aprobado (`pg` sin ORM, `connect-pg-simple`), la arquitectura limpia (infraestructura solo importa dominio, puertos e infraestructura) y respeta el formato de error de la API (§11: errores técnicos → 500 con M-GEN-06, sin texto de PostgreSQL).
+
+**Criterios de fase (agents/backend/01):** la app arranca en modo `postgres` ✅ · los contratos de la fase pasan (`forma` 2/2; `unidadDeTrabajo` se cierra en la fase 3, según el plan) ✅ · reporte entregado ✅ · `npm test` en verde ✅.
+
+**Observaciones (no bloquean):**
+- **O-1 (proceso):** 02 editó `package.json`, `package-lock.json` y creó `pruebas/postgres/infraestructura.test.js` fuera de su territorio y sin autorización previa. Se regulariza con DB-16 y DB-18. Para los siguientes agentes: un archivo ajeno se pide **antes** de editarlo.
+- **O-2:** `npm test` incluye `pruebas/contratos/postgres.test.js`. Si `DATABASE_URL_PRUEBAS` está exportada en la terminal o en CI, `npm test` ejecuta los contratos de PostgreSQL y falla hasta que cierre la fase 3. Mitigación: DB-19 (la variable va solo en `.env`). 10 decide en la fase 5 si `npm test` y `test:backend` se separan.
+- **O-3:** la verificación se hizo con Node 26. El stack pide Node 20 (`engines: >=20`). 11 verifica con la imagen `node:20` en la fase 6. `--import dotenv/config` necesita Node ≥ 20.6.
+- **O-4:** `postgres.md` §12 y §15 todavía dicen "propuesta pendiente de decisión" y no mencionan `almacenLimites`. Se corrige con E-02-1.
+- **O-5:** el contenedor `dd-pg-arquitecto` (usuario `dd`, puerto 55432) quedó encendido para 03–08. Es solo de desarrollo local; 03 publica `docker-compose.db.yml` y 11 lo reemplaza en la fase 6.
+
+**Encargo menor E-02-1 para backend/02** (paralelo a la fase 2, no la bloquea; sin revisión completa, solo la comprobación del orquestador):
+1. `docs/contratos/postgres.md` → **v1.1**. §12: reemplazar "propuesta" por la decisión DB-17 (sesiones y límites en `src/infraestructura/postgres/`) y documentar `crearAlmacenLimites({ pool })` → store de `express-rate-limit`, `almacenLimites` y su paso por el contenedor (SC-08). §3/§9: remitir a DB-20 y marcar `usuarios_usuario_ci_key` como el nombre que crea 03. §15: agregar la regla de DB-19. Agregar una tabla de cambios de versión.
+2. `src/infraestructura/postgres/index.js`: agregar `almacenLimites: { archivo: './almacen-limites.js', fabrica: 'crearAlmacenLimites', agente: 'backend/04' }` a `OTRAS_PIEZAS` y devolver `almacenLimites` (`null` si falta el archivo). Ajustar la prueba de forma en `infraestructura.test.js`.
+3. `.env.example`: las dos líneas de DB-19, sin valor.
+4. Verificación: `npm test` sigue con 414 pasan y 1 omitida; `npm run test:infra:postgres` en verde; `MODO_DATOS=postgres npm run dev` arranca. Agregar una sección "Encargo E-02-1" al final de `docs/reportes/backend-02-arquitecto.md`.
+
+**Avisos del reporte §7:** A-01 → DB-16 · A-02 → DB-17 · A-03 → DB-18 · A-04 → DB-19 · A-05 → DB-20 · A-06 → se incluye en el encargo de 06 (fila contador de folios y `contexto.paraActualizar` en `apartados.obtener`/`traspasos.obtener`, postgres.md §7 y DB-06) · A-07 → este plan (§9, §10).
+
+**Siguiente paso:**
+1. Iniciar **backend/03** (fase 2) con `postgres.md` v1.0 y DB-20. En paralelo, 02 atiende E-02-1.
+2. Enviar al orquestador del frontend SC-01 (registro en `CAMBIOS.md`), SC-02 y SC-08 (cambio a `contenedor.js`), junto con las demás SC pendientes.
