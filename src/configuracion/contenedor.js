@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { leerEntorno } from './entorno.js';
 import { reloj as relojDelSistema } from '../aplicacion/comun/reloj.js';
 import { faltantes } from '../aplicacion/puertos/index.js';
+import { crearTareaVencimientos } from '../infraestructura/tareas/vencimientos.js';
 
 let instancia = null;
 
@@ -61,6 +62,9 @@ export async function crearContenedor(entorno = leerEntorno(), opciones = {}) {
     // Store de express-rate-limit (PostgreSQL, backend/04; SC-08). null = memoria (modo simulado).
     almacenLimites: infra.almacenLimites ?? null,
     modo: infra.modo ?? entorno.modoDatos,
+    // Ejecutores de tareas programadas (backend/06). PostgreSQL agrega exclusión entre instancias;
+    // el simulado (un solo proceso) solo ejecuta y registra.
+    tareas: infra.tareas ?? Object.freeze({ vencimientos: crearTareaVencimientos() }),
     verificarConexion: infra.verificarConexion ?? (async () => true),
     cerrar: infra.cerrar ?? (async () => {}),
   });

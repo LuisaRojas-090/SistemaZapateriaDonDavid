@@ -417,7 +417,87 @@ Mientras 06 no entregue `repositorios/movimientos.js` y `repositorios/ventas.js`
 **Para 06:** `existencias.descontar` ya da el conflicto con `datos.disponibles` que esperan M-VE-02, M-AP-04, M-AP-05 y M-TR-05: el caso de uso elige el mensaje. Si una unidad descuenta varias existencias, hágalo en orden (sku, sucursal, talla), como pide §7. `existencias.listar({ sku })` dentro de una unidad bloquea **todas** las filas del modelo; úselo solo cuando vaya a reemplazarlas.
 
 ### 14.3 Estrategia de bloqueo de operaciones (backend/06)
-_Pendiente._
+
+> Escrita por backend/06 el 14/12/2026. Reporte: `docs/reportes/backend-06-operaciones.md`.
+
+**Piezas**
+
+| Pieza | Archivo | Tablas |
+|---|---|---|
+| `repos.folios` | `repositorios/folios.js` | `folios` |
+| `repos.ventas` | `repositorios/ventas.js` | `ventas`, `partidas_venta` |
+| `repos.anticipos` | `repositorios/anticipos.js` | `anticipos` |
+| `repos.apartados` | `repositorios/apartados.js` | `apartados`, `historial_apartado` |
+| `repos.traspasos` | `repositorios/traspasos.js` | `traspasos` |
+| `repos.movimientos` | `repositorios/movimientos.js` | `movimientos` (solo inserción) |
+| Tarea de vencimientos | `src/infraestructura/tareas/vencimientos.js` → `crearTareaVencimientos({ pool, registro })` | bloqueo consultivo |
+
+**Orden de bloqueo real** (todos los casos de uso lo siguen; corrige el orden escrito en §7):
+
+```
+apartado o traspaso (FOR UPDATE)  →  existencias, en orden (sku, sucursal, talla)  →  contador de folios
+```
+
+Los casos de uso descuentan o suman existencias **antes** de pedir el folio (venta, entrega, envío), así que el contador es siempre lo último que se bloquea y nunca hay un ciclo existencia ↔ folio. `registrarVenta` descuenta sus partidas en orden (sku, talla) (cambio de 06, E06-8). Varias filas de apartados se bloquean en orden de folio.
+
+**Folios**
+
+```sql
+INSERT INTO folios (tipo, ultimo) VALUES ($1, 1)
+ON CONFLICT (tipo) DO UPDATE SET ultimo = folios.ultimo + 1 RETURNING ultimo;
+```
+- Es el `UPDATE … RETURNING` de §7. El `INSERT` solo actúa si falta la fila del tipo. El bloqueo de la fila serializa a los concurrentes. Dentro de la unidad, un `ROLLBACK` devuelve el número, así que no quedan huecos. Como el bloqueo dura hasta el `COMMIT`, las ventas se confirman en el orden de sus folios.
+
+**Ventas y anticipos**
+- `ventas.crear` guarda la venta y sus partidas en **una** sentencia: `WITH v AS (INSERT INTO ventas … RETURNING folio) INSERT INTO partidas_venta … FROM v, unnest(…) WITH ORDINALITY`. Las dos quedan o ninguna, aun fuera de una unidad.
+- Las lecturas usan una consulta con `json_agg(… ORDER BY renglon)` y `GROUP BY v.folio`, sin N+1. El orden es más reciente primero: `fecha DESC, length(folio) DESC, folio DESC` (el folio se compara por número, como el simulado).
+- `id_operacion` es `uuid`. `buscarPorIdOperacion` con un texto que no es UUID devuelve `null` sin consultar.
+- Anticipos: `INSERT … RETURNING` (id serial). Se listan por fecha, sucursales y folio del apartado.
+
+**Apartados: bloqueo en dos pasos**
+
+```sql
+-- dentro de una unidad de trabajo
+SELECT folio FROM apartados WHERE folio = $1 FOR UPDATE;               -- 1) bloquear
+SELECT a.…, (SELECT json_agg(… ORDER BY renglon) FROM historial_apartado h WHERE h.folio = a.folio) AS historial
+  FROM apartados a WHERE a.folio = $1;                                 -- 2) leer (sentencia nueva)
+```
+- **Por qué en dos pasos.** En READ COMMITTED, una sentencia `SELECT … FOR UPDATE` que esperó un bloqueo devuelve la fila **nueva** de `apartados`, pero la subconsulta del historial conserva la foto **de antes** de esperar. Así, la segunda acción escribiría su historial sobre el viejo y borraría la entrada de la primera. Con la lectura en una sentencia nueva se ve lo confirmado. Lo prueba `operaciones.test.js` (si se quita, falla).
+- `listar` dentro de una unidad sigue el mismo patrón. Primero `SELECT folio … WHERE <filtros> ORDER BY folio FOR UPDATE` y después la lectura. Mientras espera, PostgreSQL **reevalúa el filtro** con la fila confirmada: un apartado que otra transacción ya venció o canceló deja de estar "vivo" y no se procesa. Por eso dos `vencerPendientes` simultáneos devuelven los pares **una** vez, aun sin la tarea. No se usa `SKIP LOCKED`: `listar` es genérico, también se usa para buscar duplicados, y saltar filas bloqueadas escondería apartados vivos.
+- `listar({ clienteId })` dentro de una unidad toma antes `pg_advisory_xact_lock(0x4150, clienteId)`. Así se serializan las solicitudes del mismo cliente: dos envíos simultáneos de la misma solicitud no crean dos folios (6.8). El bloqueo se libera al terminar la transacción.
+- `actualizar` es una sola sentencia: `UPDATE apartados SET <solo campos presentes> … RETURNING`, más el reemplazo del historial (upsert de los renglones 1..n y `DELETE` de los mayores que n) en CTE. Falla con `ErrorNoEncontrado` si el folio no existe.
+- `crear` inserta el apartado y su historial en una sentencia con `WHERE NOT EXISTS (folio)`. Un folio repetido da siempre "El folio AP-x ya existe.", aunque otros datos violen un CHECK.
+
+**Traspasos**
+- `obtener` toma `FOR UPDATE` dentro de la unidad, en una sola sentencia: no hay tablas hijas, así que la fila que devuelve tras esperar ya es la confirmada.
+- `actualizar` a un estado final (`Recibido`, `Cancelado`) agrega `AND estado = 'En tránsito'`. Si no actualiza nada, responde 409 "Este traspaso ya fue <estado>.". Es una segunda defensa: aunque un caso de uso no leyera con bloqueo, nadie recibe dos veces ni recibe y cancela.
+- `crear` usa `WHERE NOT EXISTS (folio)`, igual que apartados. `listar` filtra por origen o destino y ordena por folio de mayor a menor.
+
+**Movimientos**
+- Solo `registrar` (`INSERT … RETURNING`). La base rechaza `UPDATE` y `DELETE` con el trigger de 0005.
+- `listar` cuenta el total y trae la página en **una** consulta: `SELECT t.total, m.* FROM (SELECT count(*) …) t LEFT JOIN LATERAL (… ORDER BY fecha DESC, id DESC LIMIT $n OFFSET $m) m ON true`. El total y la página salen del mismo instante. Se pagina con `limite`/`desplazamiento`, como define el puerto (K6 pide 50).
+- `listarAutores`: `DISTINCT ON (usuario_id)` con los datos del primer movimiento de cada autor (incluye a "Sistema"), ordenado por nombre en JS.
+
+**Tarea de vencimientos**
+- `crearTareaVencimientos({ pool, registro })(revisar)`. Toma `pg_try_advisory_lock(6060606)` en una conexión propia del pool y ejecuta `revisar` (el caso de uso `revisarVencimientos`, inyectado porque la infraestructura no puede importar casos de uso). Después suelta el bloqueo.
+  - Si otra instancia lo tiene, **no espera**: omite la vuelta y lo registra.
+  - Si el proceso muere, PostgreSQL suelta el bloqueo al cerrar la conexión.
+- El índice la expone como `infra.tareas.vencimientos` y `contenedor.js` como `contenedor.tareas.vencimientos`. En el simulado solo ejecuta y registra. La programa `presentacion/modulos/apartados/tareas.js`: al iniciar y cada hora.
+- Cada vuelta registra `[vencimientos] N apartado(s) vencido(s) (AP-…), M cliente(s) bloqueado(s).`.
+- Es idempotente: un apartado vencido ya no está vivo y cada folio cuenta una vez como incumplimiento.
+
+**Pruebas**
+
+```bash
+node --import dotenv/config --test --test-concurrency=1 pruebas/postgres/operaciones.test.js                                   # 16: concurrencia, bloqueos y tarea
+node --experimental-test-module-mocks --import dotenv/config --test --test-concurrency=1 pruebas/postgres/operaciones-api.test.js  # 75: suites del frontend sin cambios
+```
+
+Mientras 08 y 07 no entreguen, `pruebas/postgres/apoyo-operaciones.js` usa sustitutos que viven **solo en las pruebas**:
+- `repos.operaciones`, sobre la tabla real.
+- `informes.totalesVentas` y `corteDeCaja`, con las funciones del dominio aplicadas a las ventas y los anticipos reales.
+
+Los dos se desactivan solos en cuanto existen los archivos de 08 y 07.
 
 ### 14.4 Consultas de informes (backend/07)
 _Pendiente._

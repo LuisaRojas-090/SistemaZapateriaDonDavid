@@ -12,6 +12,7 @@ import { METODOS_POR_REPOSITORIO, METODOS_ALMACEN_FOTOS } from '../../aplicacion
 import { crearPool, verificarConexion as verificar, cerrarPool } from './pool.js';
 import { crearUnidadDeTrabajo } from './unidad-de-trabajo.js';
 import { crearNoImplementado } from './repositorios/_comun.js';
+import { crearTareaVencimientos } from '../tareas/vencimientos.js';
 
 /**
  * Puerto → archivo, función fábrica y agente responsable (plan-backend §2).
@@ -117,6 +118,8 @@ export async function crearInfraestructura(config) {
     almacenSesiones,
     almacenLimites,
     modo: 'postgres',
+    // Tareas programadas con exclusión entre instancias (pg_try_advisory_lock; backend/06, postgres.md §14.3).
+    tareas: Object.freeze({ vencimientos: crearTareaVencimientos({ pool, registro }) }),
     verificarConexion: () => verificar(pool),
     async cerrar() {
       if (cerrado) return;

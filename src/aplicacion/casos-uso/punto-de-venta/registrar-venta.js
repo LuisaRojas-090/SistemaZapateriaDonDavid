@@ -64,8 +64,12 @@ async function aplicarVenta(contenedor, repos, contexto, datos) {
   if (faltante) throw new ErrorNoEncontrado(`No encontramos el modelo ${faltante.sku}.`);
   const partidas = construirPartidas(capturadas, porSku);
 
-  // 3. Descuento atómico (si una no alcanza, la unidad de trabajo revierte las anteriores)
-  for (const p of partidas) {
+  // 3. Descuento atómico (si una no alcanza, la unidad de trabajo revierte las anteriores).
+  //    Siempre en orden (sku, talla), no en el del ticket: dos tickets con las mismas partidas en distinto orden
+  //    bloquearían las filas de existencia en orden cruzado e interbloquearían (postgres.md §14.3, backend/06).
+  //    La venta conserva el orden del ticket.
+  const enOrdenDeBloqueo = [...partidas].sort((x, y) => (x.sku < y.sku ? -1 : x.sku > y.sku ? 1 : x.talla - y.talla));
+  for (const p of enOrdenDeBloqueo) {
     try {
       await repos.existencias.descontar(p.sku, sucursal.id, p.talla, p.pares);
     } catch (error) {
