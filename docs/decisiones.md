@@ -57,4 +57,21 @@
 
 ## Backend
 
-_(Sección reservada para `backend/01`.)_
+> Dueño: `backend/01` Orquestador (D-10). Detalle y justificación completa en `docs/plan-backend.md` §6.
+
+| ID | Fecha | Decisión | Estado |
+|---|---|---|---|
+| DB-01 | 14/12/2026 | El puerto (`src/aplicacion/puertos/` + `pruebas/contratos/`) gana sobre la definición de cada agente; no se agregan métodos públicos fuera de `METODOS`. | Vigente |
+| DB-02 | 14/12/2026 | backend/05 implementa `existencias.fijar` (no `reemplazar`/`ponerEnCero`); los filtros del catálogo siguen en los casos de uso; si falla el rendimiento se pide un método nuevo. | Vigente |
+| DB-03 | 14/12/2026 | `usuarios` devuelve `hashContrasena` como el puerto; "el hash nunca sale" se prueba en la API. | Vigente |
+| DB-04 | 14/12/2026 | `movimientos.listar` pagina con `limite` + `desplazamiento` (no cursor). | Vigente |
+| DB-05 | 14/12/2026 | Sin `listarPorVencer` ni "duplicado vivo": se usa `apartados.listar({ estados, … })`. | Vigente |
+| DB-06 | 14/12/2026 | Dentro de la unidad de trabajo, `apartados.obtener` y `traspasos.obtener` hacen `FOR UPDATE`; orden de bloqueo fijo apartado/traspaso → existencias por (sku, sucursal, talla). | Vigente |
+| DB-07 | 14/12/2026 | `informes` implementa solo los 5 métodos del puerto; periodos con `rangoPeriodo` del dominio (D-41). | Vigente |
+| DB-08 | 14/12/2026 | `limpiarAntiguas` es interna (tarea de backend/08); `idOperacion` único sin distinguir mayúsculas. | Vigente |
+| DB-09 | 14/12/2026 | Base de pruebas propia con reinicio < 1 s por prueba de contrato (truncar + semilla precalculada, bcrypt costo 4). | Vigente |
+| DB-10 | 14/12/2026 | Nombre de sucursal único sobre la forma normalizada (minúsculas y espacios colapsados). | Vigente |
+| DB-11 | 14/12/2026 | backend/09 parte de la CSP vigente de `src/app.js` (README §9 + D-43); no se quita nada que reabra D-002. | Vigente |
+| DB-12 | 14/12/2026 | Se conserva 1 MB de cuerpo (contrato) y 2 MB para fotos; 200 KB y 50 operaciones solo en `POST /sincronizacion`. | Vigente |
+| DB-13 | 14/12/2026 | Dependencias aprobadas para la etapa B: `pg` y `connect-pg-simple`. Ninguna otra (ni extensiones `unaccent`/`citext`) sin decisión nueva. | Vigente |
+| DB-14 | 14/12/2026 | H-2, H-3 y H-4 se implementan con el valor provisional vigente (3 sucursales, IP + usuario, días calendario). | Provisional |
