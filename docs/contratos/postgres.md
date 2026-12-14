@@ -329,7 +329,92 @@ DELETE FROM sesiones WHERE sess -> 'usuario' ->> 'id' = $1   -- $1 = id como tex
 **Pruebas:** `node --import dotenv/config --test --test-concurrency=1 pruebas/postgres/autenticacion.test.js` (25 pruebas: contratos, escenarios 1, 2, 3, 17 y 20, y seguridad). Mientras backend/05 no entregue `repos.sucursales`, se usa un sustituto de solo lectura que vive solo en las pruebas (`pruebas/postgres/apoyo-autenticacion.js`).
 
 ### 14.2 Consultas principales de catálogo e inventario (backend/05)
-_Pendiente._
+
+> Escrita por backend/05 el 14/12/2026 (proceso de trabajo, paso 4). Reporte: `docs/reportes/backend-05-crud.md`.
+
+**Piezas**
+
+| Pieza | Archivo | Tablas |
+|---|---|---|
+| `repos.sucursales` | `repositorios/sucursales.js` | `sucursales` |
+| `repos.productos` | `repositorios/productos.js` | `productos`, `fotos_producto` (+ lectura de `existencias`) |
+| `repos.existencias` | `repositorios/existencias.js` | `existencias` |
+| `almacenFotos` | `almacen-fotos.js` → `crearAlmacenFotos({ ejecutor, rutaFotos })` | archivos en `RUTA_FOTOS` (+ limpieza de `fotos_producto`) |
+
+Los filtros del catálogo (F6), sus conteos, el orden y "más vendidos" los siguen calculando los casos de uso con el dominio sobre `productos.listar` + `existencias.listar` + `ventas.listar` (DB-02). Ver la medición de rendimiento en el reporte.
+
+**Existencias**
+
+```sql
+-- descontar: atómico, SIN lectura previa. Si no regresa fila → ErrorConflicto('No hay existencia suficiente.',
+-- { sku, sucursalId, talla, disponibles }); solo entonces se leen los pares para informar `disponibles`.
+UPDATE existencias SET pares = pares - $4
+ WHERE sku = $1 AND sucursal_id = $2 AND talla = $3 AND pares >= $4
+RETURNING sku, sucursal_id, talla, pares;
+
+-- sumar (crea la fila si no existe)
+INSERT INTO existencias (sku, sucursal_id, talla, pares) VALUES ($1, $2, $3, $4)
+ON CONFLICT (sku, sucursal_id, talla) DO UPDATE SET pares = existencias.pares + EXCLUDED.pares RETURNING …;
+-- fijar: igual con DO UPDATE SET pares = EXCLUDED.pares (0 conserva la fila: la talla sigue en el modelo)
+
+-- listar (sin bloqueo): una fila por (sku, sucursal) con arreglos; ~6 000 filas en vez de ~54 000 con 2 000 modelos
+SELECT sku, sucursal_id, array_agg(talla ORDER BY talla) AS tallas, array_agg(pares ORDER BY talla) AS pares
+  FROM existencias
+ WHERE ($1::text IS NULL OR sku = $1) AND ($2::text[] IS NULL OR sku = ANY($2))
+   AND ($3::int IS NULL OR sucursal_id = $3) AND ($4::int[] IS NULL OR sucursal_id = ANY($4))
+   AND ($5::boolean IS NOT TRUE OR pares > 0)
+ GROUP BY sku, sucursal_id
+ ORDER BY sku COLLATE "C", sucursal_id;
+```
+
+- **Dos descuentos del último par:** el segundo `UPDATE` espera el bloqueo de fila del primero, vuelve a evaluar `pares >= $4` con el valor confirmado y no actualiza nada → conflicto. Probado con 10 descuentos simultáneos sobre 3 pares (3 se aplican y 7 reciben conflicto) y con dos unidades de trabajo (la que pierde se revierte entera).
+- **Bloqueo al editar:** dentro de una unidad de trabajo, `listar({ sku })` es la consulta por filas con `ORDER BY sku COLLATE "C", sucursal_id, talla FOR UPDATE` (orden fijo de §7). `editarProducto` y `darDeBajaExistencias` leen y luego reemplazan, así que una venta concurrente del mismo modelo espera al `COMMIT` y se aplica sobre lo editado. Sin `sku`, o fuera de una unidad, no se bloquea.
+- **Ids imposibles** (`sucursalId: 'abc'`, talla no entera): no se mandan a la base. `obtener` → `null`, `listar` → `[]`, `descontar` → conflicto con `disponibles: 0`, `fijar`/`sumar` → validación. Igual que el simulado y sin `22P02`.
+- **Orden:** `COLLATE "C"` da el mismo orden que `localeCompare` del simulado porque el alfabeto del SKU está fijado por `productos_sku_check` (`[A-Z0-9-]`: '-' < dígitos < mayúsculas en los dos). Ordenar 46 000 filas en JS con `Intl.Collator` costaba ≈ 340 ms.
+
+**Productos**
+
+```sql
+SELECT p.sku, p.nombre, p.marca, p.categoria, p.genero, p.material, p.precio_centavos, p.descripcion,
+       ARRAY(SELECT unnest(p.tallas) UNION SELECT e.talla FROM existencias e WHERE e.sku = p.sku ORDER BY 1) AS tallas,
+       ARRAY(SELECT f.ruta FROM generate_series(0, 3) AS r(ranura)
+               LEFT JOIN fotos_producto f ON f.sku = p.sku AND f.ranura = r.ranura ORDER BY r.ranura) AS fotos,
+       p.mas_vendido_semilla, p.creado_en, p.actualizado_en
+  FROM productos p
+ WHERE ($1::text[] IS NULL OR p.sku = ANY($1))
+ ORDER BY p.sku COLLATE "C";
+```
+
+- `tallas` = declaradas ∪ las que tienen fila en `existencias` (aun con 0 pares). `fotos` = 4 ranuras desde `fotos_producto` (sin fila = `null`).
+- `crear`: `WITH nuevo AS (INSERT INTO productos … RETURNING sku) INSERT INTO fotos_producto … FROM nuevo, unnest($ranuras, $rutas)`. Se normaliza antes (SKU en mayúsculas), así un duplicado llega como `productos_pkey` → M-PR-11 con `campos.sku`.
+- `actualizar`: un solo `UPDATE` con solo los campos presentes (lista fija de columnas; los valores van como parámetros) y normalizados como en el simulado. Si trae `fotos`, en la misma sentencia: `DELETE` de las ranuras que quedan vacías y `INSERT … ON CONFLICT (sku, ranura) DO UPDATE` de las ocupadas. La foto y el producto se confirman o revierten juntos. `actualizado_en` lo manda el caso de uso; sin valor se conserva.
+- Dentro de una unidad de trabajo, `obtener` toma `FOR NO KEY UPDATE OF p`. Los casos de uso de fotos leen las 4 ranuras y escriben el arreglo completo, y dos subidas simultáneas a ranuras distintas no se pisan. Se usa NO KEY para no bloquear las altas de existencias del modelo (su llave foránea toma KEY SHARE).
+- Precio: `aCentavos`/`aPesos`. Material `''` ↔ `NULL`.
+
+**Sucursales**
+
+- Unicidad: índice `sucursales_nombre_ci_key` (DB-10) → M-SU-02 en `campos.nombre`. `buscarPorNombre` compara con la misma expresión: `lower(regexp_replace(btrim(nombre), '\s+', ' ', 'g')) = lower(regexp_replace(btrim($1), '\s+', ' ', 'g'))`.
+- `actualizar`: un `UPDATE` con `coalesce` por campo; `whatsapp` con bandera de presencia (`''` → `NULL`). `sucursales_principal_check` se traduce **aquí** a M-SU-03 (`campos.activa`), no al mensaje genérico de un check.
+- `listar`: `WHERE ($1 IS NOT TRUE OR activa)` y orden en JS con `localeCompare('es-MX')`, el mismo que el simulado ("Ábaco" antes que "Centro"). Son pocas filas.
+- Los conteos de modelos y pares por sucursal y "También en" los arma `resumirSucursales` del caso de uso con `existencias.listar({ conPares: true })` (DB-01: el puerto no tiene ese método).
+
+**Fotos (`almacenFotos`)**
+
+- Archivo `RUTA_FOTOS/<SKU>-<ranura>-<ms>-<azar>.<ext>` y URL `/fotos/<archivo>`. Es el formato que exige el contrato `sesionesFotos`, en lugar de `<sku>/<ranura>.jpg`. Un nombre nuevo por subida evita que el navegador muestre la foto vieja guardada en caché.
+- Se escribe en `.<archivo>.tmp` con `flag: 'wx'` y luego se hace `rename`, así nunca queda una foto a medias. Revisa el tipo real por los primeros bytes (JPEG `FF D8 FF`, PNG `89 50 4E 47 0D 0A 1A 0A`, WebP `RIFF….WEBP`), que debe coincidir con el declarado, y que no pase de 2 MB → M-PR-09. Es una defensa adicional: el caso de uso ya valida.
+- La ruta **no** la registra el almacén: la guarda `productos.actualizar({ fotos })` dentro de la unidad de trabajo del caso de uso. Si la registrara el almacén, fuera de la transacción, un fallo dejaría la ranura apuntando a un archivo que el caso de uso ya borró. `eliminar(url)` borra además cualquier fila de `fotos_producto` que todavía apunte a esa URL. Ignora URLs ajenas, nombres que no tengan el formato propio y rutas fuera de `RUTA_FOTOS`.
+
+**Pruebas**
+
+```bash
+node --import dotenv/config --test --test-concurrency=1 pruebas/postgres/crud.test.js                 # 24: contratos de 05, concurrencia, bloqueos, fotos, paridad con el simulado, público
+node --experimental-test-module-mocks --import dotenv/config --test --test-concurrency=1 pruebas/postgres/crud-api.test.js   # suites de API del frontend sin cambios, en modo PostgreSQL
+node --import dotenv/config pruebas/carga/catalogo-inventario.js                                        # 2 000 modelos × 3 sucursales
+```
+
+Mientras 06 no entregue `repositorios/movimientos.js` y `repositorios/ventas.js`, `pruebas/postgres/apoyo-crud.js` usa sustitutos que viven **solo en las pruebas** y escriben y leen las tablas reales (`movimientos.registrar`/`listar`/`listarAutores` y `ventas.listar`). Se desactivan solos cuando aparecen los archivos de 06.
+
+**Para 06:** `existencias.descontar` ya da el conflicto con `datos.disponibles` que esperan M-VE-02, M-AP-04, M-AP-05 y M-TR-05: el caso de uso elige el mensaje. Si una unidad descuenta varias existencias, hágalo en orden (sku, sucursal, talla), como pide §7. `existencias.listar({ sku })` dentro de una unidad bloquea **todas** las filas del modelo; úselo solo cuando vaya a reemplazarlas.
 
 ### 14.3 Estrategia de bloqueo de operaciones (backend/06)
 _Pendiente._
