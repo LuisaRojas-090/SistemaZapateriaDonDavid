@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "nodemon --watch src --ext js,ejs,json --ignore src/presentacion/publico src/servidor.js",
     "start": "node src/servidor.js",
-    "test": "node --test pruebas/unitarias pruebas/contratos pruebas/api",
+    "test": "node --test \"pruebas/unitarias/**/*.test.js\" \"pruebas/contratos/*.test.js\" \"pruebas/api/**/*.test.js\"",
     "test:e2e": "playwright test",
     "datos:reiniciar": "node src/infraestructura/simulado/reiniciar.js",
     "db:migrar": "node db/migrar.js",
