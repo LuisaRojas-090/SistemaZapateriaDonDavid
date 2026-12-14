@@ -26,8 +26,9 @@
       <h2 class="h3 mb-3" id="dd-k5-nuevo"><%= _t.nuevoEnvio %></h2>
       <form id="dd-form-traspaso" novalidate data-dd-form-traspaso>
         <div class="dd-formulario__rejilla dd-formulario__rejilla--dos">
-          <%- _selector(F9.reglas.origen, { id: 'dd-tr-origen', valor: _k.origenInicial, opciones: _origenes, placeholder: null, icono: 'store', deshabilitado: !_k.esAdmin, ayuda: _k.esAdmin ? null : _t.ayudaOrigen, atributos: { 'data-dd-tr-origen': '' } }) %>
-          <%- _selector(F9.reglas.destino, { id: 'dd-tr-destino', valor: '', opciones: _destinos, icono: 'flag', atributos: { 'data-dd-tr-destino': '' } }) %>
+          <%# D-006: en la columna de 5/12 del escritorio, ícono + flecha del select cortaban "Selecciona destino"; Origen y Destino van a ancho completo. %>
+          <%- _selector(F9.reglas.origen, { id: 'dd-tr-origen', valor: _k.origenInicial, opciones: _origenes, placeholder: null, clase: 'dd-ancho-completo', icono: 'store', deshabilitado: !_k.esAdmin, ayuda: _k.esAdmin ? null : _t.ayudaOrigen, atributos: { 'data-dd-tr-origen': '' } }) %>
+          <%- _selector(F9.reglas.destino, { id: 'dd-tr-destino', valor: '', opciones: _destinos, clase: 'dd-ancho-completo', icono: 'flag', atributos: { 'data-dd-tr-destino': '' } }) %>
           <%- _selector(F9.reglas.sku, { id: 'dd-tr-sku', valor: '', opciones: [], clase: 'dd-ancho-completo', icono: 'steps', atributos: { 'data-dd-tr-sku': '' } }) %>
           <%- _selector(F9.reglas.talla, { id: 'dd-tr-talla', valor: '', opciones: [], placeholder: null, atributos: { 'data-dd-tr-talla': '' } }) %>
           <%- _campo(F9.reglas.pares, { id: 'dd-tr-pares', valor: 1, atributos: { 'data-dd-tr-pares': '' } }) %>

@@ -195,3 +195,11 @@ Todas las respuestas llevan `Cache-Control: no-store`. Sin sesión responden 401
 | A11-11 | Sin estilos en línea en estas pantallas. | Todo sale de `tema.css`, `componentes.css` y Bootstrap. |
 
 La entrega no está en commit: la sube el equipo humano.
+
+## Correcciones
+
+| Defecto | Problema | Corrección | Archivo |
+|---|---|---|---|
+| D-006 (Baja) | En escritorio (1280 px), K5 "Nuevo envío" ocupa la columna de 5/12; en la rejilla de dos columnas, el ícono del campo y la flecha del `select` dejaban el marcador de "Sucursal destino" en "Selecciona destin" (§13.4, §9 F9). Era la observación O-3 de la revisión. | "Sucursal origen" y "Sucursal destino" pasan a ancho completo (`clase: 'dd-ancho-completo'`, regla ya existente en `componentes.css`). Ahora el marcador "Selecciona destino" se ve completo. Talla y Pares siguen lado a lado. En celular no cambia nada, porque la rejilla ya era de una columna. No cambian los textos, los ids ni los atributos `data-*` que usa `/js/traspasos/traspasos.js`. | `src/presentacion/vistas/paginas/traspasos/traspasos.ejs` |
+
+Pruebas después de la corrección: `npm test`: 414 pruebas, 414 pasan, 0 fallan.
