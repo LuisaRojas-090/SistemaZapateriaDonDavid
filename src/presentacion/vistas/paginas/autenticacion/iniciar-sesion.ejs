@@ -1,7 +1,8 @@
 <%#
   P6 Iniciar sesión — /iniciar-sesion (F1). Locales: { F1, valores, campos, errores, expirada, siguiente, urlCrearCuenta }
 -%>
-<%- include('_simple-inicio', { titulo: 'Iniciar sesión' }) %>
+<% usarLayout('simple', { titulo: 'Iniciar sesión' }) %>
+<% agregarScript('/js/autenticacion/formularios.js') %>
 <%
   const campo = (regla, extra = {}) => include('componentes/campo', Object.assign({ regla, valor: null, error: null, contexto: {}, id: null, icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }, extra));
 -%>
@@ -29,4 +30,3 @@
           <summary class="fw-medium">¿Olvidaste tu contraseña?</summary>
           <p class="text-atenuado mt-2 mb-0">Pide en cualquier sucursal una contraseña temporal. Al entrar con ella te pediremos crear una nueva.</p>
         </details>
-<%- include('_simple-fin', { script: '/js/autenticacion/formularios.js' }) %>

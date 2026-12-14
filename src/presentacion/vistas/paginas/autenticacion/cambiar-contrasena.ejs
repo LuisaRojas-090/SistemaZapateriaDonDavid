@@ -2,18 +2,17 @@
   P8 Cambiar contraseña — /cambiar-contrasena (F3, con sesión).
   Locales: { F3, campos, errores, obligatoria, textoObligatorio, urlVolver }
 -%>
-<%- include('_simple-inicio', { titulo: 'Cambiar contraseña' }) %>
+<% usarLayout('simple', { titulo: 'Cambiar contraseña' }) %>
+<% agregarScript('/js/autenticacion/formularios.js') %>
 <%
   const campo = (regla, extra = {}) => include('componentes/campo', Object.assign({ regla, valor: null, error: null, contexto: {}, id: null, icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }, extra));
   const boton = (extra) => include('componentes/boton', Object.assign({ texto: '', variante: 'primario', tamano: 'normal', icono: null, iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: {} }, extra));
 -%>
-        <h1 class="h2 mb-2">Cambiar contraseña</h1>
+        <h1 class="h2 mb-3">Cambiar contraseña</h1>
 <% if (obligatoria) { -%>
         <div class="alert alert-warning d-flex gap-2 align-items-start" role="status">
           <%- include('componentes/icono', { nombre: 'key', clase: '', etiqueta: null, relleno: false }) %><span><%= textoObligatorio %></span>
         </div>
-<% } else { -%>
-        <p class="text-atenuado mb-4">Escribe tu contraseña actual y la nueva.</p>
 <% } -%>
         <form method="post" action="/cambiar-contrasena" id="form-cambiar-contrasena" data-dd-formulario="F3" novalidate>
           <%- include('componentes/resumen-errores', { campos, errores }) %>
@@ -33,4 +32,3 @@
           <%- boton({ texto: 'Cerrar sesión', variante: 'fantasma', icono: 'logout', tipo: 'submit' }) %>
         </form>
 <% } -%>
-<%- include('_simple-fin', { script: '/js/autenticacion/formularios.js' }) %>

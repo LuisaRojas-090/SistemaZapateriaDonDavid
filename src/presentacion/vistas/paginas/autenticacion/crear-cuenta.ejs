@@ -1,7 +1,8 @@
 <%#
   P7 Crear cuenta — /crear-cuenta (F2, solo clientes). Locales: { F2, valores, campos, errores, siguiente, urlIniciarSesion }
 -%>
-<%- include('_simple-inicio', { titulo: 'Crear cuenta' }) %>
+<% usarLayout('simple', { titulo: 'Crear cuenta' }) %>
+<% agregarScript('/js/autenticacion/formularios.js') %>
 <%
   const campo = (regla, extra = {}) => include('componentes/campo', Object.assign({ regla, valor: null, error: null, contexto: {}, id: null, icono: null, etiqueta: null, ayuda: null, deshabilitado: false, soloLectura: false, clase: null, atributos: {} }, extra));
 -%>
@@ -23,4 +24,3 @@
 
         <hr class="dd-separador my-4">
         <p class="mb-0">¿Ya tienes cuenta? <a class="fw-semibold" href="<%= urlIniciarSesion %>">Iniciar sesión</a></p>
-<%- include('_simple-fin', { script: '/js/autenticacion/formularios.js' }) %>

@@ -142,3 +142,21 @@ Servidor en memoria con la semilla (cuentas con temporal, salvo `admin`):
 | P-4 | **09 Administración** | Usar `generarContrasenaTemporal(contenedor, contexto, { usuario })` (o `crearContrasenaTemporal` + `obtenerCifrador().cifrar`) para que la temporal no se guarde ni se registre en claro. |
 
 Además, para backend/04 (etapa B): `crearLimitadorInicioSesion({ store })` ya acepta un almacén externo, y la sesión usa `contenedor.almacenSesiones` sin cambios.
+
+## Correcciones
+
+Encargos C-1, C-2 y C-3 de D-24 / D-31a (`docs/plan.md` §9.4) y defectos de QA D-003, D-004 y D-005. No se tocó `guardias.md`, la API ni archivos fuera del territorio de 04. Sin dependencias nuevas. Las secciones 1 y 4 anteriores describen la primera entrega; esta sección manda sobre ellas.
+
+| Encargo / defecto | Qué cambió | Por qué |
+|---|---|---|
+| **C-1** (D-24) | `pruebas/unitarias/autenticacion/contrasenas.test.js`: se quitó la prueba que medía tiempos de reloj. En su lugar hay dos pruebas deterministas: (a) con costo 4, 8 y 12, el hash fijo empieza con `$2b$<costo>$`, `bcrypt.getRounds` da el costo del cifrador e iguala al de un hash real, y se calcula una sola vez; (b) `comparar(texto, null)` y `comparar(texto, 'texto-plano')` comparan contra ese hash fijo y siempre dan `false`. Para eso, `src/seguridad/contrasenas.js` expone `hashFijo()`, un acceso de solo lectura (no cambia `cifrar` ni `comparar`). Se conserva la prueba del espía de `casos-uso.test.js` (los dos caminos llaman a `comparar`). | La prueba anterior fallaba de forma intermitente cuando `node --test` corría los archivos en paralelo. El tiempo de `bcrypt.compare` depende solo del costo del hash, así que comprobar que el costo es el mismo demuestra lo que pide el criterio sin depender de la carga de la máquina. |
+| **C-2** (D-24) · **D-004** | `cambiar-contrasena.ejs`: se quitó el párrafo "Escribe tu contraseña actual y la nueva." del cambio voluntario (el `<h1>` pasa de `mb-2` a `mb-3` para conservar el espacio). La prueba de P8 voluntario comprueba que el texto ya no aparece. | No está en la §8 ni en la definición del agente. No pido texto de reemplazo: las etiquetas de F3 ya explican cada campo. |
+| **C-3** (D-31a) · **D-005** | `iniciar-sesion.ejs`, `crear-cuenta.ejs` y `cambiar-contrasena.ejs` usan `<% usarLayout('simple', { titulo }) %>` y `<% agregarScript('/js/autenticacion/formularios.js') %>`. Se borraron `_simple-inicio.ejs` y `_simple-fin.ejs`. `pruebas/api/autenticacion/_app.js` monta el módulo `navegacion` (`reexportar(dir, 'navegacion', 'rutas.js')`). | Las tres pantallas comparten ahora el layout `simple` de 05: el mismo `<head>`, el favicon, el toast común y un solo botón de accesibilidad. |
+| **D-003** | Se corrige con C-3: el layout `simple` incluye `parciales/inicio-cuerpo.ejs`, cuyo enlace "Saltar al contenido" usa `dd-saltar` (visible al recibir el foco) en lugar de `dd-visualmente-oculto`. | El enlace era el primero en el orden de Tab, pero medía 1×1 px con el foco (WCAG 2.4.7). |
+
+**Pruebas nuevas o ajustadas** (`paginas-guardias.test.js`): "P6, P7 y P8 usan el layout simple". Revisa en las tres pantallas, y en P6 repintada con error: título, `dd-layout-simple`, **un** `dd-accesibilidad--flotante`, **un** logo, el enlace `<a class="dd-saltar" href="#contenido">`, un solo `<main>`, `formularios.js` una sola vez y sin scripts en línea. La prueba de P8 voluntario ahora también revisa la ausencia del texto de C-2.
+
+**Evidencia:**
+- `npm test` ejecutado **10 veces seguidas**: **414/414** en cada corrida y 0 fallos (412 antes: la prueba de tiempos se reemplazó por 2 y se sumó la prueba del layout). Pruebas de autenticación: 73/73.
+- El servidor arranca en modo simulado (`node src/servidor.js`, el mismo que lanza `npm run dev`). Usé variables de entorno temporales del proceso: `PUERTO`, `RUTA_DATOS` en una carpeta temporal y `CONTRASENA_SEMILLA` desechable, sin `.env` (D-19). `GET /api/v1/salud` → 200; `/iniciar-sesion` y `/crear-cuenta` → 200, cada una con 1 `dd-saltar`, 1 `dd-layout-simple`, 1 botón de accesibilidad y 1 logo; `/cambiar-contrasena` sin sesión → 303.
+- No volví a ejecutar `pruebas/e2e/accesibilidad-teclado.spec.js` (Playwright, de QA). El paso a "Verificado" de D-003 a D-005 le toca a 14 QA.

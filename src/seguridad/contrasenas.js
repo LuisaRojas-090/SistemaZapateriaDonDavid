@@ -8,7 +8,7 @@ import { CONTRASENAS } from '../dominio/reglas-negocio/contrasenas.js';
 
 /**
  * @param {{ costo?: number }} [opciones] costo de bcrypt (12 en la aplicación; las pruebas usan 4)
- * @returns {{ costo: number, cifrar: (texto: string) => Promise<string>, comparar: (texto: string, hash: string|null|undefined) => Promise<boolean> }}
+ * @returns {{ costo: number, cifrar: (texto: string) => Promise<string>, comparar: (texto: string, hash: string|null|undefined) => Promise<boolean>, hashFijo: () => Promise<string> }}
  */
 export function crearCifrador({ costo = CONTRASENAS.costoBcrypt } = {}) {
   let hashFijo = null;
@@ -26,6 +26,10 @@ export function crearCifrador({ costo = CONTRASENAS.costoBcrypt } = {}) {
       const valido = typeof hash === 'string' && hash.startsWith('$2');
       const resultado = await bcrypt.compare(String(texto ?? ''), valido ? hash : await obtenerHashFijo());
       return valido && resultado;
+    },
+    /** Solo lectura: el hash fijo contra el que compara `comparar` cuando no hay hash (mismo costo). */
+    hashFijo() {
+      return obtenerHashFijo();
     },
   });
 }
