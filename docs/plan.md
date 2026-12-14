@@ -1,6 +1,6 @@
 # Plan del frontend — Zapatería Don David
 
-> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 10 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4: 09 (D-33), 10 (D-36), 11 (D-38) y 12 (D-40) aprobados con observaciones; la fase 4 se cierra con la verificación de enlaces de 05 (D-41c); fase 5: 13 rechazado con corrección acotada (D-42, D-43), ver §9.10).
+> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 11 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4: 09 (D-33), 10 (D-36), 11 (D-38) y 12 (D-40) aprobados con observaciones; la fase 4 se cierra con la verificación de enlaces de 05 (D-41c); fase 5: 13 aprobado con observaciones tras la corrección (D-45, D-46), ver §9.11; fase 6: primera pasada de 14 QA hecha antes de tiempo (D-46d), con D-002 corregido y pendiente de verificación).
 > Fuentes: `docs/Equipo5_GTI174.pdf`, `docs/especificacion-funcional.md` (fuente única de verdad), `docs/datos-semilla.json`, `agents/frontend/01–15` y `agents/backend/01–11`.
 > Las decisiones citadas como **D-xx** están en `docs/decisiones.md`.
 
@@ -317,8 +317,9 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | 4 | 11 Traspasos y movimientos | **Aprobado con observaciones** | 13/12/2026 | D-38, D-39 | 4/4 criterios y 4/4 criterios de fase. Escenarios 14 y 16 cerrados; 12 cumplido en K6, solo falta K1 (12). Revisión en §9.8. Observaciones: texto del 409 provisional y encargo menor a 02 para M-TR-06 y M-TR-05 en F9 (D-39); textos A11-9 provisionales. |
 | 4 | 12 Dashboard (Informes) | **Aprobado con observaciones** | 13/12/2026 | D-40, D-41 | 4/4 criterios y 4/4 criterios de fase. Escenarios 8, 12 y 18 cerrados. Revisión en §9.9. Observaciones: A12-6 (periodos en días calendario) pendiente de confirmación del equipo humano; estilos de impresión y en línea temporales hasta que 05 y 03 publiquen sus clases (D-41a, b); registro de extensiones de API por 02 (D-41d); textos A12-10 provisionales. |
 | 4 | (cierre de fase) | **Pendiente** | 13/12/2026 | D-41c | Los 7 módulos están entregados. Falta que 05 haga la verificación final de enlaces (incluye los accesos directos de K1) y que el equipo humano confirme el estado de 06, 07 y 08 (ver la fila de 09). |
-| 5 | 13 Sincronización local | **Rechazado (corrección acotada)** | 13/12/2026 | D-42 a D-44 | Cumple sus 4 criterios, `npm test` 411/411, `npm run dev` y Playwright sin conexión 24/24. Falla el estándar visual: con el SW controlando la página, Google Fonts falla aun con red (CSP `connect-src 'self'` en el worker) y todo el panel pierde la fuente y los íconos. Encargo: C-0 para 02 (D-43), y C-1 a C-3 para 13 en §9.10. Escenario 19 **cumplido en lo funcional**; se cierra al aprobar la corrección. |
-| 6–7 | 14–15 | Pendiente | — | — | — |
+| 5 | 13 Sincronización local | **Aprobado con observaciones** (segunda entrega) | 13/12/2026 | D-42 a D-46 | Primera entrega rechazada por el estándar visual (D-42). Corregido con C-0 de 02 (D-43) y C-1 a C-3 de 13. `npm test` 412/412, `npm run dev`, prueba sin conexión 26/26 y suite de QA `e19`, `e23` y `visual-recorrido` 27/27. Escenario 19 cerrado. Revisión en §9.11. Observaciones O-1 a O-8 (D-44, D-46). |
+| 6 | 14 QA | **Primera pasada entregada (fuera de orden, D-46d)** | 13/12/2026 | D-46 | Reporte `docs/reportes/frontend-14-qa.md`: 22/23 escenarios; defectos D-001 a D-006 (Alta: D-002, ya **Corregido** por 02 y 13). Falta la revisión del orquestador. Antes de aprobar, 14 verifica las correcciones y repite la suite completa. |
+| 7 | 15 Integrador | Pendiente | — | — | — |
 
 ### 9.1 Contratos publicados
 
@@ -595,4 +596,55 @@ Catálogo `/dev/componentes` a 360 y 1280 px (también a 768 y 1440 px y al impr
 
 **Escenario 19:** cumplido en lo funcional. Se cierra cuando se apruebe la corrección.
 
-**Siguiente paso:** primero 02 aplica C-0; después 13 aplica C-1 a C-3 y vuelve a entregar. La fase 6 (14 QA) no inicia hasta que 13 quede aprobado y se cierre la fase 4 (D-41c).
+**Siguiente paso (cumplido, ver §9.11):** primero 02 aplica C-0; después 13 aplica C-1 a C-3 y vuelve a entregar. La fase 6 (14 QA) no inicia hasta que 13 quede aprobado y se cierre la fase 4 (D-41c).
+
+### 9.11 Revisión de 13 Sincronización local, segunda entrega (13/12/2026) — APROBADO con observaciones
+
+**Verificación propia del orquestador:**
+- `npm test`: 412/412. Son 411 más la prueba de CSP de 02; las de 13 siguen pasando.
+- `npm run dev`: arranca en modo simulado. `/` → 200. `/sw.js` y `/js/sincronizacion/indicador.js` → 200 como JavaScript. La CSP de `/sw.js` trae `connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com`. `/panel/sin-conexion` sin sesión → 401 y `POST /api/v1/sincronizacion` sin sesión → 401. El "app crashed" de nodemon aparece solo al detenerlo con `timeout`.
+- `node pruebas/api/sincronizacion/navegador-sin-conexion.mjs`: 26/26 (13 a 1280 px y 13 a 360 px) y 0 errores de consola.
+- Suite de QA `npx playwright test e19 e23 visual-recorrido`: 27/27 en escritorio y celular. Antes fallaban 12 por D-002.
+- Capturas de 13 (`docs/reportes/capturas/frontend-13/`): íconos y Montserrat correctos con red y sin red (K3 y K4 sin conexión, cola en 360 px).
+- Alcance de los cambios: 13 solo tocó `sw.js` y `navegador-sin-conexion.mjs`, más su reporte, sus capturas y la línea `Estado` de D-002 por encargo. 02 solo tocó `src/app.js`, su prueba y `CAMBIOS.md`. Ambos dentro de su territorio.
+
+**Criterios de `agents/frontend/13-sincronizacion-local.md`:**
+
+| Criterio | Estado | Verificación |
+|---|---|---|
+| Escenario 19 de la §15 | ✅ | Prueba de 13 (26/26) y `e19` de QA en ambos tamaños |
+| Ninguna operación se aplica dos veces aunque se reenvíe | ✅ | Sin cambios en cola ni endpoint; pruebas unitarias, de API y de navegador siguen pasando |
+| Los errores de validación nunca se encolan; solo los de red | ✅ | Sin cambios; pruebas de 13 pasan |
+| El sitio público no queda bajo el Service Worker | ✅ | Alcance `/panel/`; `e19` de QA lo comprueba |
+
+**Encargo de corrección (§9.10):**
+
+| Encargo | Estado | Verificación |
+|---|---|---|
+| C-0 (02) | ✅ | CSP con los dos orígenes; prueba de la CSP de `/sw.js`; entrada en `CAMBIOS.md` |
+| C-1 (13) | ✅ | Manejador `fuentes()`: copia por URL con `ignoreVary`, segundo intento de red antes del error, y respuestas opacas solo para peticiones `no-cors`. `cachePrimero` queda solo para estáticos propios. La precarga de `FUENTES_CSS` se completa: la prueba comprueba las 2 hojas en caché |
+| C-2 (13) | ✅ | Con red y página controlada: Material Symbols y Montserrat cargadas, sin `requestfailed` a Google Fonts. Sin red, tras recargar K3, ambas siguen cargadas. 16 capturas, las 14 anteriores más 2 nuevas |
+| C-3 (13) | ✅ con observación | §4 corregida (tachada y explicada) y conteo actualizado; la sección se llama "Correcciones" por instrucción del equipo (D-46a) |
+
+**Criterios de fase:**
+
+| Criterio | Estado |
+|---|---|
+| `npm run dev` arranca | ✅ |
+| `npm test` sin errores | ✅ 412/412 |
+| Reporte en el formato acordado | ✅ |
+| Estándar visual en celular y escritorio | ✅ Antes fallaba (D-42); ahora el panel controlado por el SW conserva tema, Montserrat e íconos |
+
+**Observaciones (no bloquean):**
+- O-1 a O-7 de §9.10 siguen vigentes. En `k4-confirmar-sin-conexion-360` se ve el doble toast (O-1, dueño 07).
+- O-8 (D-46b): el commit `5514eb7` mezcla los cambios de 02 y 13. El reporte de 13 y el estado de D-002 siguen sin commit.
+- D-002 queda "Corregido". Solo QA lo marca "Verificado".
+
+**Escenario 19:** cerrado. **Fase 5:** cerrada.
+
+**Siguiente paso:**
+1. 05 hace la verificación final de enlaces para cerrar la fase 4 (D-41c).
+2. 04 aplica C-1 a C-3 de §9.4; eso corrige también D-003, D-004 y D-005 de QA.
+3. 08 corrige D-001 y 11 corrige D-006 (defectos de QA).
+4. 14 verifica las correcciones y repite la suite completa. Después el orquestador revisa la entrega de 14.
+

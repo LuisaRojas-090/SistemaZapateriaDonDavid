@@ -65,7 +65,7 @@ No modifiqué archivos de otros agentes.
 
 ### Prueba sin conexión en Chrome con Playwright (`context.setOffline(true)`)
 
-`node pruebas/api/sincronizacion/navegador-sin-conexion.mjs [--capturas]`. Levanta la app real con la semilla en memoria en `http://localhost` (contexto seguro) y usa el Chrome del sistema. **24 de 24 comprobaciones** (12 a 1280 px y 12 a 360 px), **0 errores de consola** aparte de los de red esperados:
+`node pruebas/api/sincronizacion/navegador-sin-conexion.mjs [--capturas]`. Levanta la app real con la semilla en memoria en `http://localhost` (contexto seguro) y usa el Chrome del sistema. **26 de 26 comprobaciones** tras la corrección (13 a 1280 px y 13 a 360 px; antes 24, sin revisar fuentes), **0 errores de consola** aparte de los de red esperados:
 
 1. El vendedor abre K3 con red. El SW la controla y la guarda; el indicador está oculto.
 2. En `/catalogo` no hay controlador y el único registro tiene alcance `/panel/`.
@@ -81,7 +81,7 @@ No modifiqué archivos de otros agentes.
 12. `/panel/movimientos` (nunca abierta) sin red → página "Sin conexión" con el texto literal.
 
 Capturas (`docs/reportes/capturas/frontend-13/`, en 1280 y 360): `k3-sin-conexion` · `k3-venta-pendiente` · `cola-sin-conexion` · `sincronizada` · `cola-conflicto` · `k4-confirmar-sin-conexion` · `sin-conexion-pagina`.
-En las capturas los íconos se ven como texto ("cloud_off", "sync"…) porque el navegador de prueba no cargó Material Symbols de Google Fonts. Pasa en todas las pantallas, no solo en las de este módulo.
+~~En las capturas los íconos se ven como texto ("cloud_off", "sync"…) porque el navegador de prueba no cargó Material Symbols de Google Fonts.~~ **Atribución incorrecta (D-42).** La causa era el Service Worker, no el entorno: con la página controlada, el SW interceptaba Google Fonts, la CSP (`connect-src 'self'`) bloqueaba su `fetch` y `cachePrimero` respondía `Response.error()`. Ver "Correcciones". Las capturas actuales ya muestran los íconos.
 
 ### Criterios de aceptación
 
@@ -145,3 +145,37 @@ En las capturas los íconos se ven como texto ("cloud_off", "sync"…) porque el
 - **Solo Punto de venta y Apartados** funcionan sin red. Las demás pantallas muestran "Sin conexión", y los traspasos no se encolan (fuera de §12).
 - El SW solo se registra en HTTPS o `localhost`. En una IP de la red local sin HTTPS no hay modo sin conexión.
 - La prueba de Playwright no está en `npm test` porque necesita Chrome; se corre con el comando de §4.
+
+## Correcciones
+
+### D-002 (QA) · encargos C-1 y C-2 de D-42 — 13/12/2026
+
+**Defecto:** en cuanto el SW controlaba una página del panel, no cargaban Montserrat ni Material Symbols: los íconos se veían como texto y había 2 errores `net::ERR_FAILED` por página. Por eso fallaba el escenario 23. La parte de 02 (C-0, `connect-src` con Google Fonts en `src/app.js`) ya estaba aplicada.
+
+**C-1 · `src/presentacion/publico/sw.js`**
+
+| Cambio | Por qué |
+|---|---|
+| Las fuentes de Google tienen su propio manejador `fuentes(event)`, separado de `cachePrimero` (que ahora solo atiende estáticos propios) | Para reglas propias de otro origen sin tocar la estrategia de los estáticos |
+| Sin copia en caché: red; si el `fetch` del worker falla, **segundo intento** con la petición sin modificar; solo si también falla, `Response.error()` | El SW nunca debe empeorar el caso con red |
+| Búsqueda en caché por URL con `ignoreVary: true` | La precarga de `FUENTES_CSS` se hace en modo `cors` y la hoja `<link>` se pide `no-cors`; con `Vary` la copia precargada podía no coincidir |
+| Las respuestas opacas se guardan y se entregan **solo** a peticiones `no-cors` (hojas `<link>` sin `crossorigin`); las fuentes `woff2` (modo `cors`) nunca reciben una opaca | Una respuesta opaca a una petición `cors` rompe la fuente |
+| La precarga de `FUENTES_CSS` guarda solo respuestas `guardable` (200 sin redirección) | Para no guardar errores |
+
+Comprobado con C-0 aplicado: la precarga de las 2 hojas se completa (están en la caché del SW) y las fuentes cargan en páginas controladas, con red y sin ella.
+
+**C-2 · `pruebas/api/sincronizacion/navegador-sin-conexion.mjs`**, en cada ancho:
+- Paso nuevo: **con red y página controlada**, `document.fonts.check('24px "Material Symbols Rounded"')` es `true`, Montserrat está entre las fuentes `loaded`, no hay `requestfailed` hacia `fonts.googleapis.com` ni `fonts.gstatic.com`, y las 2 hojas están en la caché.
+- En el paso **sin conexión**, tras `reload()` de K3: Material Symbols y Montserrat siguen cargadas desde la caché del SW.
+- Las 14 capturas se repitieron con `--capturas` en `docs/reportes/capturas/frontend-13/`, más 2 nuevas (`k3-con-red-controlada-1280/360`). Los íconos se ven como íconos.
+
+**C-3 · este reporte:** corregí la §4. La causa de los íconos rotos era el SW, no el entorno. Actualicé también el conteo de la prueba de navegador.
+
+**Verificación:**
+- `npm test`: **412/412**.
+- `node pruebas/api/sincronizacion/navegador-sin-conexion.mjs --capturas`: **26/26**, 0 errores de consola.
+- Suite de QA `npx playwright test e19 e23 visual-recorrido`: **27/27** en escritorio y celular (antes fallaban 12 por D-002: e23 y el recorrido visual de admin, encargado y vendedor).
+
+**Archivos (todos de mi territorio, salvo la línea `Estado` de `docs/qa/defectos/D-002.md`, por encargo):** `src/presentacion/publico/sw.js`, `pruebas/api/sincronizacion/navegador-sin-conexion.mjs`, `docs/reportes/capturas/frontend-13/*.png` y este reporte.
+
+**Pendiente:** QA (14) debe verificar y cerrar D-002 con la suite completa.
