@@ -76,3 +76,19 @@ Edición a solo Don David (T26: 5, T27: 1):
 | A08-6 | `GET /productos` también devuelve `sucursales` (manejables), como dice el contrato; la página incrusta además `sugerencias`. | — |
 | A08-7 | Con `?nuevo=1&suc=` de una sucursal no manejable el modal se abre sin marcarla (encargado: la suya ya marcada). | "solo si el usuario puede manejarla". |
 | A08-8 | La lista se filtra en el navegador; la API acepta además `buscar` y `categoria` (F14). | Lo piden el agente y el contrato. |
+
+## Correcciones
+
+### D-001 (QA) — 13/12/2026
+
+**Defecto:** el toast de éxito de K2 decía "Producto agregado" (alta), "Producto actualizado" (edición) o "Pares sumados al producto existente" (suma sobre SKU existente). La §10 pide un solo texto: "Producto guardado".
+
+**Qué hice:**
+
+| Archivo | Cambio |
+|---|---|
+| `src/presentacion/publico/js/inventario/panel.js` (`enviar`) | El aviso tras guardar ahora es `avisar(mensaje('productoGuardado'))`. El texto sale de `EXITOS.productoGuardado` del dominio (`dominio/mensajes.js`), así que ya no hay texto escrito a mano en la vista. Es el mismo para alta, edición y suma. |
+
+**No toqué** (fuera de mi territorio): `pruebas/e2e/e10-alta-producto.spec.js` y `e11-encargado-alta.spec.js` son de QA (14). La prueba "E10 · D-001 …" sigue marcada `test.fail`, así que **ahora va a fallar como "pasó inesperadamente"** hasta que QA quite el `test.fail`. También pueden dejar `TOAST_PRODUCTO` solo con "Producto guardado".
+
+**Pruebas:** `npm test`: **414 pruebas, 414 correctas, 0 fallidas**. No ejecuté las pruebas e2e (Playwright).

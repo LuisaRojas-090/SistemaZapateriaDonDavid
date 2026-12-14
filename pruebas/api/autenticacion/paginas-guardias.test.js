@@ -17,6 +17,32 @@ const entrarPagina = (agente, usuario, contrasena = CONTRASENA, siguiente) =>
 
 const errorDe = (html, campo) => html.match(new RegExp(`data-dd-error-de="${campo}">([^<]*)<`))?.[1] ?? '';
 
+const contar = (html, regex) => (html.match(new RegExp(regex.source, 'g')) ?? []).length;
+
+// C-3 (D-31a) y D-003/D-005: P6–P8 usan el layout `simple` de 05, no el provisional.
+function comprobarLayoutSimple(html, titulo) {
+  assert.match(html, new RegExp(`<title>${titulo} · Zapatería Don David</title>`));
+  assert.match(html, /<body class="dd-layout-simple/, 'layout simple de 05');
+  assert.equal(contar(html, /dd-accesibilidad--flotante/), 1, 'un solo botón de accesibilidad');
+  assert.equal(contar(html, /<img[^>]*logo-don-david\.png/), 1, 'un solo logo');
+  assert.match(html, /<a class="dd-saltar" href="#contenido">Saltar al contenido<\/a>/, '"Saltar al contenido" visible al enfocarse (D-003)');
+  assert.doesNotMatch(html, /dd-visualmente-oculto" href="#contenido"/);
+  assert.equal(contar(html, /<main /), 1);
+  assert.equal(contar(html, /src="\/js\/autenticacion\/formularios\.js"/), 1);
+  assert.doesNotMatch(html, /<script>(?!<\/script>)|onclick=/, 'sin scripts en línea (CSP)');
+}
+
+test('P6, P7 y P8 usan el layout simple (un botón de accesibilidad, un logo, "Saltar al contenido" con dd-saltar)', async (t) => {
+  const { app } = await preparar(t);
+  comprobarLayoutSimple((await request(app).get('/iniciar-sesion')).text, 'Iniciar sesión');
+  comprobarLayoutSimple((await request(app).get('/crear-cuenta')).text, 'Crear cuenta');
+  const agente = request.agent(app);
+  await entrarPagina(agente, 'admin');
+  comprobarLayoutSimple((await agente.get('/cambiar-contrasena')).text, 'Cambiar contraseña');
+  // también al repintar con errores
+  comprobarLayoutSimple((await entrarPagina(request(app), 'admin', 'incorrecta')).text, 'Iniciar sesión');
+});
+
 // ---------------- P6 ----------------
 
 test('P6: pinta F1 con logo, accesibilidad flotante, enlaces y texto de recuperación', async (t) => {
@@ -190,6 +216,8 @@ test('P8: cambio voluntario (no obligatorio) muestra Cancelar y no el texto de s
   assert.equal(r.status, 200);
   assert.doesNotMatch(r.text, /Por seguridad/);
   assert.doesNotMatch(r.text, /La temporal que te dieron/);
+  // C-2 (D-24) / D-004: texto fuera de la especificación
+  assert.doesNotMatch(r.text, /Escribe tu contraseña actual y la nueva/);
   assert.match(r.text, /Cancelar/);
 });
 

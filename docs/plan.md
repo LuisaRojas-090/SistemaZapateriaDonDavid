@@ -1,6 +1,6 @@
 # Plan del frontend — Zapatería Don David
 
-> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 5 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4 habilitada, ver §9).
+> Dueño: agente 01 Orquestador (frontend). Fecha: 13/12/2026. Versión 11 (fases 1 y 2 aprobadas; fase 3: 04 rechazado con corrección menor pendiente (D-24, D-28) y 05 aprobado con observaciones (D-29); fase 4: 09 (D-33), 10 (D-36), 11 (D-38) y 12 (D-40) aprobados con observaciones; la fase 4 se cierra con la verificación de enlaces de 05 (D-41c); fase 5: 13 aprobado con observaciones tras la corrección (D-45, D-46), ver §9.11; fase 6: primera pasada de 14 QA hecha antes de tiempo (D-46d), con D-002 corregido y pendiente de verificación).
 > Fuentes: `docs/Equipo5_GTI174.pdf`, `docs/especificacion-funcional.md` (fuente única de verdad), `docs/datos-semilla.json`, `agents/frontend/01–15` y `agents/backend/01–11`.
 > Las decisiones citadas como **D-xx** están en `docs/decisiones.md`.
 
@@ -312,7 +312,15 @@ Conteo por responsable: 04 → 4 · 05 → 2 · 06 → 2 · 07 → 4 · 08 → 2
 | 3 | 05 Navegación | **Aprobado con observaciones** | 13/12/2026 | D-28 a D-31 | Inició por instrucción del equipo con 04 aún pendiente (D-28). Cumple 5 de 6 criterios; el 6.º (verificación final de enlaces) se ejecuta al cerrar la fase 4. Revisión en §9.5. Contratos `rutas.md` y `layouts.md` v1.0. `navegacion.css` pasa a 05 (D-30). Pendientes con dueño en D-31: C-3 para 04, D-27 para 03, clase `dd-fijo-sobre-barra-inferior` para 05 antes de P3, indicador de 13. |
 | 4 | 06 Catálogo | **Habilitado** | 13/12/2026 | D-29 | Condición cumplida: existen layouts (`layouts.md`), rutas (`rutas.md`), sesión y guardias (`guardias.md`). Las páginas usan `usarLayout('publico', …)`; P3 consume `dd-fijo-sobre-barra-inferior` cuando 05 la publique (D-31c). |
 | 3 | (encargo original) | — | 13/12/2026 | D-20 | Condición cumplida: catálogo de componentes publicado (`componentes.md` v1.0). **Antes de 04:** 02 aplica P-2 (`view options` en `app.js`, D-23) y lo anota en `docs/contratos/CAMBIOS.md`. **Para 05:** incluir `recursos-cabeza` y `recursos-pie` en los 3 layouts, colocar `panel-accesibilidad` (barra o `flotante: true` en el layout simple), usar `body.dd-con-barra-inferior` en el sitio público y agregar el favicon (D-21). |
-| 4–7 | 07–15 | Pendiente | — | — | — |
+| 4 | 09 Administración | **Aprobado con observaciones** | 13/12/2026 | D-33 a D-35 | 4/4 criterios y 4/4 criterios de fase. Escenarios 9 y 17 cerrados; 16 cumplido en la parte de 09, se cierra con 11. Revisión en §9.6. Observaciones: textos provisionales y 3 estilos en línea (D-34); registro de extensiones de API por 02 (D-35). Las revisiones de 06, 07 y 08 no están registradas en esta copia del plan (sus entregas se integraron con el PR #6); el equipo humano debe confirmar su estado. |
+| 4 | 10 Punto de venta | **Aprobado con observaciones** | 13/12/2026 | D-36, D-37 | 3/4 criterios completos; el 4.º (venta visible en K1 y K6) se cumple en datos y API, y la parte de pantalla la cierran 11 y 12. 4/4 criterios de fase. Escenario 13 cerrado; 12 cumplido en la parte de 10, se cierra con 11 y 12. Revisión en §9.7. Entrega `enviarVenta` para 13. |
+| 4 | 11 Traspasos y movimientos | **Aprobado con observaciones** | 13/12/2026 | D-38, D-39 | 4/4 criterios y 4/4 criterios de fase. Escenarios 14 y 16 cerrados; 12 cumplido en K6, solo falta K1 (12). Revisión en §9.8. Observaciones: texto del 409 provisional y encargo menor a 02 para M-TR-06 y M-TR-05 en F9 (D-39); textos A11-9 provisionales. |
+| 4 | 12 Dashboard (Informes) | **Aprobado con observaciones** | 13/12/2026 | D-40, D-41 | 4/4 criterios y 4/4 criterios de fase. Escenarios 8, 12 y 18 cerrados. Revisión en §9.9. Observaciones: A12-6 (periodos en días calendario) pendiente de confirmación del equipo humano; estilos de impresión y en línea temporales hasta que 05 y 03 publiquen sus clases (D-41a, b); registro de extensiones de API por 02 (D-41d); textos A12-10 provisionales. |
+| 4 | (cierre de fase) | **Pendiente** | 13/12/2026 | D-41c | Los 7 módulos están entregados. Falta que 05 haga la verificación final de enlaces (incluye los accesos directos de K1) y que el equipo humano confirme el estado de 06, 07 y 08 (ver la fila de 09). |
+| 5 | 13 Sincronización local | **Aprobado con observaciones** (segunda entrega) | 13/12/2026 | D-42 a D-46 | Primera entrega rechazada por el estándar visual (D-42). Corregido con C-0 de 02 (D-43) y C-1 a C-3 de 13. `npm test` 412/412, `npm run dev`, prueba sin conexión 26/26 y suite de QA `e19`, `e23` y `visual-recorrido` 27/27. Escenario 19 cerrado. Revisión en §9.11. Observaciones O-1 a O-8 (D-44, D-46). |
+| 6 | 14 QA | **Aprobado con observaciones** (regresión final) | 13/12/2026 | D-46, D-47 | 23/23 escenarios en ambos tamaños; `npm test` 414/414; e2e 150 pasan, 1 falla esperada y 0 fallos inesperados. D-001 a D-007 Verificados. **D-008 (Media, 05) abierto**; no bloquea. |
+| — | Entrega a `backend/01` | **Entregada** | 13/12/2026 | D-47 | `docs/reportes/entrega-a-backend.md`: reporte de QA, contratos vigentes, plan y pendientes P-01 a P-10 y H-1 a H-7. |
+| 7 | 15 Integrador | Pendiente | — | — | — |
 
 ### 9.1 Contratos publicados
 
@@ -395,3 +403,249 @@ Catálogo `/dev/componentes` a 360 y 1280 px (también a 768 y 1440 px y al impr
 **Pendientes con dueño (D-31):** C-3 para 04 (§9.4); D-27 para 03; clase `dd-fijo-sobre-barra-inferior` en `navegacion.css` para 05 antes de que 06 construya P3; indicador de sincronización de 13 en `parciales/sincronizacion/indicador.ejs`; paso 6 de 05 al cerrar la fase 4.
 
 **Siguiente paso:** se habilita la fase 4 con **06 Catálogo**.
+
+### 9.6 Revisión de 09 Administración (13/12/2026) — APROBADO con observaciones
+
+**Criterios de `agents/frontend/09-administracion.md`:**
+
+| Criterio | Estado | Verificación del orquestador |
+|---|---|---|
+| Escenario 9 (desbloqueo) | ✅ | Pruebas unitaria y de API: dos vencimientos → bloqueado; desbloqueo en K7 conserva el historial y el cliente vuelve a apartar. Recorrido en navegador del agente (capturas `clientes-desbloquear/desbloqueado-1280`). Con 07, el escenario queda **cerrado** |
+| Escenario 16 | ✅ (parte de 09) | Con `npm run dev`: desactivar la principal → 409 "La sucursal principal no se puede desactivar."; desactivar El Inge la saca de `?activas=1` y de `/catalogo`. Prueba unitaria: fuera de los destinos de F9, de "Trabajando en" y de empleados nuevos. Se **cierra con 11** (destinos en pantalla) |
+| Escenario 17 | ✅ | Con `npm run dev`: crear empleado → 201 con la temporal; el empleado entra y `redireccion` = `/cambiar-contrasena`. **Cerrado** |
+| Temporal una vez y nunca en texto plano | ✅ | La temporal no aparece en `GET /empleados`, en el HTML de K8 ni en el archivo de datos del simulado (solo el hash). Respuesta `no-store`; el modal la borra del DOM al cerrar (comprobación del agente en navegador) |
+| Empleado eliminado: no entra y su sesión abierta deja de funcionar | ✅ | Con `npm run dev`: DELETE → 204; su sesión abierta → 401; volver a entrar → 403 "Esta cuenta está desactivada." En simulado `revocarDeUsuario` devuelve 0; lo cubre la guardia de 04, que revisa `activo` en cada petición. La revocación real es de backend/04 |
+| "Agregar producto" abre el alta con la sucursal marcada | ✅ | Botón por sucursal → `/panel/inventario?nuevo=1&suc=<id>` (lo pinta el JS; prueba de API de `?nuevo=1&suc=3` y recorrido en navegador con Her-Vaz marcada) |
+| **Fase:** `npm run dev` arranca | ✅ | Simulado en `PUERTO=3109`; salud `ok`; K7, K8 y K9 = 200 para el admin; sin sesión → 401 "Solo personal" |
+| **Fase:** `npm test` sin errores | ✅ | 322/322 en 3 ejecuciones seguidas (294 antes de 09; 28 pruebas nuevas) |
+| **Fase:** reporte en el formato acordado | ✅ | `docs/reportes/frontend-09-administracion.md`: pantallas con 23 capturas (360 y 1280 px, texto al 130 %), casos de uso, endpoints y pruebas |
+| **Fase:** estándar visual | ✅ con observación | Tema y componentes de 03, estados de carga, vacío y error en las 3 pantallas, sin desplazamiento horizontal a 360 px, sin emojis. 3 estilos en línea (D-34, A09-8) |
+| **Reglas:** territorio y dependencias | ✅ | Solo archivos nuevos del módulo `administracion`, su reporte y sus capturas. Sin dependencias nuevas; `package-lock.json` quedó sin cambios |
+| **Reglas:** CSP | ✅ | 0 `<script>` en línea en K7–K9; todo el JS en `/js/administracion/` |
+| **Reglas:** reglas de negocio solo en el dominio | ✅ | Usa F10, F11, `desbloquear`, `revisarVencimientos` y `generarContrasenaTemporal`; no copia reglas |
+| **Reglas:** todo texto visible sale de la especificación | ✅ con observación | Textos literales de la §8.2 y la §10; los que no existen se aprueban como extensión **provisional** (D-34) |
+| **Reglas:** cambios de contrato registrados | ⚠️ | Extensiones compatibles de API no anotadas en `CAMBIOS.md`; las registra 02 (D-35) |
+
+**Observaciones (no bloquean):**
+- O-1: Textos fuera de la §10 pendientes del equipo humano (D-34).
+- O-2: 3 estilos en línea hasta que 03 publique `.dd-fila-formulario` y el giro de `.dd-desplegable__icono`; después, 09 los reemplaza (D-34).
+- O-3: Registro de las extensiones de API por 02 (D-35).
+- O-4: Revocación real de sesiones al eliminar o restablecer: backend/04 en PostgreSQL. Si el admin restablece su propia contraseña, perderá su sesión.
+- O-5: `/panel/informes` (pantalla inicial del admin) responde 404 hasta que 12 entregue.
+- O-6: La entrega no está en commit; la sube el equipo humano.
+
+**Escenarios:** 9 y 17 cerrados; 16 pendiente de la parte de 11.
+
+**Siguiente paso:** se habilita **10 Punto de venta**.
+
+### 9.7 Revisión de 10 Punto de venta (13/12/2026) — APROBADO con observaciones
+
+**Criterios de `agents/frontend/10-punto-de-venta.md`:**
+
+| Criterio | Estado | Verificación del orquestador |
+|---|---|---|
+| Escenarios 12 y 13 (el 13 en simulado con dos peticiones simultáneas) | ✅ 13 / ✅ 12 (parte de 10) | 13: prueba de API con servidor real y dos sesiones HTTP simultáneas → `[201, 409]`, existencia 0, una venta y un movimiento; además 20 ventas concurrentes sobre 5 pares en el caso de uso. 12: prueba unitaria y de API de 2 modelos (existencias, folio `V-`, `origen` Mostrador, total con precios del servidor, un movimiento `Venta` por partida, aparece en `informes.totalesVentas` y `corteDeCaja`); recorrido real con `npm run dev` (folio `V-000001`, total 899 con `precio: 1` manipulado). **Cerrado el 13**; el 12 se cierra con 11 y 12 |
+| La venta aparece en Informes (12) y Movimientos (11) | ⚠️ parcial, no imputable a 10 | Datos y API: `GET /ventas` del admin devuelve la venta; los movimientos `Venta` existen en el repositorio (prueba). K1 y K6 aún no existen: la verificación en pantalla pasa a 11 y 12 (§9, filas de 11 y 12) |
+| Nunca existencias negativas ni ventas parciales | ✅ | Descuento atómico dentro de `ejecutarIdempotente` (`registrar-venta.js`); pruebas de M-VE-02 sin cambios (existencias, folio, venta y movimientos), agrupado 2 + 2 que rebasa, concurrencia. Con `npm run dev`: 999 pares → 409 M-VE-02 con modelo y talla en `campos.partidas` |
+| El ticket no se pierde ante un error del servidor | ✅ | Código de `punto-de-venta.js` revisado: el ticket solo se vacía tras éxito o venta pendiente. Captura `k3-conflicto-1280` (M-VE-02 real con el ticket conservado); sin red, 5xx y sesión vencida conservan el ticket (A10-14) |
+| Proceso: casos de uso con las 7 pruebas pedidas | ✅ | 2 modelos, agrupado, insuficiente sin parciales, folios consecutivos, idempotencia, vendedor en otra sucursal y precio manipulado: todas presentes y en verde |
+| Proceso: teclado, 360 y 1280 px | ✅ | Recorrido Playwright del agente (44/44) y capturas a 1280, 360 y 360 al 130 % revisadas: dos columnas, ticket fijo, botón flotante, sin desborde |
+| Entregable: `enviarVenta` para 13 | ✅ | `/js/punto-de-venta/enviar-venta.js` = 200; firma y envoltura (`envolverEnviarVenta`) documentadas en el reporte §6 |
+| **Fase:** `npm run dev` arranca | ✅ | Simulado en `PUERTO=3123` con variables de entorno temporales (sin `.env`, D-19); salud `ok`; K3 = 200 para el vendedor; sin sesión → 401, como K2 y K4 |
+| **Fase:** `npm test` sin errores | ✅ | 350/350 en 3 ejecuciones seguidas (322 antes de 10; 28 nuevas) |
+| **Fase:** reporte en el formato acordado | ✅ | `docs/reportes/frontend-10-punto-de-venta.md` con 12 capturas, casos de uso, endpoints, pruebas y firma de `enviarVenta` |
+| **Fase:** estándar visual | ✅ con observación | Tema de la §13 y componentes de 03; esqueleto, vacío y error con "Reintentar"; Material Symbols; sin emojis; sin desborde a 360 px. Estilos en línea mínimos (A10-10, D-37) |
+| **Reglas:** territorio y dependencias | ✅ | Solo archivos nuevos del módulo `punto-de-venta`, su reporte y sus capturas; ningún archivo existente modificado; sin dependencias nuevas |
+| **Reglas:** reglas de negocio solo en el dominio | ✅ | Usa `validarVenta` (F13), `agruparPartidas`, `construirPartidas`, `totalTicket`, `disponiblesConTicket`, `exigir`, `siguienteFolio`, `registrarMovimientos` |
+| **Reglas:** todo texto visible sale de la especificación | ✅ con observación | Textos literales de la §8.2 y M-VE-01/02. Extensiones provisionales en D-37 (confirmación de cambio de sucursal, botón flotante, aviso de sesión vencida con el ticket conservado, 404 "No encontramos el modelo <SKU>.") |
+| **Reglas:** cambios de contrato registrados | ⚠️ | Códigos de error adicionales sin anotar en `CAMBIOS.md`; los registra 02 junto con D-35 (D-37) |
+
+**Observaciones (no bloquean):**
+- O-1: Textos fuera de la especificación, pendientes del equipo humano (D-37). Si se rechaza el 404 del SKU, 10 lo cambia por M-GEN-09.
+- O-2: Estilos en línea hasta que 03 publique `.dd-flotante--extendido`, `.dd-columna-fija` y `.dd-desplazable-lg`; después, 10 los reemplaza (D-37).
+- O-3: Registro de los códigos de error nuevos por 02 (D-37).
+- O-4: La parte de pantalla del criterio 2 y del escenario 12 la cierran 11 (K6) y 12 (K1).
+- O-5: `/panel/informes` (pantalla inicial del admin y del encargado) sigue en 404 hasta que 12 entregue.
+- O-6: La entrega no está en commit; la sube el equipo humano.
+
+**Escenarios:** 13 cerrado; 12 cumplido en la parte de 10, se cierra con 11 y 12.
+
+**Siguiente paso:** se habilita **11 Traspasos y movimientos**.
+
+### 9.8 Revisión de 11 Traspasos y movimientos (13/12/2026) — APROBADO con observaciones
+
+**Criterios de `agents/frontend/11-traspasos-movimientos.md`:**
+
+| Criterio | Estado | Verificación del orquestador |
+|---|---|---|
+| Escenario 14 de la §15 | ✅ | Prueba unitaria, prueba de API y recorrido HTTP propio con el servidor real: `T-000001` Don David → Her-Vaz (Don David 8 → 6, En tránsito); vendedor de El Inge → 403; con "Trabajando en" Her-Vaz → 200 Recibido (Her-Vaz 3 → 5); doble recepción → 409; `T-000002` cancelado por el encargado (el vendedor en Her-Vaz → 403) y el par regresa al origen. **Cerrado** |
+| Suma de pares en sucursales + en tránsito constante | ✅ | Prueba de invariante del agente (incluye envío rechazado) y medición propia: 11 pares en cada paso (envío, recepción, envío, cancelación) |
+| Cada movimiento muestra quién, rol, sucursal base, dónde, destino y quién recibe | ✅ | `GET /movimientos` devuelve `nombre`, `rol`, `sucursalBase`, `sucursal`, `destino`, `recibe`; tarjeta K6 revisada en `k6-360` y `k6-1280` |
+| Filtros de Movimientos combinados y en la URL | ✅ | Prueba de API y de página (filtros de la URL preseleccionados); `?tipo=Traspaso&sucursal=Her-Vaz` → 4 registros (coincide por destino); valores desconocidos ignorados; capturas `k6-filtros-1280`/`k6-vacio-1280` |
+| Proceso: pruebas pedidas (envío, recepción con talla nueva, cancelación, permisos, doble recepción, destino inactivo) | ✅ | Las 6 presentes y en verde; además concurrencia de envíos |
+| Proceso: carga, vacío y error; 360 y 1280 px | ✅ | Esqueleto, vacío ("Aún no hay traspasos." / "No hay movimientos con ese filtro.") y error M-GEN-05 con "Reintentar"; 15 capturas revisadas, sin desborde a 360 px ni al 130 % |
+| Proceso: K6 muestra registros de Inventario, Apartados y Punto de venta | ✅ | Prueba unitaria con los cuatro orígenes; captura `k6-360` con "Venta en mostrador" (escenario 12) |
+| Solo lectura en K6 | ✅ | Sin botones de edición; `POST /movimientos` → 404; el módulo solo exporta la consulta |
+| **Fase:** `npm run dev` arranca | ✅ | Simulado en `PUERTO=3127` con variables de entorno temporales (sin `.env`, D-19); salud `ok`; K5 sin sesión → 401 |
+| **Fase:** `npm test` sin errores | ✅ | 377/377 en 3 ejecuciones seguidas (350 antes; 27 nuevas) |
+| **Fase:** reporte en el formato acordado | ✅ | `docs/reportes/frontend-11-traspasos-movimientos.md` con 15 capturas, casos de uso, endpoints y pruebas |
+| **Fase:** estándar visual | ✅ con observación | Tema §13, componentes de 03, insignias por estado (§7.2) y por tipo (§7.3), Material Symbols, sin emojis. Ver O-3 |
+| **Reglas:** territorio y dependencias | ✅ | Solo archivos nuevos en `traspasos` y `movimientos`, su reporte y sus capturas; 0 archivos existentes modificados; sin dependencias nuevas; sin estilos ni scripts en línea |
+| **Reglas:** reglas de negocio solo en el dominio | ⚠️ no imputable | Usa `F9`, `puedeRecibir`, `puedeCancelar`, `firma`, `exigir`, `registrarMovimiento`, `siguienteFolio`. Dos parches locales (`validarNuevoEnvio` para M-TR-05 y `exigirEnTransito` con el texto del 409) cubren huecos del dominio; los corrige 02 (D-39) |
+| **Reglas:** todo texto visible sale de la especificación | ✅ con observación | Textos literales de K5, K6, F9 y M-TR-01…05. Textos propios A11-9 y el 409 (A11-1), provisionales (D-39) |
+| **Reglas:** cambios de contrato registrados | ⚠️ | El texto del 409 difiere de `api.md` (M-TR-06); lo registra 02 (D-39) |
+
+**Observaciones (no bloquean):**
+- O-1: El texto del 409 ("Este traspaso ya fue …") es provisional. 02 alinea M-TR-06, `api.md` y `CAMBIOS.md` (D-39).
+- O-2: Encargo menor a 02: F9 debe responder M-TR-05 en `pares.maximo`. Después, 11 quita `validarNuevoEnvio`/`validarF9` y su `exigirEnTransito` local (D-39).
+- O-3: A 1280 px, en la rejilla de dos columnas, el marcador "Selecciona destino" se corta. En `k5-enviado-1280`, la tarjeta nueva se ve sobre el contador "n en tránsito" durante su animación de entrada; en reposo se ve bien (`k5-admin-1280`). Si QA (14) lo reporta, 11 lo ajusta.
+- O-4: Textos A11-9 pendientes del equipo humano.
+- O-5: La entrega no está en commit; la sube el equipo humano.
+
+**Escenarios:** 14 y 16 cerrados; 12 cumplido en K6 (10 y 11), se cierra con 12 (K1).
+
+**Siguiente paso:** se habilita **12 Dashboard (Informes)**.
+
+### 9.9 Revisión de 12 Dashboard (Informes) (13/12/2026) — APROBADO con observaciones
+
+**Criterios de `agents/frontend/12-dashboard.md`:**
+
+| Criterio | Estado | Verificación del orquestador |
+|---|---|---|
+| Escenario 8 de la §15 (corte de caja) | ✅ | Prueba unitaria, prueba de API y recorrido HTTP propio con el servidor real. `AP-000001` ($1,199) con anticipo de $180: "Productos en apartado" = 1 y "Dinero vendido hoy" no cambia. La entrega cobra solo el saldo (`V-000003` $1,019). En el corte aparecen "Venta · Efectivo" y "Anticipo · Transferencia". **Cerrado** |
+| Escenario 18 de la §15 (CSV y PDF) | ✅ | CSV de 30 días por HTTP: `text/csv; charset=utf-8`, `Content-Disposition` con `reporte-ventas-2026-12-13.csv`, BOM, `\r\n` y acentos correctos. En la captura `k1-impresion` el PDF solo muestra el encabezado "Zapatería Don David — Reporte de ventas", la línea, los totales y el ranking, sin barra ni controles. **Cerrado** (QA lo repite en e2e) |
+| Ninguna gráfica en la pantalla | ✅ | Todo son tablas y listas; prueba de página y capturas. El ícono `bar_chart` del título es un ícono, no una gráfica |
+| Los totales cuadran (corte = ventas del día + anticipos del día) | ✅ | Medición propia: $2,997 = $2,817 + $180; prueba de invariante del agente; captura `k1-admin-1280` ($27,900 = $27,435 + $465) |
+| El encargado nunca ve datos de otra sucursal | ✅ | Encargado en Don David con una venta en Her-Vaz el mismo día: ni el resumen (corte, ventas del día y stock crítico) ni el CSV contienen Her-Vaz; pruebas unitarias, de API y de página |
+| Proceso: pruebas con reloj fijo (hoy/ayer, anticipo, apartado vencido, stock con 0 y 4 pares, encargado, empate) | ✅ | Todas presentes y en verde, incluido el borde de medianoche en México |
+| Proceso: carga, vacío, error; tablas como tarjetas en celular; impresión | ✅ | Capturas `k1-cargando`, `k1-vacio`, `k1-error` (M-GEN-05 con "Reintentar"), `k1-admin-360` (tarjetas, sin desborde) e `k1-impresion` |
+| Reporte: indicadores definidos para backend/07 | ✅ | §5 del reporte, con una consulta del puerto por indicador y el invariante del corte |
+| **Fase:** `npm run dev` arranca | ✅ | Simulado; `/` → 200; K1 y `/api/v1/informes/resumen` sin sesión → 401 |
+| **Fase:** `npm test` sin errores | ✅ | 398/398 (377 antes; 21 nuevas) |
+| **Fase:** reporte en el formato acordado | ✅ | `docs/reportes/frontend-12-dashboard.md` con 12 capturas, casos de uso, endpoints, ejemplo de CSV, definiciones y pruebas |
+| **Fase:** estándar visual | ✅ con observación | Tema de la §13, componentes de 03, Material Symbols, sin emojis. Ver O-2 |
+| **Reglas:** territorio y dependencias | ✅ | Solo archivos nuevos en `informes`, su reporte y sus capturas; 0 archivos existentes modificados; sin dependencias nuevas |
+| **Reglas:** reglas de negocio solo en el dominio | ✅ | Usa `rangoPeriodo`, `leerPeriodo`, `exigirPantalla`, `revisarVencimientos` y `RepositorioInformes`; la vista no calcula |
+| **Reglas:** todo texto visible sale de la especificación | ✅ con observación | Textos literales de K1 y de la definición del agente. Los de A12-10 son provisionales (D-41) |
+| **Reglas:** cambios de contrato registrados | ⚠️ | Campos adicionales que no rompen nada (`generado`, `fecha`, `linea`, `desde`, `hasta`); los registra 02 (D-41d) |
+
+**Observaciones (no bloquean):**
+- O-1: A12-6. Los periodos de 7 y 30 días son días calendario completos, según `rangoPeriodo` del dominio. Falta la confirmación del equipo humano (D-41).
+- O-2: El bloque `<style media="print">` y los dos `style` en línea son temporales. Se quitan cuando 05 oculte la barra al imprimir (D-41a) y 03 publique sus clases (D-41b).
+- O-3: 02 registra las extensiones de la API (D-41d).
+- O-4: Los textos de A12-10 están pendientes del equipo humano.
+- O-5: La entrega no está en commit; la sube el equipo humano.
+
+**Escenarios:** 8, 12 y 18 cerrados. Con esto, todos los escenarios de la fase 4 tienen responsable cerrado.
+
+**Siguiente paso:** se cierra la fase 4 cuando 05 termine la verificación final de enlaces (D-41c). **13 Sincronización local** queda habilitado si el equipo humano confirma que 07 Apartados está aprobado.
+
+### 9.10 Revisión de 13 Sincronización local (13/12/2026) — RECHAZADO, corrección acotada
+
+**Verificación propia del orquestador:**
+- `npm test`: 411/411.
+- `npm run dev`: arranca en modo simulado. `/` → 200; `/sw.js` y `/js/sincronizacion/indicador.js` se sirven como JavaScript; `/panel/sin-conexion` sin sesión → 401; `POST /api/v1/sincronizacion` sin sesión → 401 `no_autenticado`. El servidor sigue vivo a los 30 s; el "app crashed" de nodemon solo aparece al detenerlo con `timeout`.
+- `node pruebas/api/sincronizacion/navegador-sin-conexion.mjs`: 24/24 con Chrome (1280 y 360 px).
+- Diagnóstico de fuentes con Playwright: sin SW cargan Montserrat y Material Symbols. Con la página controlada, `cargadas: []` y `requestfailed` en las dos hojas de `fonts.googleapis.com` (`net::ERR_FAILED`). La CSP de `/sw.js` incluye `connect-src 'self'`.
+
+**Criterios de `agents/frontend/13-sincronizacion-local.md`:**
+
+| Criterio | Estado | Verificación |
+|---|---|---|
+| Escenario 19 de la §15 | ✅ | En navegador: venta sin red con `V-PEND-1`, sincronización única con el folio definitivo y conflicto por existencia. Por API: reenvío y dos reenvíos simultáneos dejan una sola venta |
+| Ninguna operación se aplica dos veces aunque se reenvíe | ✅ | Pruebas unitarias, de API en paralelo y en navegador; el servidor usa el mismo caso de uso con `ejecutarIdempotente` |
+| Los errores de validación nunca se encolan; solo los de red | ✅ | `esFallaDeRed` descarta todo error con estado HTTP; los 4xx y 5xx llegan a la pantalla |
+| El sitio público no queda bajo el Service Worker | ✅ | Alcance `/panel/`; en `/catalogo` no hay controlador (Playwright) |
+| Proceso: caso de uso y endpoint con pruebas (lote mixto, reenvío, existencia insuficiente, usuario distinto) | ✅ | 8 unitarias y 5 de API |
+| Proceso: cola, envoltorio y sincronizador conectados a K3 y K4 | ✅ con observación | K3 con `envolverEnviarVenta`; K4 con una envoltura de `fetch` temporal (D-44c) |
+| Proceso: SW y página "Sin conexión" | ❌ | Funcionan sin red, pero **rompen las fuentes con red** (C-1) |
+| Proceso: prueba con Playwright sin conexión | ✅ con observación | 24/24, pero no comprueba las fuentes. Por eso no detectó el defecto (C-2) |
+| Reporte: tabla del flujo, archivos, endpoint, pruebas y limitaciones | ✅ con observación | Completo, pero §4 atribuye los íconos rotos al entorno (C-3) |
+| **Fase:** `npm run dev` arranca | ✅ | — |
+| **Fase:** `npm test` sin errores | ✅ | 411/411 (398 antes; 13 nuevas) |
+| **Fase:** reporte en el formato acordado | ✅ | `docs/reportes/frontend-13-sincronizacion-local.md` + 14 capturas |
+| **Fase:** estándar visual en celular y escritorio | ❌ | Íconos como texto y sin Montserrat en todo el panel controlado por el SW (capturas de 13 frente a las de 10) |
+| **Reglas:** territorio, dependencias, CSP sin scripts en línea | ✅ | Solo archivos nuevos en su territorio (D-08); sin dependencias; script externo; sin `style` ni `onclick` |
+| **Reglas:** reglas de negocio solo en el dominio | ✅ | El apartado optimista usa `aplicarAnticipo`, `extenderPlazo` y `accionesPermitidas` del dominio |
+| **Reglas:** todo texto visible sale de la especificación | ⚠️ | Hay textos provisionales (D-44) |
+
+**Encargo de corrección** (en este orden):
+
+- **C-0 · 02 Arquitecto (D-43).**
+  - En `directivasCsp` de `src/app.js`, `connectSrc` pasa a `["'self'", 'https://fonts.googleapis.com', 'https://fonts.gstatic.com']`.
+  - Agregar una prueba en `pruebas/api/arquitectura/` que lea el encabezado CSP de `/sw.js` y compruebe esos dos orígenes en `connect-src`.
+  - Anotar el cambio en `docs/contratos/CAMBIOS.md`.
+- **C-1 · 13: el SW nunca debe empeorar el caso con red.**
+  - Con C-0 aplicado, comprobar que la precarga de `FUENTES_CSS` se completa y que las fuentes cargan en una página controlada.
+  - En `cachePrimero` de `sw.js`, si una petición a otro origen no está en caché y el `fetch` del worker falla, debe responder con el resultado de un segundo intento (`fetch(request)` sin modificar), no con `Response.error()`. Si también falla, entonces sí con error.
+  - Cuidar las peticiones `no-cors` de las hojas (`<link>` sin `crossorigin`): guardar la respuesta opaca o la `cors`, pero que la página la acepte.
+- **C-2 · 13: prueba que detecte el defecto.** En `navegador-sin-conexion.mjs`, en cada ancho:
+  - con red y página controlada: `document.fonts.check('24px "Material Symbols Rounded"')` es `true`, Montserrat aparece entre las fuentes `loaded` y no hay `requestfailed` hacia `fonts.googleapis.com` ni `fonts.gstatic.com`;
+  - sin red, tras `reload()` de K3: Material Symbols sigue cargada (desde la caché del SW).
+  - Repetir las 14 capturas con `--capturas`: los íconos deben verse como íconos.
+- **C-3 · 13: reporte.** Corregir §4 (la causa de los íconos rotos era el SW y no el entorno), agregar las comprobaciones de fuentes al conteo y anotar la corrección en una sección "Corrección (D-42)". `npm test` y la prueba de Playwright deben seguir sin errores.
+
+**Observaciones (no bloquean; dueños en D-44):**
+- O-1: doble toast en K4 sin red (07).
+- O-2: el aviso ámbar de K3 sigue en pantalla después de sincronizar (10).
+- O-3: la envoltura de `fetch` de K4 es temporal (07 y 13).
+- O-4: textos provisionales.
+- O-5: registros de contrato (02 y 05).
+- O-6: la prueba de Playwright pasa a `pruebas/e2e/` (14).
+- O-7: en desarrollo, el SW sirve `/js/**` primero desde la caché. Tras editar código del panel, hay que recargar dos veces o usar "Update on reload" en DevTools. Avisar al equipo.
+- O-8: la entrega no está en commit; la sube el equipo humano.
+
+**Escenario 19:** cumplido en lo funcional. Se cierra cuando se apruebe la corrección.
+
+**Siguiente paso (cumplido, ver §9.11):** primero 02 aplica C-0; después 13 aplica C-1 a C-3 y vuelve a entregar. La fase 6 (14 QA) no inicia hasta que 13 quede aprobado y se cierre la fase 4 (D-41c).
+
+### 9.11 Revisión de 13 Sincronización local, segunda entrega (13/12/2026) — APROBADO con observaciones
+
+**Verificación propia del orquestador:**
+- `npm test`: 412/412. Son 411 más la prueba de CSP de 02; las de 13 siguen pasando.
+- `npm run dev`: arranca en modo simulado. `/` → 200. `/sw.js` y `/js/sincronizacion/indicador.js` → 200 como JavaScript. La CSP de `/sw.js` trae `connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com`. `/panel/sin-conexion` sin sesión → 401 y `POST /api/v1/sincronizacion` sin sesión → 401. El "app crashed" de nodemon aparece solo al detenerlo con `timeout`.
+- `node pruebas/api/sincronizacion/navegador-sin-conexion.mjs`: 26/26 (13 a 1280 px y 13 a 360 px) y 0 errores de consola.
+- Suite de QA `npx playwright test e19 e23 visual-recorrido`: 27/27 en escritorio y celular. Antes fallaban 12 por D-002.
+- Capturas de 13 (`docs/reportes/capturas/frontend-13/`): íconos y Montserrat correctos con red y sin red (K3 y K4 sin conexión, cola en 360 px).
+- Alcance de los cambios: 13 solo tocó `sw.js` y `navegador-sin-conexion.mjs`, más su reporte, sus capturas y la línea `Estado` de D-002 por encargo. 02 solo tocó `src/app.js`, su prueba y `CAMBIOS.md`. Ambos dentro de su territorio.
+
+**Criterios de `agents/frontend/13-sincronizacion-local.md`:**
+
+| Criterio | Estado | Verificación |
+|---|---|---|
+| Escenario 19 de la §15 | ✅ | Prueba de 13 (26/26) y `e19` de QA en ambos tamaños |
+| Ninguna operación se aplica dos veces aunque se reenvíe | ✅ | Sin cambios en cola ni endpoint; pruebas unitarias, de API y de navegador siguen pasando |
+| Los errores de validación nunca se encolan; solo los de red | ✅ | Sin cambios; pruebas de 13 pasan |
+| El sitio público no queda bajo el Service Worker | ✅ | Alcance `/panel/`; `e19` de QA lo comprueba |
+
+**Encargo de corrección (§9.10):**
+
+| Encargo | Estado | Verificación |
+|---|---|---|
+| C-0 (02) | ✅ | CSP con los dos orígenes; prueba de la CSP de `/sw.js`; entrada en `CAMBIOS.md` |
+| C-1 (13) | ✅ | Manejador `fuentes()`: copia por URL con `ignoreVary`, segundo intento de red antes del error, y respuestas opacas solo para peticiones `no-cors`. `cachePrimero` queda solo para estáticos propios. La precarga de `FUENTES_CSS` se completa: la prueba comprueba las 2 hojas en caché |
+| C-2 (13) | ✅ | Con red y página controlada: Material Symbols y Montserrat cargadas, sin `requestfailed` a Google Fonts. Sin red, tras recargar K3, ambas siguen cargadas. 16 capturas, las 14 anteriores más 2 nuevas |
+| C-3 (13) | ✅ con observación | §4 corregida (tachada y explicada) y conteo actualizado; la sección se llama "Correcciones" por instrucción del equipo (D-46a) |
+
+**Criterios de fase:**
+
+| Criterio | Estado |
+|---|---|
+| `npm run dev` arranca | ✅ |
+| `npm test` sin errores | ✅ 412/412 |
+| Reporte en el formato acordado | ✅ |
+| Estándar visual en celular y escritorio | ✅ Antes fallaba (D-42); ahora el panel controlado por el SW conserva tema, Montserrat e íconos |
+
+**Observaciones (no bloquean):**
+- O-1 a O-7 de §9.10 siguen vigentes. En `k4-confirmar-sin-conexion-360` se ve el doble toast (O-1, dueño 07).
+- O-8 (D-46b): el commit `5514eb7` mezcla los cambios de 02 y 13. El reporte de 13 y el estado de D-002 siguen sin commit.
+- D-002 queda "Corregido". Solo QA lo marca "Verificado".
+
+**Escenario 19:** cerrado. **Fase 5:** cerrada.
+
+**Siguiente paso:**
+1. 05 hace la verificación final de enlaces para cerrar la fase 4 (D-41c).
+2. 04 aplica C-1 a C-3 de §9.4; eso corrige también D-003, D-004 y D-005 de QA.
+3. 08 corrige D-001 y 11 corrige D-006 (defectos de QA).
+4. 14 verifica las correcciones y repite la suite completa. Después el orquestador revisa la entrega de 14.
+

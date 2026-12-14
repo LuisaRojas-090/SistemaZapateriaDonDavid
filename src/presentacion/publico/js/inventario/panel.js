@@ -439,7 +439,7 @@ async function enviar(datos) {
     const fallidas = estado.puedeFotos ? await sincronizarFotos(r.producto.sku) : 0;
     bloquearModal(modal, false);
     cerrarModal(modal, 'guardado');
-    avisar(edicion.modo === 'edicion' ? 'Producto actualizado' : r.sumado ? 'Pares sumados al producto existente' : 'Producto agregado');
+    avisar(mensaje('productoGuardado'));
     if (fallidas) avisar(`${TEXTO_FOTO} (${fallidas} sin subir)`, 'advertencia');
     await recargar();
   } catch (e) {

@@ -1,0 +1,18 @@
+﻿"Zapatería Don David — Reporte de ventas"
+"Periodo","Últimos 30 días"
+"Sucursal","Todas las sucursales"
+"Generado","13/12/2026 22:26"
+"Vendido",3248
+"Tickets",3
+"Pares",3
+
+"MÁS VENDIDOS"
+"Posición","SKU","Modelo","Marca","Pares","Importe"
+1,"DD-1045","Mocasín Piel Clásico","Duran",2,1798
+2,"DD-1120","Bota Cincelada con Girasoles","Yukon",1,1450
+
+"VENTAS DEL PERIODO"
+"Folio","Fecha","Sucursal","SKU","Artículo","Talla","Cantidad","Subtotal","Forma de pago","Registró"
+"V-000003","13/12/2026 22:26","El Inge","DD-1045","Mocasín Piel Clásico",26,1,899,"Efectivo","Administrador"
+"V-000002","13/12/2026 22:26","Her-Vaz","DD-1120","Bota Cincelada con Girasoles",24,1,1450,"Efectivo","Administrador"
+"V-000001","13/12/2026 22:26","Don David","DD-1045","Mocasín Piel Clásico",25,1,899,"Efectivo","Administrador"

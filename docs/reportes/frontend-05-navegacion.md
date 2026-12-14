@@ -4,6 +4,7 @@
 **Rama:** `frontend-celeste`. Nada está en commit: todo queda como archivos nuevos para revisión.
 **Alcance de esta entrega:** pasos 1 a 5 del proceso de `agents/frontend/05-navegacion.md`. El paso 6 (verificación final de enlaces) se hace al cerrar la fase 4, cuando el orquestador avise.
 **Estado:** pasos 1–5 terminados. Hay 1 asunto de territorio y 3 encargos para otros agentes que debe decidir el orquestador (§8).
+**Paso 6 (13/12/2026):** terminado. No falta ninguna ruta y ninguna está mal protegida. Quedan observaciones V-1 a V-6 para el orquestador (§10).
 
 **Fuentes:**
 - `agents/frontend/05-navegacion.md`.
@@ -24,7 +25,7 @@
 | Un solo botón de accesibilidad por página, presente en todas | ✅ | Prueba "un solo botón de accesibilidad…" (panel, público, simple, 404, 403, solo personal) y medición en Edge |
 | Sin desplazamiento horizontal a 360 px; menú del panel con botón en < 1280 px | ✅ | §5 |
 | Teclado, foco visible y `aria-current` | ✅ | Orden de Tab (§5), "Saltar al contenido" visible al recibir el foco, foco dorado sobre las barras oscuras, `aria-current="page"` en barra, menú y barra inferior |
-| Verificación final de enlaces | ⏳ | Paso 6: al cerrar la fase 4 |
+| Verificación final de enlaces | ✅ (con observaciones) | Paso 6, §10: ninguna ruta faltante ni mal protegida; 4 observaciones de contrato y 1 pendiente propio (V-1 a V-6) |
 
 **Verificación:**
 - `npm test`: **226 de 226** pasan (196 anteriores + 30 nuevas: 7 unitarias y 23 de API). Una ejecución hecha mientras corría el navegador falló solo en la prueba de tiempos de 04 (`contrasenas.test.js`). Es el defecto conocido de D-24 (C-1), según D-28; la siguiente ejecución pasó completa.
@@ -147,4 +148,94 @@ Servidor en memoria con la semilla de pruebas (`crearContenedorDePrueba`, sin `.
 
 ## 9. Paso 6 (al cerrar la fase 4)
 
-Cuando el orquestador avise: recorrer con admin, encargado, vendedor, cliente y sin sesión todas las rutas de `rutas.md` §1 y los enlaces de §1.2. Comprobar que cada `/panel/*` use `requierePantalla` y `usarLayout('panel')`, que exista `?nuevo=1&suc=` en inventario, y reportar a cada dueño lo que falte.
+Cuando el orquestador avise: recorrer con admin, encargado, vendedor, cliente y sin sesión todas las rutas de `rutas.md` §1 y los enlaces de §1.2. Comprobar que cada `/panel/*` use `requierePantalla` y `usarLayout('panel')`, que exista `?nuevo=1&suc=` en inventario, y reportar a cada dueño lo que falte. **Hecho: ver §10.**
+
+## 10. Verificación final
+
+**Fecha:** 13/12/2026 · **Rama:** `frontend-maricruz`, después de `769de4e` (fase 4 completa: 06 a 12).
+**Resultado:** todas las rutas de `rutas.md` §1 existen, responden lo que pide el contrato con cada rol, usan el layout correcto y aparecen en el menú correcto. **No falta ninguna ruta y ninguna está mal protegida.** Quedan 4 observaciones de contrato y 1 pendiente propio (§10.5), y ninguno bloquea.
+
+### 10.1 Método
+
+- **Revisión de código:** cada `rutas.js` de los módulos. Las 9 rutas `/panel/*` llevan `requierePantalla('<clave>')` con la clave de `PANTALLAS`, y sus vistas llaman `usarLayout('panel')`. Las públicas usan `usarLayout('publico')` y las de error `usarLayout('simple')`.
+- **Recorrido real:** la app completa (`crearApp` con **todos** los módulos reales, semilla de pruebas en memoria, sin `.env`), servida en un puerto local y recorrida con `fetch` y la cookie de sesión de cada perfil: sin sesión, `cliente1`, `vendedor`, `encargado` y `admin`. Para cada ruta se comprobó lo siguiente:
+  - el estado HTTP y el destino de la redirección;
+  - el layout (`<body class="dd-layout-…">`) y que haya **un** botón de accesibilidad;
+  - en el panel: los enlaces de la barra y del menú, exactos y en el orden de la §4.1, `aria-current` en la pantalla activa y "Cerrar sesión" en la barra y en el menú;
+  - en el sitio público: "Entrar" sin sesión, "Panel" a la pantalla inicial del personal, "Cambiar contraseña" con sesión y la barra inferior.
+- **Enlaces de cada página:** se juntaron todos los `<a href>` internos de las páginas que respondieron 200 y se pidió cada uno con el mismo perfil (49, 39, 43, 47 y 50 enlaces distintos). **Ninguno responde 404 ni 5xx.**
+- **Casos de sesión:** contraseña temporal (las 10 rutas del panel × 3 roles del personal) y sesión vencida a los 31 min (sesión nueva por ruta, admin y cliente).
+- **Producción:** `/dev/componentes` y `/dev/navegacion/*` → 404.
+- `npm test`: **398 de 398** pasan.
+
+Los scripts del recorrido son temporales y no se agregan al proyecto: no son de mi territorio de pruebas y lo que cubren ya lo prueban `pruebas/api/navegacion` y las pruebas de cada módulo.
+
+### 10.2 Matriz de rutas por perfil
+
+| Ruta | Sin sesión | Cliente | Vendedor | Encargado | Admin |
+|---|---|---|---|---|---|
+| `/` · `/catalogo` · `/producto/:sku` (con y sin `?suc`) | 200 público | 200 público | 200 público | 200 público | 200 público |
+| `/producto/NO-EXISTE` · ruta inexistente | 404 simple | 404 simple | 404 simple | 404 simple | 404 simple |
+| `/apartar/:sku` (con y sin `?talla&suc`) · `/mis-apartados` | 200 público (tarjeta de guardia, D-13) | 200 público | 200 público (tarjeta "personal") | 200 público (tarjeta "personal") | 200 público (tarjeta "personal") |
+| `/iniciar-sesion` · `/crear-cuenta` | 200 simple¹ | 303 → `/catalogo` | 303 → `/panel/punto-de-venta` | 303 → `/panel/informes` | 303 → `/panel/informes` |
+| `/cambiar-contrasena` | 303 → `/iniciar-sesion?siguiente=%2Fcambiar-contrasena` | 200 simple¹ | 200 simple¹ | 200 simple¹ | 200 simple¹ |
+| `/panel` | 401 solo personal | 401 solo personal | 303 → `/panel/punto-de-venta` | 303 → `/panel/informes` | 303 → `/panel/informes` |
+| `/panel/informes` · `/panel/inventario` (y `?nuevo=1&suc=1`) | 401 | 401 | **403** acceso denegado | 200 panel | 200 panel |
+| `/panel/punto-de-venta` · `/apartados` · `/movimientos` · `/traspasos` | 401 | 401 | 200 panel | 200 panel | 200 panel |
+| `/panel/clientes` · `/empleados` · `/sucursales` | 401 | 401 | **403** | **403** | 200 panel |
+| `POST /cerrar-sesion` | — | 303 → `/` | 303 → `/iniciar-sesion` | 303 → `/iniciar-sesion` | 303 → `/iniciar-sesion` |
+| `/dev/componentes` · `/dev/navegacion/publico` · `/simple` | 200 (fuera de producción) | 200 | 200 | 200 | 200 |
+| `/dev/navegacion/panel` | 401 | 401 | 200 panel | 200 panel | 200 panel |
+
+¹ Con el layout provisional de 04 (V-1), no con `usarLayout('simple')`. Tienen un solo botón de accesibilidad, que es flotante.
+
+Después de "Cerrar sesión", `/panel` vuelve a responder 401 con los 3 roles del personal. En producción, `/dev/*` responde 404.
+
+**Contraseña temporal:** `/panel` y las 9 pantallas → 303 a `/cambiar-contrasena` con admin, encargado y vendedor (30 de 30).
+**Sesión vencida:** `/panel`, las 9 pantallas y `/cambiar-contrasena` → 303 a `/iniciar-sesion?expirada=1&siguiente=<ruta>` (M-AUT-09) con admin y con cliente. `/mis-apartados` y `/apartar/:sku` → 200 con la tarjeta de guardia (V-4).
+
+### 10.3 Menús
+
+| Rol | Barra (≥ 1280 px) y menú (< 1280 px), en orden | ¿Coincide con §4.1? |
+|---|---|---|
+| admin | Informes · Inventario · Punto de venta · Apartados · Movimientos · Traspasos · Clientes · Empleados · Sucursales | ✅ en sus 9 pantallas |
+| encargado | Informes · Inventario · Punto de venta · Apartados · Movimientos · Traspasos | ✅ en sus 6 pantallas |
+| vendedor | Punto de venta · Apartados · Movimientos · Traspasos | ✅ en sus 4 pantallas |
+| cliente / sin sesión | Sin menú del panel. Barra pública: Inicio · Catálogo · Mis apartados; barra inferior: Inicio · Catálogo · Apartados · Cuenta | ✅ |
+
+En cada pantalla del panel, el enlace propio lleva `aria-current="page"`. Ningún rol ve un enlace a una pantalla que le responda 403.
+
+### 10.4 Enlaces que ponen los módulos (`rutas.md` §1.2)
+
+| Enlace | Dónde | Resultado |
+|---|---|---|
+| K9 "Agregar producto" → `/panel/inventario?nuevo=1&suc=<id>` | `js/administracion/sucursales.js:74` (lo pinta el navegador) | ✅ La ruta responde 200 a admin y encargado y 403 al vendedor. `abrirAlta()` de 08 (`inventario/modelos-vista.js:37`) abre el alta y marca la sucursal si el usuario la maneja |
+| K9 "Agregar a sucursales" → `/panel/inventario?nuevo=1` | `sucursales.ejs:20` | ✅ |
+| Tarjeta de producto → `/producto/:sku?suc=…` | `componentes/tarjeta-producto.ejs` | ✅ 200. El `suc` lleva el **nombre** de la sucursal (V-3) |
+| P3 → `/apartar/:sku?talla=N&suc=…` | `detalle.ejs` / `js/catalogo/seleccion.js:64` | ✅ 200. `suc` lleva el **nombre** (V-3) |
+| P4 → "Ver mis apartados" | `apartar.ejs:36` y `:120` | ✅ `/mis-apartados` |
+| K1 accesos directos | `informes/modelos-vista.js:57` | ✅ Punto de venta, Apartados, Traspasos e `inventario?nuevo=1`, filtrados con `puedeVerPantalla`. "Descargar CSV" → `/api/v1/informes/reporte.csv` responde 200 |
+| Páginas de error: Inicio · Catálogo · "Ir a mi pantalla" | 05 | ✅ |
+
+### 10.5 Faltantes y observaciones para el orquestador
+
+| # | Para | Asunto | ¿Bloquea? |
+|---|---|---|---|
+| V-1 | **04** (ya registrado como C-3 en D-31a) | P6, P7 y P8 siguen con `_simple-inicio.ejs` / `_simple-fin.ejs` y no con `usarLayout('simple')`. Funcionan (estados, redirecciones y un solo botón de accesibilidad correctos), pero duplican el `<head>` y no muestran el toast común. | No |
+| V-2 | **05** (pendiente propio, D-31c / D-32) | Falta la clase `dd-fijo-sobre-barra-inferior` en `navegacion.css`. 06 usa un respaldo en `js/catalogo/detalle.js` (calcula `bottom` con JS). No lo agregué en este paso porque la instrucción fue solo verificar; pido autorización para cerrarlo y para que 06 cambie después a la clase. | No |
+| V-3 | **05** (contrato) con **06** | `rutas.md` §1.2 dice `?suc=<id>`, pero la tarjeta de producto y P3 → P4 mandan el **nombre** de la sucursal (`?suc=Don%20David`) y K9 manda el id. Los tres receptores (P3, P4 y K2) aceptan los dos, así que nada se rompe. Propuesta: `rutas.md` v1.1 dice "`suc` = id o nombre de la sucursal" y se anota en `CAMBIOS.md`. | No |
+| V-4 | **05** (contrato) con **07** | `rutas.md` §2, fila "Sin sesión en ruta de cliente → 303", no aplica a `/apartar/:sku` ni a `/mis-apartados`: usan `requiereCliente`, que no corta (D-13), y responden 200 con la tarjeta de guardia (sin sesión, personal o sesión vencida). Es el comportamiento aprobado; falta aclararlo en la tabla (v1.1). | No |
+| V-5 | **07** (contrato) | La ruta `/apartar` **sin SKU** (P4, "Elige primero un modelo.") existe y no está en `rutas.md` §1. Propuesta: agregarla en la v1.1 (público, layout `publico`, dueño 07). | No |
+| V-6 | **13** (fase 5) | La página "Sin conexión" y `parciales/sincronizacion/indicador.ejs` aún no existen. Son de la fase 5, así que no cuentan como faltante de la fase 4. Al cerrar la fase 5 se repite el recorrido. | No |
+
+V-3, V-4 y V-5 son cambios a mi contrato. No los apliqué: según `rutas.md`, todo cambio se pide al orquestador y se anota en `CAMBIOS.md`. Si se aprueban, publico `rutas.md` v1.1 con los tres juntos.
+
+## Correcciones
+
+| Defecto | Problema | Corrección | Archivo |
+|---|---|---|---|
+| D-007 (Alta) | A 1280 px, con Montserrat cargada, la lista de 9 enlaces del admin medía 759 px y el `<nav>` 753 px. `panel.js` detectaba el desborde y pasaba la barra a modo "Menú", contra la §13.4 y el escenario 22. A 1440 px cabía sin holgura (913/913). No se veía antes porque D-002 dejaba el panel con la fuente del sistema. | Solo en el rango 1280–1535 px, donde la barra ya se compacta: sin espacio entre enlaces (`gap: 0`; los separa su relleno de 0.3125rem por lado) y relleno lateral de la fila de 1rem a 0.75rem. Se ganan 24 px (16 de la lista y 8 de la columna del `<nav>`), unos 18 px de holgura a 1280 px. No cambian los enlaces, su orden, el subrayado activo ni el área táctil (`--dd-alto-control`). Con texto al 130 % sigue el respaldo a modo "Menú", que es el comportamiento previsto. Por encima de 1535 px y por debajo de 1280 px no cambia nada. | `src/presentacion/publico/css/navegacion.css` |
+
+Verificación:
+- `npx playwright test e22 e21` (pruebas de QA, solo ejecutadas): 17 pasan y 3 se omiten por diseño. Entre ellas pasa "E22 · panel: 'Menú' debajo de 1280 px y enlaces en la barra a partir de 1280 px" (admin a 1280 y 1440 px), y también el texto al 130 % en 360 y 1280 px sin desplazamiento horizontal.
+- `npm test`: 414 pruebas, 414 pasan, 0 fallan.

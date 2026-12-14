@@ -1,0 +1,185 @@
+<%#
+  K1 Informes (agente 12, §8.2). Locales: k1 (vistaInformes), textosK1, rellenarK1, filasK1, reglasPeriodo (F12), datosJson.
+  Todo en tablas y listas, SIN gráficas. Se pinta completo en el servidor; /js/informes/informes.js cambia el periodo
+  del reporte sin recargar, conecta "PDF" y limita "Ventas realizadas hoy" a 20 filas visibles en escritorio.
+  Al imprimir (PDF) solo sale el reporte: lo demás lleva .dd-no-imprimir y el bloque de estilos oculta la barra.
+-%>
+<%
+  const _t = textosK1;
+  const _r = k1.resumen;
+  const _rep = k1.reporte;
+  const _f = ui.formato;
+  const _boton = (o) => include('../../componentes/boton', Object.assign({ texto: null, variante: 'primario', tamano: 'normal', icono: null, iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: {} }, o));
+  const _icono = (nombre) => include('../../componentes/icono', { nombre, clase: '', etiqueta: null, relleno: false });
+  const _tabla = (o) => include('../../componentes/tabla-responsiva', Object.assign({ columnas: [], filas: [], titulo: null, acciones: null, etiquetaAcciones: null, pie: null, vacio: null, id: null, clase: null }, o));
+  const _insigniaPares = (n) => '<span class="dd-insignia dd-insignia--peligro">' + ui.escapar(_f.pares(n)) + '</span>';
+-%>
+<% usarLayout('panel', { titulo: _t.titulo, pantalla: 'informes' }) %>
+<% agregarScript('/js/informes/informes.js') %>
+<% bloque('estilos', '<style media="print">.dd-barra,.dd-barra-inferior,a[href="#contenido"]{display:none!important}main{padding-top:0!important}[data-dd-ventas-hoy] .dd-tabla-contenedor{max-height:none!important;overflow:visible!important}</style>') %>
+<div hidden id="dd-datos-informes" data-json="<%= datosJson %>"></div>
+
+<div class="dd-no-imprimir">
+  <h1 class="d-flex align-items-center gap-2 mb-1"><%- _icono('bar_chart') %><%= _t.titulo %></h1>
+  <p class="text-atenuado mb-4"><%= rellenarK1(_t.subtitulo, { alcance: _r.alcance }) %> · <%= _f.fecha(_r.generado) %></p>
+
+  <%# Accesos directos %>
+  <nav class="mb-4" aria-label="<%= _t.accesos %>">
+    <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0">
+<% for (const a of k1.accesos) { -%>
+      <li><%- _boton({ texto: a.texto, href: a.href, icono: a.icono, variante: a.variante, atributos: { 'data-dd-acceso': a.clave } }) %></li>
+<% } -%>
+    </ul>
+  </nav>
+
+  <%# Indicadores %>
+  <h2 class="dd-visualmente-oculto"><%= _t.indicadores %></h2>
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+      <section class="dd-tarjeta dd-indicador p-4 h-100" data-dd-indicador="dinero">
+        <h3 class="dd-indicador__titulo"><%- _icono('payments') %><%= _t.dineroVendidoHoy %></h3>
+        <p class="dd-indicador__cifra"><%= _f.dinero(_r.indicadores.dineroVendidoHoy) %></p>
+        <p class="dd-indicador__nota"><%= _t.notaDinero %></p>
+      </section>
+    </div>
+    <div class="col-12 col-md-4">
+      <section class="dd-tarjeta dd-indicador p-4 h-100" data-dd-indicador="apartado">
+        <h3 class="dd-indicador__titulo"><%- _icono('bookmark_added') %><%= _t.productosEnApartado %></h3>
+        <p class="dd-indicador__cifra"><%= rellenarK1(_t.pzas, { n: _f.numero(_r.indicadores.paresEnApartado) }) %></p>
+        <p class="dd-indicador__nota"><%= _t.notaApartado %></p>
+      </section>
+    </div>
+    <div class="col-12 col-md-4">
+      <section class="dd-tarjeta dd-indicador p-4 h-100" data-dd-indicador="stock">
+        <h3 class="dd-indicador__titulo"><%- _icono('warning') %><%= _t.alertasStockCritico %></h3>
+        <p class="dd-indicador__cifra<%= _r.indicadores.alertasStockCritico > 0 ? ' text-danger' : '' %>"><%= _f.numero(_r.indicadores.alertasStockCritico) %></p>
+        <p class="dd-indicador__nota"><%= _t.notaStock %></p>
+      </section>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <%# Top 3 %>
+    <div class="col-12 col-xl-4">
+      <section class="dd-tarjeta p-4 h-100" aria-labelledby="dd-k1-top3" data-dd-top3>
+        <h2 id="dd-k1-top3" class="h2 mb-1"><%= _t.top3 %></h2>
+        <p class="small text-atenuado mb-3"><%= _t.top3Nota %> · <%= _r.alcance %></p>
+<% if (_r.top3.length) { -%>
+        <ol class="list-unstyled d-grid gap-3 mb-0">
+<% for (const p of _r.top3) { -%>
+          <li class="d-flex align-items-center gap-3">
+            <span class="d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold" style="width: 2.5rem; height: 2.5rem;" aria-hidden="true"><%= p.posicion %></span>
+            <span class="dd-visualmente-oculto">Posición <%= p.posicion %>:</span>
+            <span class="min-w-0 flex-grow-1">
+              <span class="d-block small text-atenuado text-nowrap"><%= p.sku %></span>
+              <span class="d-block fw-semibold text-break"><%= p.nombre %></span>
+            </span>
+            <span class="fw-bold text-nowrap"><%= rellenarK1(_t.pzas, { n: _f.numero(p.pares) }) %></span>
+          </li>
+<% } -%>
+        </ol>
+<% } else { -%>
+        <%- include('../../componentes/estado-vacio', { icono: 'trophy', titulo: _t.top3Vacio, texto: null, accion: null, nivel: 'h3' }) %>
+<% } -%>
+      </section>
+    </div>
+
+    <%# Corte de caja %>
+    <div class="col-12 col-xl-8">
+      <section class="dd-tarjeta p-4 h-100" aria-labelledby="dd-k1-corte" data-dd-corte>
+        <h2 id="dd-k1-corte" class="h2 mb-1"><%= _t.corte %></h2>
+        <p class="small text-atenuado mb-3"><%= _t.corteNota %></p>
+        <%- _tabla({
+          columnas: [
+            { clave: 'sucursal', titulo: 'Sucursal', principal: true },
+            { clave: 'conceptoFormaPago', titulo: 'Concepto / Forma de pago' },
+            { clave: 'tickets', titulo: 'Tickets', tipo: 'numero' },
+            { clave: 'total', titulo: 'Total recaudado', tipo: 'dinero' },
+          ],
+          filas: filasK1.corte,
+          pie: [{ texto: _t.totalDelDia, colspan: 2 }, { texto: _r.corteDeCaja.ticketsTotales, tipo: 'numero', etiqueta: 'Tickets' }, { texto: _r.corteDeCaja.totalGeneral, tipo: 'dinero', etiqueta: 'Total recaudado' }],
+          vacio: { icono: 'point_of_sale', titulo: _t.corteVacio, texto: null, accion: null },
+        }) %>
+      </section>
+    </div>
+  </div>
+
+  <%# Ventas realizadas hoy %>
+  <section class="dd-tarjeta p-4 mb-4" aria-labelledby="dd-k1-ventas" data-dd-ventas-hoy>
+    <h2 id="dd-k1-ventas" class="h2 mb-3"><%= _t.ventasHoy %></h2>
+    <%- _tabla({
+      columnas: [
+        { clave: 'folio', titulo: 'Folio', principal: true, nowrap: true },
+        { clave: 'sucursal', titulo: 'Sucursal' },
+        { clave: 'articuloTalla', titulo: 'Artículo / Talla' },
+        { clave: 'pares', titulo: 'Cant.', tipo: 'numero' },
+        { clave: 'subtotal', titulo: 'Subtotal', tipo: 'dinero' },
+      ],
+      filas: filasK1.ventasHoy,
+      vacio: { icono: 'receipt_long', titulo: _t.ventasHoyVacio, texto: null, accion: null },
+    }) %>
+  </section>
+
+  <%# Stock crítico %>
+  <section class="dd-tarjeta p-4 mb-4" aria-labelledby="dd-k1-stock" data-dd-stock-critico>
+    <h2 id="dd-k1-stock" class="h2 mb-3"><%= _t.stockCritico %></h2>
+    <%- _tabla({
+      columnas: [
+        { clave: 'sku', titulo: 'SKU', principal: true, nowrap: true },
+        { clave: 'modeloMarca', titulo: 'Modelo / Marca' },
+        { clave: 'sucursal', titulo: 'Sucursal' },
+        { clave: 'stockHtml', titulo: 'Stock total', tipo: 'html' },
+      ],
+      filas: filasK1.stock.map((s) => Object.assign({}, s, { stockHtml: _insigniaPares(s.pares) })),
+      vacio: { icono: 'inventory_2', titulo: _t.stockVacio, texto: null, accion: null },
+    }) %>
+  </section>
+</div>
+
+<%# Reporte por periodo (lo único que se imprime) %>
+<section class="dd-tarjeta p-4" aria-labelledby="dd-k1-reporte" data-dd-reporte>
+  <p class="d-none d-print-block h2 mb-1"><%= _t.encabezadoImpresion %></p>
+  <h2 id="dd-k1-reporte" class="h2 mb-3 dd-no-imprimir"><%= _t.reporte %></h2>
+
+  <form class="row g-3 align-items-end mb-3 dd-no-imprimir" method="get" action="/panel/informes" aria-label="<%= _t.reporte %>" data-dd-form-periodo>
+    <div class="col-sm-6 col-lg-4">
+      <%- include('../../componentes/selector', { regla: reglasPeriodo.periodo, valor: _rep.periodo, error: null, contexto: {}, id: 'dd-k1-periodo', opciones: null, placeholder: null, etiqueta: null, ayuda: null, icono: 'date_range', deshabilitado: false, clase: 'mb-0', atributos: { 'data-dd-periodo': '' } }) %>
+    </div>
+    <div class="col-sm-6 col-lg-8 d-flex flex-wrap gap-2">
+      <%- _boton({ texto: _t.ver, tipo: 'submit', icono: 'refresh', variante: 'secundario', atributos: { 'data-dd-ver-reporte': '' } }) %>
+      <%- _boton({ texto: _t.csv, href: _rep.urlCsv, icono: 'download', variante: 'primario', atributos: { 'data-dd-csv': '', download: '' } }) %>
+      <%- _boton({ texto: _t.pdf, icono: 'picture_as_pdf', variante: 'secundario', atributos: { 'data-dd-pdf': '' } }) %>
+    </div>
+  </form>
+
+  <div aria-live="polite" aria-busy="false" data-dd-reporte-cuerpo>
+    <p class="text-atenuado mb-3" data-dd-linea><%= _rep.linea %></p>
+    <div class="row g-2 g-sm-3 mb-4" data-dd-totales>
+      <div class="col-12 col-sm-4"><div class="dd-tarjeta dd-indicador p-3 h-100"><p class="dd-indicador__titulo mb-1"><%= _t.vendido %></p><p class="dd-indicador__cifra fs-5 text-nowrap" data-dd-total="vendido"><%= _f.dinero(_rep.totales.vendido) %></p></div></div>
+      <div class="col-6 col-sm-4"><div class="dd-tarjeta dd-indicador p-3 h-100"><p class="dd-indicador__titulo mb-1"><%= _t.tickets %></p><p class="dd-indicador__cifra fs-5" data-dd-total="tickets"><%= _f.numero(_rep.totales.tickets) %></p></div></div>
+      <div class="col-6 col-sm-4"><div class="dd-tarjeta dd-indicador p-3 h-100"><p class="dd-indicador__titulo mb-1"><%= _t.pares %></p><p class="dd-indicador__cifra fs-5" data-dd-total="pares"><%= _f.numero(_rep.totales.pares) %></p></div></div>
+    </div>
+    <h3 class="h3 mb-2"><%= _t.ranking %></h3>
+    <div data-dd-ranking>
+    <%- _tabla({
+      columnas: [
+        { clave: 'posicion', titulo: '#', tipo: 'numero' },
+        { clave: 'sku', titulo: 'SKU', principal: true, nowrap: true },
+        { clave: 'modeloMarca', titulo: 'Modelo / Marca' },
+        { clave: 'pares', titulo: 'Pares', tipo: 'numero' },
+        { clave: 'importe', titulo: 'Importe', tipo: 'dinero' },
+      ],
+      filas: filasK1.ranking,
+      vacio: { icono: 'leaderboard', titulo: _t.rankingVacio, texto: _t.rankingVacioTexto, accion: null },
+    }) %>
+    </div>
+  </div>
+  <p class="small text-atenuado mt-3 mb-0 dd-no-imprimir"><%= _t.notaExportar %></p>
+</section>
+
+<template data-dd-plantilla-esqueleto>
+  <%- include('../../componentes/esqueleto', { tipo: 'tabla', cantidad: 6, etiqueta: _t.cargandoReporte }) %>
+</template>
+<template data-dd-plantilla-error>
+  <%- include('../../componentes/estado-error', { mensaje: 'M-GEN-06', reintentar: true, titulo: null, nivel: 'h3' }) %>
+</template>

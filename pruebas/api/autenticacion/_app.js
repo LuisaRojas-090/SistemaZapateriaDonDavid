@@ -1,4 +1,4 @@
-// App de prueba: módulos reales `dev` (ayudantes ui) y `autenticacion`, más un módulo `demo` con
+// App de prueba: módulos reales `dev` (ayudantes ui), `navegacion` (layouts) y `autenticacion`, más un módulo `demo` con
 // páginas y endpoints protegidos por cada guardia.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -45,6 +45,7 @@ function reexportar(dir, modulo, archivo) {
 export async function crearAppDePrueba(opciones = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-modulos-aut-'));
   reexportar(dir, 'dev', 'rutas.js');
+  reexportar(dir, 'navegacion', 'rutas.js');
   reexportar(dir, 'autenticacion', 'rutas.js');
   reexportar(dir, 'autenticacion', 'api.js');
   fs.mkdirSync(path.join(dir, 'demo'));

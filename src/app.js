@@ -21,7 +21,9 @@ export function directivasCsp(produccion) {
     styleSrc: ["'self'", 'https://fonts.googleapis.com', "'unsafe-inline'"],
     fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
     imgSrc: ["'self'", 'data:', 'blob:'],
-    connectSrc: ["'self'"],
+    // Google Fonts en connect-src (D-43, C-0): el Service Worker del panel descarga las hojas y fuentes con fetch()
+    // para guardarlas en su caché; sin esto, las páginas controladas por el SW se quedan sin Montserrat ni íconos.
+    connectSrc: ["'self'", 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'],
     workerSrc: ["'self'"],
     manifestSrc: ["'self'"],
     objectSrc: ["'none'"],

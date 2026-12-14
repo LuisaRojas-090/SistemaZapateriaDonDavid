@@ -245,3 +245,25 @@ Encargo del orquestador: D-23 (P-2 de 03) y `docs/plan.md` §9, fase 3 ("Antes d
 **Para el orquestador:**
 - D-23 dice `view options`. Conviene corregir el texto a "`views` como arreglo" o remitir a `CAMBIOS.md`.
 - La nota de `componentes.md` ("Ruta relativa a la vista que incluye… ver P-2") es de 03. Ahora puede decir que `include('componentes/x')` funciona desde cualquier profundidad.
+
+## Correcciones
+
+### D-002 (QA) · encargo C-0 de D-43 — 13/12/2026
+
+**Defecto:** en el panel controlado por el Service Worker no cargaban Montserrat ni Material Symbols. Los íconos se veían como texto y cada página dejaba 2 errores `net::ERR_FAILED` en la consola, por lo que fallaba el escenario 23. Mi parte de la causa estaba en la CSP de `src/app.js`: `connect-src 'self'` impedía que el worker hiciera `fetch()` a Google Fonts.
+
+**Qué hice:**
+
+| Archivo | Cambio |
+|---|---|
+| `src/app.js` | En `directivasCsp`, `connectSrc` pasa a `["'self'", 'https://fonts.googleapis.com', 'https://fonts.gstatic.com']`, con un comentario que remite a D-43. No cambia ninguna otra directiva. |
+| `pruebas/api/arquitectura/app.test.js` | Prueba nueva: lee la CSP de `/sw.js` y comprueba que `connect-src` incluye `'self'` y los dos orígenes. También comprueba que esos orígenes son exactamente los que ya tenían `style-src` y `font-src`, para que no se abra ningún origen nuevo por accidente. |
+| `docs/contratos/CAMBIOS.md` | Entrada del cambio (lo pide D-43) |
+| `docs/qa/defectos/D-002.md` | Solo la línea `Estado`: mi parte queda como **Corregido** y la de 13 sigue Abierta |
+
+**Verificación:**
+- `npm test`: **412/412** (411 anteriores + 1 nueva).
+- Ejecución aislada en Chrome, **sin** la caché de fuentes del arnés de QA. Con admin, entré a `/panel/informes` y luego a `/panel/apartados` y `/panel/traspasos`, ya controladas por el SW. Resultado: cargan Montserrat y Material Symbols Rounded, sin errores de consola y sin peticiones fallidas.
+- `npx playwright test e23 visual-recorrido -g admin --project=escritorio`: 2/2 (antes fallaban por D-002).
+
+**Lo que queda fuera de mi territorio:** C-1 y C-2 de 13 en `sw.js`. Son el segundo intento en `cachePrimero` cuando falla el `fetch` a otro origen, y la prueba de fuentes en `navegador-sin-conexion.mjs`. Por eso D-002 sigue **Abierto** en su conjunto. Además, QA (14) debe verificar con la suite completa en los dos tamaños y con los tres roles del panel.

@@ -1,6 +1,7 @@
 // src/seguridad/contrasenas.js y la generación de contraseñas temporales (6.19).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import bcrypt from 'bcrypt';
 import { crearCifrador } from '../../../src/seguridad/contrasenas.js';
 import { bytesTemporales, crearContrasenaTemporal } from '../../../src/aplicacion/casos-uso/autenticacion/generar-contrasena-temporal.js';
 import { CONTRASENAS, esContrasenaTemporalValida } from '../../../src/dominio/reglas-negocio/contrasenas.js';
@@ -27,19 +28,31 @@ test('comparar contra un hash vacío o inválido devuelve false (y no lanza)', a
   assert.equal(await cifrador.comparar(undefined, null), false);
 });
 
-test('usuario inexistente y contraseña incorrecta cuestan lo mismo (comparación contra hash fijo)', async () => {
-  const c = crearCifrador({ costo: 8 });
-  const hash = await c.cifrar('correcta');
-  await c.comparar('calentar', null); // el hash fijo se calcula una sola vez
-  const medir = async (fn, n = 6) => {
-    const inicio = process.hrtime.bigint();
-    for (let i = 0; i < n; i += 1) await fn();
-    return Number(process.hrtime.bigint() - inicio) / n / 1e6;
-  };
-  const inexistente = await medir(() => c.comparar('mala', null));
-  const incorrecta = await medir(() => c.comparar('mala', hash));
-  const razon = inexistente / incorrecta;
-  assert.ok(razon > 0.5 && razon < 2, `inexistente ${inexistente.toFixed(1)} ms vs incorrecta ${incorrecta.toFixed(1)} ms`);
+// C-1 (D-24): verificación determinista, sin medir tiempos de reloj. El costo de bcrypt.compare
+// depende solo del costo del hash; si el hash fijo tiene el mismo costo que los hashes reales,
+// "usuario inexistente" y "contraseña incorrecta" hacen el mismo trabajo.
+test('usuario inexistente y contraseña incorrecta cuestan lo mismo (hash fijo del mismo costo)', async () => {
+  for (const costo of [4, 8, 12]) {
+    const c = crearCifrador({ costo });
+    const prefijo = `$2b$${String(costo).padStart(2, '0')}$`;
+    const fijo = await c.hashFijo();
+    assert.ok(fijo.startsWith(prefijo), `hash fijo ${fijo.slice(0, 7)} ≠ ${prefijo}`);
+    assert.equal(bcrypt.getRounds(fijo), costo);
+    assert.equal(await c.hashFijo(), fijo, 'el hash fijo se calcula una sola vez');
+    if (costo === 12) continue; // cifrar con costo 12 es lento y no agrega nada
+    const real = await c.cifrar('correcta');
+    assert.equal(bcrypt.getRounds(real), bcrypt.getRounds(fijo));
+  }
+});
+
+test('comparar sin hash (o con uno inválido) compara contra el hash fijo y siempre devuelve false', async () => {
+  const c = crearCifrador({ costo: 4 });
+  const fijo = await c.hashFijo();
+  // Aunque el texto coincidiera con el hash fijo, sin hash de usuario nunca se acepta.
+  assert.equal(await bcrypt.compare('cualquiera', fijo), false);
+  assert.equal(await c.comparar('cualquiera', null), false);
+  assert.equal(await c.comparar('cualquiera', 'texto-plano'), false);
+  assert.equal(await c.hashFijo(), fijo, 'comparar usa el mismo hash fijo');
 });
 
 test('contraseña temporal: 8 caracteres alfanuméricos sin 0, O, 1, l, I', () => {

@@ -1,0 +1,25 @@
+<%#
+  Modal de contraseña temporal (K7 y K8). La llena /js/administracion/_comun.js (mostrarContrasena) y la vacía
+  al cerrarse: la contraseña se muestra UNA sola vez y nunca se escribe en el HTML del servidor.
+-%>
+<dialog id="dd-modal-contrasena" class="dd-modal" aria-labelledby="dd-modal-contrasena-titulo" aria-describedby="dd-modal-contrasena-aviso">
+  <div class="dd-modal__encabezado">
+    <h2 class="dd-modal__titulo" id="dd-modal-contrasena-titulo">Contraseña temporal</h2>
+    <button type="button" class="btn btn-dd-fantasma dd-boton-icono" data-dd-cerrar="cerrar" aria-label="Cerrar"><%- include('../../componentes/icono', { nombre: 'close', clase: '', etiqueta: null, relleno: false }) %></button>
+  </div>
+  <div class="dd-modal__cuerpo">
+    <dl class="mb-3">
+      <dt class="form-label mb-1">Usuario</dt>
+      <dd class="fw-semibold mb-3 text-break" data-dd-contrasena-usuario></dd>
+      <dt class="form-label mb-1">Contraseña temporal</dt>
+      <dd class="d-flex flex-wrap align-items-center gap-3 mb-0">
+        <span class="font-monospace fs-2 fw-extrabold text-break" data-dd-contrasena-texto></span>
+        <%- include('../../componentes/boton', { texto: 'Copiar', variante: 'secundario', tamano: 'normal', icono: 'content_copy', iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: { 'data-dd-copiar-contrasena': '' } }) %>
+      </dd>
+    </dl>
+    <p class="small fw-medium mb-0 d-flex gap-2" id="dd-modal-contrasena-aviso"><%- include('../../componentes/icono', { nombre: 'info', clase: '', etiqueta: null, relleno: true }) %><span data-dd-contrasena-aviso></span></p>
+  </div>
+  <div class="dd-modal__pie">
+    <%- include('../../componentes/boton', { texto: 'Listo', variante: 'primario', tamano: 'normal', icono: 'check', iconoFinal: null, tipo: 'button', href: null, cargando: false, deshabilitado: false, soloIcono: false, etiqueta: null, bloque: false, id: null, clase: null, atributos: { 'data-dd-cerrar': 'listo' } }) %>
+  </div>
+</dialog>
