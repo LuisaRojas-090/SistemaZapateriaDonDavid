@@ -1,6 +1,6 @@
 // Infraestructura del modo PostgreSQL (dueño: backend/02). Exporta la MISMA forma que
 // src/infraestructura/simulado/index.js:
-//   crearInfraestructura(config) → { repos, unidadDeTrabajo, almacenFotos, almacenSesiones, modo,
+//   crearInfraestructura(config) → { repos, unidadDeTrabajo, almacenFotos, almacenSesiones, almacenLimites, modo,
 //                                    verificarConexion, cerrar }
 // Cada repositorio vive en su archivo (territorio de su agente) y se carga aquí por convención:
 // si el archivo aún no existe se usa un sustituto cuyos métodos fallan con
@@ -41,6 +41,8 @@ export const OTRAS_PIEZAS = Object.freeze({
   // Vive en infraestructura/ (no en src/seguridad/) porque necesita el pool y la regla de capas
   // (pruebas/unitarias/dominio/capas.test.js) no deja que infraestructura importe seguridad.
   almacenSesiones: { archivo: './almacen-sesiones.js', fabrica: 'crearAlmacenSesiones', agente: 'backend/04' },
+  // Almacén de express-rate-limit (DB-17, SC-08): el contenedor lo pasa a src/seguridad/limitadores.js.
+  almacenLimites: { archivo: './almacen-limites.js', fabrica: 'crearAlmacenLimites', agente: 'backend/04' },
 });
 
 /** Importa un módulo de esta carpeta si existe; null si todavía no lo escribió su agente. */
@@ -82,6 +84,7 @@ export async function crearInfraestructura(config) {
   const { fabricas, pendientes } = await cargarFabricas();
   const crearAlmacenFotos = await importarSiExiste(OTRAS_PIEZAS.almacenFotos.archivo, OTRAS_PIEZAS.almacenFotos.fabrica);
   const crearAlmacenSesiones = await importarSiExiste(OTRAS_PIEZAS.almacenSesiones.archivo, OTRAS_PIEZAS.almacenSesiones.fabrica);
+  const crearAlmacenLimites = await importarSiExiste(OTRAS_PIEZAS.almacenLimites.archivo, OTRAS_PIEZAS.almacenLimites.fabrica);
   if (!crearAlmacenFotos) pendientes.push(`almacenFotos (${OTRAS_PIEZAS.almacenFotos.agente})`);
 
   const pool = crearPool(databaseUrl);
@@ -95,7 +98,8 @@ export async function crearInfraestructura(config) {
   const almacenFotos = crearAlmacenFotos
     ? crearAlmacenFotos({ ejecutor: pool, rutaFotos })
     : crearNoImplementado('almacenFotos', METODOS_ALMACEN_FOTOS, OTRAS_PIEZAS.almacenFotos.agente, '');
-  const almacenSesiones = crearAlmacenSesiones ? crearAlmacenSesiones({ pool, entorno }) : null;
+  const almacenSesiones = crearAlmacenSesiones ? crearAlmacenSesiones({ pool, entorno, registro }) : null;
+  const almacenLimites = crearAlmacenLimites ? crearAlmacenLimites({ pool, registro }) : null;
 
   if (avisarPendientes && pendientes.length) {
     registro.warn(`[postgres] Sin implementar todavía (responden "No implementado"): ${pendientes.join(', ')}`);
@@ -111,6 +115,7 @@ export async function crearInfraestructura(config) {
     unidadDeTrabajo,
     almacenFotos,
     almacenSesiones,
+    almacenLimites,
     modo: 'postgres',
     verificarConexion: () => verificar(pool),
     async cerrar() {
@@ -118,6 +123,7 @@ export async function crearInfraestructura(config) {
       cerrado = true;
       // Detiene la limpieza periódica de connect-pg-simple antes de cerrar el pool.
       if (typeof almacenSesiones?.close === 'function') await almacenSesiones.close();
+      if (typeof almacenLimites?.shutdown === 'function') await almacenLimites.shutdown();
       await cerrarPool(pool);
     },
     /** Solo pruebas y herramientas internas (db/, pruebas/postgres): no forma parte del puerto. */

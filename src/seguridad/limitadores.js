@@ -1,6 +1,7 @@
 // Límite de intentos de inicio de sesión (M-AUT-02, D-05): 5 intentos FALLIDOS por IP + usuario
-// en 15 minutos. Etapa A: almacén en memoria de express-rate-limit. En la etapa B lo reemplaza
-// backend/04 con un almacén en PostgreSQL (docs/plan.md §5.1).
+// en 15 minutos. Dueño: backend/04 (D-09). El almacén se recibe por inyección (DB-17, SC-08):
+// `contenedor.almacenLimites` (PostgreSQL, src/infraestructura/postgres/almacen-limites.js, sobrevive
+// reinicios) o, si es null (modo simulado), la memoria de express-rate-limit.
 import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { ErrorDemasiadasPeticiones } from '../dominio/errores.js';
 import { SESION } from '../dominio/reglas-negocio/sesion.js';
@@ -36,8 +37,10 @@ export function crearLimitadorInicioSesion({ ventanaMs = SESION.ventanaIntentosM
 // comparten el mismo conteo. Cada aplicación de prueba crea su contenedor y empieza en cero.
 const porContenedor = new WeakMap();
 
-/** @param {object} contenedor */
+/** @param {{ almacenLimites?: object|null }} contenedor */
 export function limitadorInicioSesion(contenedor) {
-  if (!porContenedor.has(contenedor)) porContenedor.set(contenedor, crearLimitadorInicioSesion());
+  if (!porContenedor.has(contenedor)) {
+    porContenedor.set(contenedor, crearLimitadorInicioSesion({ store: contenedor?.almacenLimites ?? undefined }));
+  }
   return porContenedor.get(contenedor);
 }

@@ -1,5 +1,5 @@
 // PUNTO ÚNICO DE DATOS. Lee MODO_DATOS y entrega a toda la aplicación el mismo objeto:
-//   { repos, unidadDeTrabajo, almacenFotos, reloj, almacenSesiones, modo, verificarConexion, cerrar }
+//   { repos, unidadDeTrabajo, almacenFotos, reloj, almacenSesiones, almacenLimites, modo, verificarConexion, cerrar }
 // Ninguna pantalla, ruta ni caso de uso importa repositorios directamente.
 // Cambiar de simulado a PostgreSQL = cambiar MODO_DATOS (ver docs/contratos/README.md).
 import fs from 'node:fs';
@@ -58,6 +58,8 @@ export async function crearContenedor(entorno = leerEntorno(), opciones = {}) {
     almacenFotos: infra.almacenFotos,
     reloj: opciones.reloj ?? infra.reloj ?? relojDelSistema,
     almacenSesiones: infra.almacenSesiones ?? null,
+    // Store de express-rate-limit (PostgreSQL, backend/04; SC-08). null = memoria (modo simulado).
+    almacenLimites: infra.almacenLimites ?? null,
     modo: infra.modo ?? entorno.modoDatos,
     verificarConexion: infra.verificarConexion ?? (async () => true),
     cerrar: infra.cerrar ?? (async () => {}),

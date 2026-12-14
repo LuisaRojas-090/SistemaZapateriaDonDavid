@@ -43,6 +43,7 @@ import { METODOS as unidadDeTrabajo } from './unidad-de-trabajo.js';
  * @property {import('./almacen-fotos.js').AlmacenFotos} almacenFotos
  * @property {{ ahora: () => Date }} reloj
  * @property {object|null} almacenSesiones store de express-session (null en el modo simulado)
+ * @property {object|null} [almacenLimites] store de express-rate-limit (null en el modo simulado; SC-08)
  * @property {'simulado'|'postgres'} modo
  * @property {() => Promise<boolean>} [verificarConexion]
  * @property {() => Promise<void>} [cerrar]

@@ -281,7 +281,52 @@ Métodos exactos y garantías: `docs/plan-backend.md` §2.1 y `src/aplicacion/pu
 > Cada agente agrega aquí, por pedido a 02, su estrategia y sus consultas principales.
 
 ### 14.1 Autenticación (backend/04)
-_Pendiente._
+
+> Escrita por backend/04 el 14/12/2026 (proceso de trabajo, paso 4). Reporte: `docs/reportes/backend-04-autenticacion.md`.
+
+**Piezas**
+
+| Pieza | Archivo | Tabla |
+|---|---|---|
+| `repos.usuarios` | `repositorios/usuarios.js` | `usuarios` |
+| `repos.clientes` | `repositorios/clientes.js` | `clientes`, `incumplimientos` |
+| `repos.sesiones` | `repositorios/sesiones.js` | `sesiones` |
+| `almacenSesiones` | `almacen-sesiones.js` → `crearAlmacenSesiones({ pool, entorno, registro })` | `sesiones` |
+| `almacenLimites` | `almacen-limites.js` → `crearAlmacenLimites({ pool, registro })` | `limites_intentos` |
+
+**Usuarios**
+- Devuelven `hashContrasena` en todas las lecturas, porque así lo define el puerto (DB-03). La garantía "el hash nunca sale" se prueba en la API.
+- `buscarPorUsuario` busca por `lower(usuario) = $1` (índice `usuarios_usuario_ci_key`).
+- `crear` usa `INSERT … SELECT … WHERE NOT EXISTS (… lower(usuario) …)`. Así un usuario repetido da siempre M-AUT-03 con `campos.usuario`, aunque los demás datos violen un `CHECK` (PostgreSQL revisa los CHECK antes que la unicidad). Si dos altas llegan a la vez, el índice único sigue protegiendo.
+- `actualizar` es una sola sentencia `UPDATE … RETURNING`, sin leer antes. Solo cambian los campos presentes. Si el rol nuevo es admin o cliente, `sucursal_id` pasa a NULL, igual que `normalizarUsuario`. `id` y `usuario` no cambian.
+- `listar` ordena en JS con `localeCompare('es-MX')`, el mismo orden que el simulado, sin importar la intercalación de la base.
+
+**Clientes**
+- Las lecturas traen el historial en la misma consulta: `LEFT JOIN incumplimientos` + `array_agg(… ORDER BY registrado_en, apartado_folio)`. No hay N+1.
+- `crear` inserta el cliente y su historial en una sentencia (CTE). Si el usuario no existe da 23503 → M-GEN-09. Si el cliente ya existe, `clientes_pkey` → M-AUT-03.
+- En `actualizar`, `incumplimientos` es el historial completo, como en el simulado. Se borran los folios que ya no están y se insertan los nuevos con `ON CONFLICT DO NOTHING`: un folio repetido cuenta una sola vez y los que se conservan mantienen su fecha y su orden. Sin `incumplimientos`, el historial no cambia.
+
+**Sesiones (`sesiones`)**
+- Usan `connect-pg-simple` sobre el pool de la aplicación, con `tableName: 'sesiones'`, sin `createTableIfMissing` y con limpieza de filas vencidas cada 15 min. `cerrar()` detiene la limpieza y no cierra el pool, que es de la aplicación.
+- `expire` es el vencimiento de la cookie (`maxAge` 30 min, `rolling`) y se renueva en cada petición. La regla de inactividad de 30 min la sigue aplicando `contextoSesion` con el reloj inyectable (SC-07).
+- `sess` guarda `{ cookie, usuario: { id, usuario, nombre, rol, sucursalId, debeCambiarContrasena }, sucursalTrabajoId, ultimaActividad }`. **Nunca guarda el hash.**
+
+**Cómo revocar sesiones**
+```sql
+DELETE FROM sesiones WHERE sess -> 'usuario' ->> 'id' = $1   -- $1 = id como texto
+```
+- Se usa a través del puerto: `repos.sesiones.revocarDeUsuario(usuarioId)` devuelve cuántas filas borró. Dentro de una unidad de trabajo, el borrado se revierte junto con ella.
+- Lo llaman `eliminarEmpleado` y `restablecerContrasena` (`administracion/empleados.js`). En el modo simulado no hace nada y devuelve 0.
+- No hay índice sobre `sess`: la tabla solo tiene sesiones vigentes, porque las vencidas se limpian cada 15 min. Si llega a crecer, se puede crear un índice de expresión `((sess -> 'usuario' ->> 'id'))` con una migración nueva.
+- Aunque una sesión siga en la tabla, `contextoSesion` revisa `activo` en cada petición. Una cuenta desactivada queda fuera en su siguiente petición.
+
+**Límites de intentos (`limites_intentos`)**
+- `almacenLimites` es un store de `express-rate-limit` con `localKeys: false`. Llega a `limitadores.js` por inyección: `crearInfraestructura` → `contenedor.almacenLimites` → `limitadorInicioSesion(contenedor)` (SC-08). Si vale `null`, como en el modo simulado, el conteo queda en memoria.
+- La clave es `claveIntento(req)` = `"<ip>|<usuario en minúsculas>"`. La ventana es fija: empieza en el primer intento y dura `windowMs` (15 min). Todo el cálculo usa `now()` de la base.
+- `increment` es atómico (`INSERT … ON CONFLICT (clave) DO UPDATE`, con reinicio si la ventana ya venció). `decrement` es `greatest(intentos − 1, 0)`. `resetKey` y `resetAll` borran filas. La limpieza de filas vencidas corre cada 15 min y se detiene con `shutdown()`, que llama `cerrar()`.
+- Si la base falla, el limitador pasa el error al manejador (500 M-GEN-06): el inicio de sesión no queda abierto sin límite.
+
+**Pruebas:** `node --import dotenv/config --test --test-concurrency=1 pruebas/postgres/autenticacion.test.js` (25 pruebas: contratos, escenarios 1, 2, 3, 17 y 20, y seguridad). Mientras backend/05 no entregue `repos.sucursales`, se usa un sustituto de solo lectura que vive solo en las pruebas (`pruebas/postgres/apoyo-autenticacion.js`).
 
 ### 14.2 Consultas principales de catálogo e inventario (backend/05)
 _Pendiente._
