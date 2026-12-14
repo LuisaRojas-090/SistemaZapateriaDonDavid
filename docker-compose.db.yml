@@ -1,0 +1,36 @@
+# PostgreSQL 16 local para desarrollo (dueño: backend/03; backend/11 lo integra en docker-compose.yml).
+#
+#   docker compose -f docker-compose.db.yml up -d      levanta la base (espera a que esté sana)
+#   docker compose -f docker-compose.db.yml down       la detiene (los datos quedan en el volumen)
+#   docker compose -f docker-compose.db.yml down -v    la detiene y BORRA los datos
+#
+# Variables (del entorno o de .env, que compose lee solo):
+#   PG_USUARIO, PG_CONTRASENA (obligatoria), PG_BASE, PG_PUERTO (puerto del equipo, 5432 por omisión)
+# La base de pruebas (DATABASE_URL_PRUEBAS) se crea al primer arranque con el mismo usuario:
+#   DATABASE_URL=postgres://<PG_USUARIO>:<PG_CONTRASENA>@localhost:<PG_PUERTO>/<PG_BASE>
+#   DATABASE_URL_PRUEBAS=postgres://<PG_USUARIO>:<PG_CONTRASENA>@localhost:<PG_PUERTO>/<PG_BASE>_pruebas
+name: zapateria-db
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PG_USUARIO:-zapateria}
+      POSTGRES_PASSWORD: ${PG_CONTRASENA:?Define PG_CONTRASENA (contraseña de PostgreSQL local)}
+      POSTGRES_DB: ${PG_BASE:-zapateria}
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "${PG_PUERTO:-5432}:5432"
+    volumes:
+      - datos-postgres:/var/lib/postgresql/data
+      - ./db/docker/crear-base-pruebas.sql:/docker-entrypoint-initdb.d/10-crear-base-pruebas.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  datos-postgres:

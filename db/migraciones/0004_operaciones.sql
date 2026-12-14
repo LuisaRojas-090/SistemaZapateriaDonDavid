@@ -82,8 +82,9 @@ CREATE TABLE apartados (
   -- 6.1: el anticipo no puede ser mayor que el total.
   CONSTRAINT apartados_pagado_check   CHECK (anticipo_pagado_centavos BETWEEN 0 AND total_centavos),
   -- 6.2: plazo máximo de 60 días en total (30 + una extensión de 30). Sin límite inferior: "Vencer
-  -- (simulación)" pone la fecha límite 1 s antes de "ahora".
-  CONSTRAINT apartados_plazo_check    CHECK (fecha_limite <= fecha_solicitud + interval '60 days'),
+  -- (simulación)" pone la fecha límite 1 s antes de "ahora". En horas y no en días: el dominio suma
+  -- días exactos de 24 h (sumarDias) y '60 days' dependería de la zona horaria de la sesión.
+  CONSTRAINT apartados_plazo_check    CHECK (fecha_limite <= fecha_solicitud + interval '1440 hours'),
   CONSTRAINT apartados_venta_check    CHECK (venta_folio IS NULL OR estado = 'Recogido'),
   -- 6.6: solo un apartado vencido puede contar como incumplimiento.
   CONSTRAINT apartados_incumplimiento_check CHECK (NOT cuenta_incumplimiento OR estado = 'Vencido')
