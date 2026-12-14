@@ -93,5 +93,7 @@ export function stockCriticoDetallado(existencias, productos, sucursalIds = null
   const porSku = new Map(productos.map((p) => [p.sku, p]));
   return filasStockCritico(existencias.filter((e) => visible(sucursalIds, e.sucursalId)))
     .map((f) => ({ ...f, nombre: porSku.get(f.sku)?.nombre ?? '', marca: porSku.get(f.sku)?.marca ?? '' }))
-    .sort((a, b) => a.pares - b.pares || a.sku.localeCompare(b.sku));
+    // Desempate por sucursal (backend/07): sin él, el orden de dos sucursales con el mismo modelo y los mismos
+    // pares dependía del orden de inserción del arreglo en memoria y PostgreSQL no podía reproducirlo.
+    .sort((a, b) => a.pares - b.pares || a.sku.localeCompare(b.sku) || Number(a.sucursalId) - Number(b.sucursalId));
 }
