@@ -229,3 +229,13 @@ En cada pantalla del panel, el enlace propio lleva `aria-current="page"`. Ningú
 | V-6 | **13** (fase 5) | La página "Sin conexión" y `parciales/sincronizacion/indicador.ejs` aún no existen. Son de la fase 5, así que no cuentan como faltante de la fase 4. Al cerrar la fase 5 se repite el recorrido. | No |
 
 V-3, V-4 y V-5 son cambios a mi contrato. No los apliqué: según `rutas.md`, todo cambio se pide al orquestador y se anota en `CAMBIOS.md`. Si se aprueban, publico `rutas.md` v1.1 con los tres juntos.
+
+## Correcciones
+
+| Defecto | Problema | Corrección | Archivo |
+|---|---|---|---|
+| D-007 (Alta) | A 1280 px, con Montserrat cargada, la lista de 9 enlaces del admin medía 759 px y el `<nav>` 753 px. `panel.js` detectaba el desborde y pasaba la barra a modo "Menú", contra la §13.4 y el escenario 22. A 1440 px cabía sin holgura (913/913). No se veía antes porque D-002 dejaba el panel con la fuente del sistema. | Solo en el rango 1280–1535 px, donde la barra ya se compacta: sin espacio entre enlaces (`gap: 0`; los separa su relleno de 0.3125rem por lado) y relleno lateral de la fila de 1rem a 0.75rem. Se ganan 24 px (16 de la lista y 8 de la columna del `<nav>`), unos 18 px de holgura a 1280 px. No cambian los enlaces, su orden, el subrayado activo ni el área táctil (`--dd-alto-control`). Con texto al 130 % sigue el respaldo a modo "Menú", que es el comportamiento previsto. Por encima de 1535 px y por debajo de 1280 px no cambia nada. | `src/presentacion/publico/css/navegacion.css` |
+
+Verificación:
+- `npx playwright test e22 e21` (pruebas de QA, solo ejecutadas): 17 pasan y 3 se omiten por diseño. Entre ellas pasa "E22 · panel: 'Menú' debajo de 1280 px y enlaces en la barra a partir de 1280 px" (admin a 1280 y 1440 px), y también el texto al 130 % en 360 y 1280 px sin desplazamiento horizontal.
+- `npm test`: 414 pruebas, 414 pasan, 0 fallan.

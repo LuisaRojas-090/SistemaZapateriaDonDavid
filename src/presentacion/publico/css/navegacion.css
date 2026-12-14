@@ -298,7 +298,10 @@ main[tabindex='-1']:focus { outline: none; }
     margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
   }
   .dd-barra-panel__fila .dd-compacto { display: inline-block; max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
-  .dd-barra-panel__fila { gap: 0.375rem; }
+  /* D-007: con Montserrat, los 9 enlaces del admin no cabían a 1280 px (759 px en 753 px) y a 1440 px cabían sin holgura.
+     Sin espacio entre enlaces (su relleno ya los separa) y con 0.75rem de relleno lateral se ganan 24 px. */
+  .dd-barra-panel__fila { gap: 0.375rem; padding-left: 0.75rem; padding-right: 0.75rem; }
+  .dd-barra-panel__fila .dd-barra-panel__enlaces { gap: 0; }
   .dd-barra-panel__fila .dd-logo { height: 2rem; }
   .dd-barra-panel__fila .dd-trabajando-en__icono { display: inline-flex; font-size: 1rem; }
   .dd-barra-panel__fila .dd-trabajando-en .form-select { min-width: 7.5rem; }
