@@ -9,6 +9,7 @@ import { leerEntorno } from './entorno.js';
 import { reloj as relojDelSistema } from '../aplicacion/comun/reloj.js';
 import { faltantes } from '../aplicacion/puertos/index.js';
 import { crearTareaVencimientos } from '../infraestructura/tareas/vencimientos.js';
+import { crearTareaLimpiezaOperaciones } from '../infraestructura/tareas/limpieza-operaciones.js';
 
 let instancia = null;
 
@@ -64,7 +65,7 @@ export async function crearContenedor(entorno = leerEntorno(), opciones = {}) {
     modo: infra.modo ?? entorno.modoDatos,
     // Ejecutores de tareas programadas (backend/06). PostgreSQL agrega exclusión entre instancias;
     // el simulado (un solo proceso) solo ejecuta y registra.
-    tareas: infra.tareas ?? Object.freeze({ vencimientos: crearTareaVencimientos() }),
+    tareas: infra.tareas ?? Object.freeze({ vencimientos: crearTareaVencimientos(), limpiezaOperaciones: crearTareaLimpiezaOperaciones() }),
     verificarConexion: infra.verificarConexion ?? (async () => true),
     cerrar: infra.cerrar ?? (async () => {}),
   });

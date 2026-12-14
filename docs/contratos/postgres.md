@@ -503,7 +503,49 @@ Los dos se desactivan solos en cuanto existen los archivos de 08 y 07.
 _Pendiente._
 
 ### 14.5 Estrategia de idempotencia (backend/08)
-_Pendiente._
+
+> Escrita por backend/08 el 14/12/2026. Reporte: `docs/reportes/backend-08-sincronizacion.md`.
+
+**Piezas**
+
+| Pieza | Archivo | Tablas |
+|---|---|---|
+| `repos.operaciones` | `repositorios/operaciones.js` → `crearRepositorioOperaciones` | `operaciones` (+ lectura de `ventas`, `anticipos`) |
+| Tarea de limpieza | `src/infraestructura/tareas/limpieza-operaciones.js` → `crearTareaLimpiezaOperaciones({ pool, registro })` | bloqueo consultivo `8080808` |
+| Programación | `src/presentacion/modulos/sincronizacion/tareas.js` (al iniciar y cada 24 h) | — |
+| Límite de 200 KB | `src/presentacion/modulos/sincronizacion/api.js` → 413 | — |
+
+**Bloqueo por `idOperacion`.** `ejecutarIdempotente` (sin cambios) hace `obtener → trabajo → registrar` en una unidad. Dentro de una unidad, `obtener` hace primero:
+
+```sql
+SELECT pg_advisory_xact_lock(20304 /* 0x4F50 'OP' */, hashtext($1));  -- $1 = id en minúsculas
+SELECT * FROM operaciones WHERE id_operacion = $1;                    -- sentencia nueva: ve lo confirmado
+```
+
+- La segunda petición con el mismo id espera al `COMMIT`/`ROLLBACK` de la primera y devuelve lo guardado: no vuelve a descontar existencias ni a pedir folio. Esto vale para la cola, para `POST /ventas` y para las acciones de apartado con `idOperacion`, porque todos pasan por `ejecutarIdempotente`.
+- **Orden de bloqueo completo:** `idOperacion (consultivo) → apartado/traspaso → existencias (sku, sucursal, talla) → folios`. El consultivo es siempre el primero y cada unidad toma uno solo. Una colisión de `hashtext` solo hace que dos ids distintos esperen uno al otro.
+- Fuera de una unidad (paso 3 de `aplicarOperaciones`, que solo verifica al dueño) **no** se bloquea.
+- Sin este bloqueo, dos envíos simultáneos de una operación nueva ejecutaban los dos el trabajo. El segundo respondía un conflicto falso ("La operación ya se registró." o M-VE-02) en vez del resultado guardado. Las 4 pruebas de concurrencia de `sincronizacion.test.js` fallan si se quita.
+- **Rechazos:** la unidad se revierte (y suelta el bloqueo) y el rechazo se guarda en otra unidad, que vuelve a tomar el bloqueo y comprueba que no exista. Dos envíos simultáneos sin existencia dejan **un** registro `rechazada` y responden lo mismo.
+
+**Segunda barrera.** Si el id no está en `operaciones`, `obtener` lo busca en `ventas.id_operacion` y en `anticipos.id_operacion` (los dos son únicos) y lo devuelve como `aplicada`, con el mismo `detalle` que guardan los casos de uso:
+- venta → `{ folio }`;
+- entrega → `{ folio: AP, ventaFolio }`;
+- anticipo → `{ folio: AP, anticipoId }`.
+
+Así, una operación cuyo registro ya se limpió y se reenvía tarde no se duplica ni responde un conflicto.
+
+**`registrar`.** `INSERT … VALUES (…, COALESCE($4, now()), …)` sin `ON CONFLICT`. Un id repetido da `operaciones_pkey` → `ErrorConflicto('La operación ya se registró.')`, como pide el contrato. No sobrescribe.
+
+**Limpieza.** `limpiarAntiguas(dias = 90, ahora?)`: `DELETE FROM operaciones WHERE recibida_en < coalesce($2, now()) - make_interval(days => $1)`, sobre el índice `operaciones_recibida_en_idx`. No es parte del puerto. La tarea la corre con `pg_try_advisory_lock(8080808)` en una conexión propia (`conBloqueoConsultivo` de 06). Si otra instancia la tiene, se omite la vuelta. En el simulado no hace nada.
+
+**Límites de `POST /sincronizacion`.** Hasta 50 operaciones; con 51 → 400 `campos.operaciones` (frontend/13). Hasta 200 KB; si pasa → **413**: "La petición de sincronización es demasiado grande (máximo 200 KB). Envía menos operaciones por petición." Más de 1 MB lo corta antes el analizador global de `app.js` (400 "La petición es demasiado grande.").
+
+**Pruebas**
+
+```bash
+node --experimental-test-module-mocks --import dotenv/config --test --test-concurrency=1 pruebas/postgres/sincronizacion.test.js   # 25: suites de 13 sin cambios + 12 de 08
+```
 
 ## 15. Variables de entorno del modo PostgreSQL
 
