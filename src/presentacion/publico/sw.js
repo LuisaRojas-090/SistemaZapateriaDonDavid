@@ -5,8 +5,9 @@
 //   · Páginas /panel/punto-de-venta y /panel/apartados → red primero; si falla, la última copia; si no hay copia,
 //     la página "Sin conexión". Otras páginas /panel/* → red; si falla, "Sin conexión".
 //   · GET /api/v1/punto-de-venta/productos y GET /api/v1/apartados → red primero con copia en caché.
-//   · Estáticos propios (/vendor, /css, /js, /img, /fotos) y Google Fonts → caché primero y actualización en
-//     segundo plano.
+//   · Estáticos propios (/vendor, /css, /js, /img, /fotos) → caché primero y actualización en segundo plano.
+//   · Google Fonts → caché primero (sin considerar Vary) y actualización en segundo plano; sin copia, red con un
+//     segundo intento antes de fallar (D-42, C-1). Requiere connect-src con los dos orígenes de Google (D-43, C-0).
 //   · Nunca guarda POST/PUT/PATCH/DELETE (ni siquiera los intercepta) ni respuestas con error.
 // Cachés: dd-v<versión> (estáticos), dd-v<versión>-paginas y dd-v<versión>-datos. Al activar se borran las demás dd-*.
 
@@ -102,7 +103,7 @@ self.addEventListener('install', (event) => {
         FUENTES_CSS.map(async (url) => {
           try {
             const r = await fetch(url, { mode: 'cors', credentials: 'omit' });
-            if (r.ok) await cache.put(url, r);
+            if (guardable(r)) await cache.put(url, r);
           } catch { /* sin red hacia Google: se guardarán al usarse */ }
         }),
       );
@@ -167,14 +168,14 @@ async function datosRedPrimero(request) {
   }
 }
 
-/** Estáticos y fuentes: caché primero y actualización en segundo plano. */
-async function cachePrimero(event, aceptarOpacas) {
+/** Estáticos propios: caché primero y actualización en segundo plano. */
+async function cachePrimero(event) {
   const { request } = event;
   const cache = await caches.open(CACHE_ESTATICOS);
   const guardada = await cache.match(request);
   const red = fetch(request)
     .then(async (r) => {
-      if (guardable(r) || (aceptarOpacas && r.type === 'opaque')) await cache.put(request, r.clone());
+      if (guardable(r)) await cache.put(request, r.clone());
       return r;
     })
     .catch(() => null);
@@ -183,6 +184,50 @@ async function cachePrimero(event, aceptarOpacas) {
     return guardada;
   }
   return (await red) || Response.error();
+}
+
+/**
+ * Una respuesta de fuentes sirve para la petición si no es opaca o si la petición es `no-cors` (hojas <link> sin
+ * crossorigin). Las fuentes woff2 se piden en modo `cors`: entregarles una respuesta opaca las rompería.
+ */
+const sirveParaFuente = (r, request) => Boolean(r) && (r.type !== 'opaque' || request.mode === 'no-cors');
+
+/** Guarda la respuesta de Google Fonts: `basic`/`cors` con 200, u opaca solo si la petición era `no-cors`. */
+async function guardarFuente(cache, request, r) {
+  if (guardable(r) || (r.type === 'opaque' && request.mode === 'no-cors')) await cache.put(request.url, r.clone());
+}
+
+/**
+ * Google Fonts (D-42, C-1): el SW nunca debe empeorar el caso con red.
+ *   1. Copia en caché (por URL, sin Vary: la precarga se hizo en modo `cors` y la hoja se pide `no-cors`).
+ *   2. Sin copia: red; si el fetch del worker falla, un segundo intento con la petición sin modificar.
+ *   3. Si también falla (sin red y sin copia), entonces sí error.
+ */
+async function fuentes(event) {
+  const { request } = event;
+  const cache = await caches.open(CACHE_ESTATICOS);
+  const guardada = await cache.match(request.url, { ignoreVary: true, ignoreSearch: false });
+  const intentar = () => fetch(request);
+  if (sirveParaFuente(guardada, request)) {
+    event.waitUntil(
+      intentar()
+        .then((r) => guardarFuente(cache, request, r))
+        .catch(() => {}),
+    );
+    return guardada;
+  }
+  let r;
+  try {
+    r = await intentar();
+  } catch {
+    try {
+      r = await intentar();
+    } catch {
+      return Response.error();
+    }
+  }
+  event.waitUntil(guardarFuente(cache, request, r).catch(() => {}));
+  return r;
 }
 
 self.addEventListener('fetch', (event) => {
@@ -200,10 +245,10 @@ self.addEventListener('fetch', (event) => {
       event.respondWith(datosRedPrimero(request));
       return;
     }
-    if (ESTATICOS.some((p) => url.pathname.startsWith(p))) event.respondWith(cachePrimero(event, false));
+    if (ESTATICOS.some((p) => url.pathname.startsWith(p))) event.respondWith(cachePrimero(event));
     return;
   }
-  if (FUENTES.has(url.hostname)) event.respondWith(cachePrimero(event, true));
+  if (FUENTES.has(url.hostname)) event.respondWith(fuentes(event));
 });
 
 /**

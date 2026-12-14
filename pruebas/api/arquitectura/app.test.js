@@ -110,6 +110,22 @@ test('cabeceras de seguridad: CSP con Google Fonts y sin x-powered-by', async ()
   assert.equal(r.headers['x-powered-by'], undefined);
 });
 
+test('CSP de /sw.js: connect-src permite Google Fonts para la caché del Service Worker (D-43, C-0)', async () => {
+  const r = await request(app).get('/sw.js');
+  assert.equal(r.status, 200);
+  const directivas = Object.fromEntries(
+    r.headers['content-security-policy'].split(';').map((d) => d.trim().split(/\s+/)).map(([nombre, ...valores]) => [nombre, valores]),
+  );
+  assert.ok(directivas['connect-src'].includes("'self'"));
+  assert.ok(directivas['connect-src'].includes('https://fonts.googleapis.com'));
+  assert.ok(directivas['connect-src'].includes('https://fonts.gstatic.com'));
+  // No se abren orígenes nuevos: los mismos que ya permitían style-src y font-src
+  assert.deepEqual(directivas['connect-src'].filter((o) => o.startsWith('https:')).sort(), [
+    ...directivas['style-src'].filter((o) => o.startsWith('https:')),
+    ...directivas['font-src'].filter((o) => o.startsWith('https:')),
+  ].sort());
+});
+
 test('el cargador monta api.js en /api/v1 y rutas.js en / (ignora carpetas con _)', async () => {
   assert.deepEqual(listarModulos(modulos).map((m) => m.nombre), ['demo']);
   const r = await request(app).get('/api/v1/demo');

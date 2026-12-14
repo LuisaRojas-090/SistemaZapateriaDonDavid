@@ -1,0 +1,119 @@
+// Servidor real por archivo de prueba (agente 14 QA).
+// Cada archivo e2e levanta `node src/servidor.js` en modo simulado con un archivo de datos NUEVO, así que parte
+// siempre de la semilla (equivale a `npm run datos:reiniciar` antes de cada archivo, sin tocar datos/simulado.json).
+// Variables solo de prueba: no son secretos ni se usan fuera de esta suite.
+import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+export const CONTRASENA_SEMILLA_E2E = 'semilla-e2e-01';
+export const CONTRASENA_NUEVA_E2E = 'qa-e2e-2026';
+export const WHATSAPP_GENERAL_E2E = '4181234567';
+
+async function puertoLibre() {
+  return new Promise((resolver, rechazar) => {
+    const s = net.createServer();
+    s.unref();
+    s.on('error', rechazar);
+    s.listen(0, 'localhost', () => {
+      const { port } = s.address();
+      s.close(() => resolver(port));
+    });
+  });
+}
+
+async function esperarSalud(url, proceso, salida, limiteMs = 30000) {
+  const inicio = Date.now();
+  while (Date.now() - inicio < limiteMs) {
+    if (proceso.exitCode !== null) throw new Error(`El servidor terminó al arrancar:\n${salida.join('')}`);
+    try {
+      const r = await fetch(`${url}/api/v1/salud`);
+      if (r.ok) return;
+    } catch {
+      /* aún no escucha */
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  throw new Error(`El servidor no respondió en ${limiteMs} ms:\n${salida.join('')}`);
+}
+
+/**
+ * Arranca un servidor con la semilla. Devuelve { url, puerto, avanzarReloj(ms), cerrar(), salida, contrasenas }.
+ * @param {{ entorno?: Record<string,string> }} [opciones]
+ */
+export async function arrancarServidor(opciones = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-e2e-'));
+  const puerto = await puertoLibre();
+  const salida = [];
+  const precarga = pathToFileURL(path.join(RAIZ, 'pruebas/e2e/soporte/reloj-desplazable.mjs')).href;
+  const proceso = spawn(process.execPath, ['--import', precarga, 'src/servidor.js'], {
+    cwd: RAIZ,
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+    env: {
+      ...process.env,
+      NODE_ENV: 'development',
+      MODO_DATOS: 'simulado',
+      PUERTO: String(puerto),
+      SECRETO_SESION: crypto.randomBytes(24).toString('hex'),
+      CONTRASENA_SEMILLA: CONTRASENA_SEMILLA_E2E,
+      WHATSAPP_GENERAL: WHATSAPP_GENERAL_E2E,
+      RUTA_DATOS: path.join(dir, 'simulado.json'),
+      RUTA_FOTOS: path.join(dir, 'fotos'),
+      ...(opciones.entorno || {}),
+    },
+  });
+  proceso.stdout.on('data', (d) => salida.push(String(d)));
+  proceso.stderr.on('data', (d) => salida.push(String(d)));
+  const url = `http://localhost:${puerto}`;
+  await esperarSalud(url, proceso, salida);
+
+  let siguienteId = 1;
+  const pendientes = new Map();
+  proceso.on('message', (m) => {
+    const r = pendientes.get(m?.id);
+    if (r) {
+      pendientes.delete(m.id);
+      r();
+    }
+  });
+  const enviar = (mensaje) =>
+    new Promise((resolver) => {
+      const id = siguienteId++;
+      pendientes.set(id, resolver);
+      proceso.send({ ...mensaje, id });
+    });
+
+  return {
+    url,
+    puerto,
+    salida,
+    dir,
+    /** Contraseña vigente por usuario (las semilla empiezan temporales). */
+    contrasenas: new Map([
+      ['admin', CONTRASENA_SEMILLA_E2E],
+      ['encargado', CONTRASENA_SEMILLA_E2E],
+      ['vendedor', CONTRASENA_SEMILLA_E2E],
+    ]),
+    temporales: new Set(['admin', 'encargado', 'vendedor']),
+    avanzarReloj: (ms) => enviar({ tipo: 'avanzar', ms }),
+    restablecerReloj: () => enviar({ tipo: 'restablecer' }),
+    async cerrar() {
+      if (proceso.exitCode === null) {
+        proceso.kill();
+        await new Promise((r) => {
+          const t = setTimeout(r, 3000);
+          proceso.once('exit', () => {
+            clearTimeout(t);
+            r();
+          });
+        });
+      }
+      fs.rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}

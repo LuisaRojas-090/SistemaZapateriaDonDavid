@@ -74,6 +74,20 @@ async function esperarCopia(page, ruta) {
 }
 
 const texto = (page, sel) => page.locator(sel).innerText();
+
+/** Estado de las fuentes de la página (D-42, C-2): Material Symbols lista para dibujar y Montserrat cargada. */
+async function fuentes(page) {
+  return page.evaluate(async () => {
+    await document.fonts.ready;
+    const cargadas = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, ''));
+    return {
+      controlada: Boolean(navigator.serviceWorker.controller),
+      material: document.fonts.check('24px "Material Symbols Rounded"') && cargadas.includes('Material Symbols Rounded'),
+      montserrat: cargadas.includes('Montserrat'),
+    };
+  });
+}
+const ES_FUENTE = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const existencia = async (sku, talla) => (await contenedor.repos.existencias.obtener(sku, EL_INGE, talla))?.pares ?? 0;
 
 try {
@@ -85,6 +99,10 @@ try {
       if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(m.text())) erroresConsola.push(`[${ancho}] ${m.text()}`);
     });
     page.on('pageerror', (e) => erroresConsola.push(`[${ancho}] ${e.message}`));
+    const fuentesFallidas = [];
+    page.on('requestfailed', (r) => {
+      if (ES_FUENTE.test(r.url())) fuentesFallidas.push(`${r.url()} → ${r.failure()?.errorText}`);
+    });
     const sufijo = `-${ancho}`;
     const ventasAntes = (await contenedor.repos.ventas.listar({})).length;
     await contenedor.repos.existencias.fijar('DD-1045', EL_INGE, 26, 3); // la pasada anterior la dejó en 0
@@ -94,6 +112,25 @@ try {
       await page.goto(`${BASE}/panel/punto-de-venta`);
       await esperarCopia(page, '/panel/punto-de-venta');
       assert.equal(await page.locator('[data-dd-sinc-boton]').isHidden(), true, 'con red y sin pendientes el indicador no se ve');
+    });
+
+    await paso('con red y página controlada por el SW: Montserrat y Material Symbols cargan y nada falla hacia Google Fonts (D-42)', async () => {
+      fuentesFallidas.length = 0;
+      await page.reload();
+      await page.locator('h1', { hasText: 'Punto de venta' }).waitFor();
+      const f = await fuentes(page);
+      assert.equal(f.controlada, true, 'la página debe estar controlada por el SW');
+      assert.equal(f.material, true, 'Material Symbols Rounded debe estar cargada');
+      assert.equal(f.montserrat, true, 'Montserrat debe estar entre las fuentes cargadas');
+      assert.deepEqual(fuentesFallidas, [], 'sin peticiones fallidas a fonts.googleapis.com ni fonts.gstatic.com');
+      // La precarga de FUENTES_CSS quedó en la caché del SW
+      const hojas = await page.evaluate(async () => {
+        const urls = [];
+        for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) if (r.url.startsWith('https://fonts.googleapis.com/')) urls.push(r.url);
+        return urls.length;
+      });
+      assert.ok(hojas >= 2, `las 2 hojas de Google Fonts deben estar en caché (hay ${hojas})`);
+      await capturar(page, `k3-con-red-controlada${sufijo}`);
     });
 
     await paso('el sitio público no queda bajo el Service Worker', async () => {
@@ -116,6 +153,9 @@ try {
       assert.match(await page.locator('[data-dd-sinc-boton]').getAttribute('aria-label'), /Sin conexión/);
       assert.match(await page.locator('[data-dd-sinc-insignia]').getAttribute('class'), /dd-insignia--advertencia/);
       assert.equal(await texto(page, '[data-dd-sinc-icono]'), 'cloud_off');
+      const f = await fuentes(page);
+      assert.equal(f.material, true, 'sin red, Material Symbols sigue cargada desde la caché del SW');
+      assert.equal(f.montserrat, true, 'sin red, Montserrat sigue cargada desde la caché del SW');
       await capturar(page, `k3-sin-conexion${sufijo}`);
     });
 
