@@ -19,7 +19,14 @@
     "db:reiniciar": "node db/reiniciar.js",
     "test:contratos:postgres": "node --import dotenv/config --test --test-concurrency=1 pruebas/contratos/postgres.test.js",
     "test:infra:postgres": "node --import dotenv/config --test --test-concurrency=1 pruebas/postgres/infraestructura.test.js",
-    "test:backend": "node --experimental-test-module-mocks --import dotenv/config --test --test-concurrency=1 pruebas/contratos/postgres.test.js \"pruebas/postgres/*.test.js\" \"pruebas/api-postgres/*.test.js\" pruebas/carga/concurrencia.test.js"
+    "levantar": "node scripts/levantar.js",
+    "detener": "docker compose --profile desarrollo down",
+    "logs": "docker compose --profile desarrollo logs -f --tail=200",
+    "secreto": "node scripts/generar-secreto.js",
+    "db:respaldar": "node scripts/respaldar.js",
+    "db:restaurar": "node scripts/restaurar.js",
+    "verificar:despliegue": "node scripts/verificar-despliegue.js",
+    "test:backend":"node --experimental-test-module-mocks --import dotenv/config --test --test-concurrency=1 pruebas/contratos/postgres.test.js \"pruebas/postgres/*.test.js\" \"pruebas/api-postgres/*.test.js\" pruebas/carga/concurrencia.test.js"
   },
   "dependencies": {
     "animate.css": "^4.1.1",

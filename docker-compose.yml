@@ -1,0 +1,103 @@
+# Aplicación completa: Express + PostgreSQL 16 (dueño: backend/11). Guía: docs/despliegue.md.
+#
+#   npm run levantar                 construye, levanta, espera la salud y siembra si la base está vacía
+#   npm run levantar -- --desarrollo perfil "desarrollo": nodemon, código montado y puerto de la base publicado
+#   npm run detener / npm run logs
+#   npm run db:respaldar / npm run db:restaurar -- respaldos/<archivo>.sql.gz
+#
+# Todas las variables salen de .env (cópialo de .env.example). Las obligatorias detienen
+# "docker compose" con un mensaje si faltan: SECRETO_SESION y POSTGRES_PASSWORD.
+# (docker-compose.db.yml, de backend/03, sigue sirviendo para levantar SOLO la base.)
+name: zapateria
+
+x-entorno-app: &entorno-app
+  MODO_DATOS: postgres
+  PUERTO: "3000"
+  DATABASE_URL: postgres://${POSTGRES_USER:-zapateria}:${POSTGRES_PASSWORD:-${PG_CONTRASENA:?Define POSTGRES_PASSWORD en .env}}@db:5432/${POSTGRES_DB:-zapateria}
+  SECRETO_SESION: ${SECRETO_SESION:?Define SECRETO_SESION en .env (genera uno con npm run secreto)}
+  WHATSAPP_GENERAL: ${WHATSAPP_GENERAL:-}
+  RUTA_FOTOS: /app/almacen/fotos
+  ORIGENES_PERMITIDOS: ${ORIGENES_PERMITIDOS:-}
+  DETRAS_DE_PROXY: ${DETRAS_DE_PROXY:-}
+  LIMITE_API_POR_MINUTO: ${LIMITE_API_POR_MINUTO:-}
+  TZ: UTC
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-zapateria}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-${PG_CONTRASENA:?Define POSTGRES_PASSWORD en .env}}
+      POSTGRES_DB: ${POSTGRES_DB:-zapateria}
+      TZ: UTC
+      PGTZ: UTC
+    # Sin "ports": en producción la base solo se alcanza desde la red interna de compose.
+    volumes:
+      - datos-postgres:/var/lib/postgresql/data
+      - ./db/docker/crear-base-pruebas.sql:/docker-entrypoint-initdb.d/10-crear-base-pruebas.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build:
+      context: .
+      target: final
+    image: zapateria-don-david:latest
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *entorno-app
+      NODE_ENV: ${NODE_ENV:-production}
+    # La imagen ejecuta "node db/migrar.js" (idempotente) antes de arrancar el servidor.
+    ports:
+      - "${PUERTO:-3000}:3000"
+    volumes:
+      - fotos:/app/almacen/fotos
+    stop_grace_period: 15s
+
+  # ── Perfil "desarrollo" ─────────────────────────────────────────────────────────────────────
+  # Publica la base en 127.0.0.1:${PG_PUERTO} para las pruebas y herramientas del equipo.
+  db-puerto:
+    profiles: ["desarrollo"]
+    image: alpine/socat:latest
+    restart: unless-stopped
+    command: ["TCP-LISTEN:5432,fork,reuseaddr", "TCP:db:5432"]
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PG_PUERTO:-5432}:5432"
+
+  # Recarga con nodemon y el código montado. Escucha en ${PUERTO_DESARROLLO:-3001} para no chocar con "app".
+  app-dev:
+    profiles: ["desarrollo"]
+    build:
+      context: .
+      target: desarrollo
+    image: zapateria-don-david:desarrollo
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *entorno-app
+      NODE_ENV: development
+    command: ["sh", "-c", "node db/migrar.js && exec npx nodemon -L --watch src --ext js,ejs,json --ignore src/presentacion/publico src/servidor.js"]
+    ports:
+      - "${PUERTO_DESARROLLO:-3001}:3000"
+    volumes:
+      - ./src:/app/src
+      - ./db:/app/db
+      - ./docs/contratos:/app/docs/contratos:ro
+      - fotos:/app/almacen/fotos
+
+volumes:
+  datos-postgres:
+  fotos:
