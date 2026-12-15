@@ -11,7 +11,8 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 8_000 },
   fullyParallel: false,
-  workers: process.env.CI ? 2 : 4,
+  // E2E_MODO_DATOS=postgres (frontend/15): una sola base de pruebas que se reinicia por archivo → 1 trabajador.
+  workers: process.env.E2E_MODO_DATOS === 'postgres' ? 1 : process.env.CI ? 2 : 4,
   retries: 0,
   reporter: [['list'], ['json', { outputFile: 'pruebas/e2e/.resultados/resultados.json' }]],
   use: {
