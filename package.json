@@ -18,7 +18,8 @@
     "db:sembrar": "node db/sembrar.js",
     "db:reiniciar": "node db/reiniciar.js",
     "test:contratos:postgres": "node --import dotenv/config --test --test-concurrency=1 pruebas/contratos/postgres.test.js",
-    "test:infra:postgres": "node --import dotenv/config --test --test-concurrency=1 pruebas/postgres/infraestructura.test.js"
+    "test:infra:postgres": "node --import dotenv/config --test --test-concurrency=1 pruebas/postgres/infraestructura.test.js",
+    "test:backend": "node --experimental-test-module-mocks --import dotenv/config --test --test-concurrency=1 pruebas/contratos/postgres.test.js \"pruebas/postgres/*.test.js\" \"pruebas/api-postgres/*.test.js\" pruebas/carga/concurrencia.test.js"
   },
   "dependencies": {
     "animate.css": "^4.1.1",
