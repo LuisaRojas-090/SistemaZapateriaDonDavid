@@ -168,8 +168,8 @@ Sucursal, Usuario, Cliente, Producto, Existencia, Venta, Anticipo, Apartado, Tra
 cp .env.example .env            # llena SECRETO_SESION y CONTRASENA_SEMILLA
 npm run datos:reiniciar         # regenera datos/simulado.json desde docs/datos-semilla.json (se niega en producción;
                                 # detén el servidor antes o reinícialo después)
-npm test                        # node --test pruebas/unitarias pruebas/contratos pruebas/api
-node --test pruebas/contratos   # solo contratos (33)
+npm test                        # node --test "pruebas/unitarias/**/*.test.js" "pruebas/contratos/*.test.js" "pruebas/api/**/*.test.js"
+node --test "pruebas/contratos/*.test.js"   # solo contratos (33; postgres se omite sin DATABASE_URL_PRUEBAS)
 npm run test:e2e                # Playwright (cuando 15 agregue escenarios)
 ```
 
@@ -267,3 +267,27 @@ Encargo del orquestador: D-23 (P-2 de 03) y `docs/plan.md` §9, fase 3 ("Antes d
 - `npx playwright test e23 visual-recorrido -g admin --project=escritorio`: 2/2 (antes fallaban por D-002).
 
 **Lo que queda fuera de mi territorio:** C-1 y C-2 de 13 en `sw.js`. Son el segundo intento en `cachePrimero` cuando falla el `fetch` a otro origen, y la prueba de fuentes en `navegador-sin-conexion.mjs`. Por eso D-002 sigue **Abierto** en su conjunto. Además, QA (14) debe verificar con la suite completa en los dos tamaños y con los tres roles del panel.
+
+### `npm test` falla en Node.js 22 o superior — 14/12/2026
+
+**Defecto:** desde Node.js 22, `node --test` ya no acepta carpetas como argumento, solo archivos o patrones glob. El script `test` (`node --test pruebas/unitarias pruebas/contratos pruebas/api`) trataba cada carpeta como un módulo y fallaba con `Cannot find module ...\pruebas\api`. Lo mismo pasaba con `pruebas\contratos` y `pruebas\unitarias`. El fallo se reprodujo con Node v24.18.0.
+
+**Qué hice:**
+
+| Archivo | Cambio |
+|---|---|
+| `package.json` | `test` pasa a `node --test "pruebas/unitarias/**/*.test.js" "pruebas/contratos/*.test.js" "pruebas/api/**/*.test.js"` |
+| `docs/reportes/frontend-02-arquitecto.md` | Sección 5: comandos actualizados a la forma con patrones |
+
+- Los patrones van **entre comillas dobles**. Así ni `sh` (Linux) ni `cmd.exe` los expanden, y el glob lo resuelve Node. `npm` usa `cmd.exe` en Windows aunque se llame desde PowerShell.
+- Solo toman `*.test.js`. Así quedan fuera los auxiliares:
+  - `_app.js` y `_infra.js`;
+  - `pruebas/contratos/ejecutar-contrato.js`;
+  - `pruebas/contratos/suites/*.js`, que carga cada `*.test.js` del contrato y que no son pruebas por sí solos;
+  - `pruebas/api/sincronizacion/navegador-sin-conexion.mjs`.
+- En contratos el patrón es `pruebas/contratos/*.test.js` (sin `**`), porque las pruebas solo están en ese nivel: `simulado.test.js` y `postgres.test.js`.
+- `test:contratos:postgres` y `test:infra:postgres` ya apuntaban a un archivo concreto (no a carpetas), así que no se cambiaron. Ejecuté `npm run test:contratos:postgres` y corre: 33 pruebas, 28 pasan y 5 fallan con `No implementado: repos.informes.* (backend/07)` y `repos.operaciones.* (backend/08)`. Esos fallos son trabajo pendiente del backend y no vienen de este cambio.
+
+**Verificación:** `npm test` con Node v24.18.0 da **415 pruebas: 414 pasan, 0 fallan, 1 omitida**. La omitida es el contrato de PostgreSQL, que `npm test` salta a propósito.
+
+**Pendiente para el orquestador:** `node --test` acepta patrones glob desde Node 21. `engines` sigue en `>=20` como pide el encargo, pero con Node 20 este script ya no funcionaría. Propongo subir `engines` a `>=22`, porque Node 20 ya no recibe soporte.

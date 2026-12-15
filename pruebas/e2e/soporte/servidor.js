@@ -43,10 +43,46 @@ async function esperarSalud(url, proceso, salida, limiteMs = 30000) {
 }
 
 /**
+ * Modo "entorno desplegado" (backend/11, scripts/verificar-despliegue.js). Solo se activa con E2E_URL_BASE:
+ * no arranca nada; antes de cada archivo ejecuta E2E_REINICIAR_CMD (vuelve a sembrar la base con
+ * CONTRASENA_SEMILLA_E2E) para partir de la semilla, igual que el servidor propio. Correr con --workers=1.
+ * El reloj desplazable no existe aquí: los archivos que lo usan no aplican a este modo.
+ */
+async function usarEntornoExterno(opciones) {
+  if (opciones.entorno && Object.keys(opciones.entorno).length) {
+    throw new Error('Este archivo necesita variables propias del servidor: no aplica con E2E_URL_BASE.');
+  }
+  const url = process.env.E2E_URL_BASE.replace(/\/+$/, '');
+  if (process.env.E2E_REINICIAR_CMD) {
+    const { execSync } = await import('node:child_process');
+    execSync(process.env.E2E_REINICIAR_CMD, { cwd: RAIZ, stdio: 'pipe' });
+  }
+  const r = await fetch(`${url}/api/v1/salud`).catch((e) => ({ ok: false, status: e.message }));
+  if (!r.ok) throw new Error(`El entorno ${url} no está sano (salud: ${r.status}).`);
+  const sinReloj = () => Promise.reject(new Error('avanzarReloj no está disponible con E2E_URL_BASE.'));
+  return {
+    url,
+    puerto: Number(new URL(url).port) || 80,
+    salida: [],
+    dir: null,
+    contrasenas: new Map([
+      ['admin', CONTRASENA_SEMILLA_E2E],
+      ['encargado', CONTRASENA_SEMILLA_E2E],
+      ['vendedor', CONTRASENA_SEMILLA_E2E],
+    ]),
+    temporales: new Set(['admin', 'encargado', 'vendedor']),
+    avanzarReloj: sinReloj,
+    restablecerReloj: sinReloj,
+    async cerrar() {},
+  };
+}
+
+/**
  * Arranca un servidor con la semilla. Devuelve { url, puerto, avanzarReloj(ms), cerrar(), salida, contrasenas }.
  * @param {{ entorno?: Record<string,string> }} [opciones]
  */
 export async function arrancarServidor(opciones = {}) {
+  if (process.env.E2E_URL_BASE) return usarEntornoExterno(opciones);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-e2e-'));
   const puerto = await puertoLibre();
   const salida = [];

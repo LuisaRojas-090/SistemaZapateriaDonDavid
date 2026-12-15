@@ -15,7 +15,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list'], ['json', { outputFile: 'pruebas/e2e/.resultados/resultados.json' }]],
   use: {
-    channel: 'chrome',
+    channel: process.env.E2E_CANAL || 'chrome', // E2E_CANAL=msedge si no hay Google Chrome
     headless: true,
     locale: 'es-MX',
     timezoneId: 'America/Mexico_City',

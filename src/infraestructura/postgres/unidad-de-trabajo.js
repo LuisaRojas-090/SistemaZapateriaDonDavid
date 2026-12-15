@@ -25,6 +25,8 @@ export function crearUnidadDeTrabajo({ pool, crearRepos, reintentos = 1, registr
     let cliente;
     try {
       cliente = await pool.connect();
+      // B-006: un error del cliente prestado (conexión perdida) no debe tumbar el proceso; la consulta en curso falla.
+      cliente.on('error', () => {});
     } catch (error) {
       throw traducirError(error);
     }

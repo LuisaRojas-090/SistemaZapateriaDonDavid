@@ -1,0 +1,26 @@
+# Lo que NUNCA entra al contexto de la imagen (backend/11).
+node_modules
+**/node_modules
+.env
+.env.*
+!.env.example
+datos/
+almacen/
+respaldos/
+pruebas/
+docs/qa/
+docs/reportes/
+.git
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose*.yml
+playwright.config.js
+test-results/
+playwright-report/
+agents/
+recursos/
+*.md
+!docs/contratos/*.md
+*.pdf
+*.log

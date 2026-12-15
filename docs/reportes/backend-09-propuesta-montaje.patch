@@ -1,0 +1,210 @@
+diff --git a/pruebas/api/arquitectura/app.test.js b/pruebas/api/arquitectura/app.test.js
+index 664ce58..7daed8b 100644
+--- a/pruebas/api/arquitectura/app.test.js
++++ b/pruebas/api/arquitectura/app.test.js
+@@ -88,7 +88,7 @@ test('vistas: include("componentes/x") funciona desde cualquier profundidad (P-2
+ test('GET /api/v1/salud', async () => {
+   const r = await request(app).get('/api/v1/salud');
+   assert.equal(r.status, 200);
+-  assert.deepEqual(Object.keys(r.body).sort(), ['baseDatos', 'estado', 'version']);
++  assert.deepEqual(Object.keys(r.body).sort(), ['baseDatos', 'estado', 'modo', 'version']);
+   assert.equal(r.body.baseDatos, 'ok');
+ });
+ 
+diff --git a/src/app.js b/src/app.js
+index 3f094c5..5372348 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -4,36 +4,19 @@ import fs from 'node:fs';
+ import path from 'node:path';
+ import { fileURLToPath, pathToFileURL } from 'node:url';
+ import express from 'express';
+-import helmet from 'helmet';
+-import { montarRutas } from './presentacion/rutas/index.js';
++import { montarRutas, PREFIJO_API } from './presentacion/rutas/index.js';
+ import { manejadorErrores, noEncontrado } from './presentacion/middlewares/errores.js';
++import { crearSeguridad } from './presentacion/middlewares/seguridad.js';
++import { crearRegistroPeticiones, crearRegistroErrores } from './presentacion/middlewares/registro-peticiones.js';
+ import { armarContexto } from './aplicacion/comun/contexto.js';
+ 
++// La CSP vive en seguridad.js (backend/09, sin cambios: DB-11); se reexporta para quien la importaba de aquí.
++export { directivasCsp } from './presentacion/middlewares/seguridad.js';
++
+ const SRC = path.dirname(fileURLToPath(import.meta.url));
+ const RAIZ = path.resolve(SRC, '..');
+ const PRESENTACION = path.join(SRC, 'presentacion');
+ 
+-/** Directivas de la CSP: solo recursos propios + Google Fonts (Montserrat y Material Symbols). */
+-export function directivasCsp(produccion) {
+-  return {
+-    defaultSrc: ["'self'"],
+-    scriptSrc: ["'self'"],
+-    styleSrc: ["'self'", 'https://fonts.googleapis.com', "'unsafe-inline'"],
+-    fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+-    imgSrc: ["'self'", 'data:', 'blob:'],
+-    // Google Fonts en connect-src (D-43, C-0): el Service Worker del panel descarga las hojas y fuentes con fetch()
+-    // para guardarlas en su caché; sin esto, las páginas controladas por el SW se quedan sin Montserrat ni íconos.
+-    connectSrc: ["'self'", 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'],
+-    workerSrc: ["'self'"],
+-    manifestSrc: ["'self'"],
+-    objectSrc: ["'none'"],
+-    baseUri: ["'self'"],
+-    formAction: ["'self'"],
+-    frameAncestors: ["'none'"],
+-    upgradeInsecureRequests: produccion ? [] : null,
+-  };
+-}
+-
+ /**
+  * Middleware de sesión publicado por Autenticación (src/presentacion/middlewares/sesion.js).
+  * Contrato: `export function crearMiddlewareSesion({ entorno, contenedor })` → middleware o arreglo
+@@ -63,17 +46,19 @@ export async function crearApp(deps, { directorioModulos } = {}) {
+   const { entorno } = deps;
+   const app = express();
+   app.disable('x-powered-by');
+-  if (entorno.produccion) app.set('trust proxy', 1);
++  // DETRAS_DE_PROXY=1 (por omisión, igual que antes: solo en producción): IP real para los límites y cookie Secure.
++  if (entorno.detrasDeProxy ?? entorno.produccion) app.set('trust proxy', 1);
+ 
+-  app.use(
+-    helmet({
+-      contentSecurityPolicy: { useDefaults: false, directives: directivasCsp(entorno.produccion) },
+-      strictTransportSecurity: entorno.produccion,
+-      crossOriginEmbedderPolicy: false,
+-    }),
+-  );
++  // Seguridad y registro (backend/09): registro primero (mide todo), luego cabeceras, CORS y límite de la
++  // API, y la protección por origen (CSRF) antes de leer el cuerpo.
++  const seguridad = crearSeguridad(entorno);
++  app.use(crearRegistroPeticiones({ silencioso: entorno.nodeEnv === 'test' }));
++  app.use(seguridad.cabeceras);
++  app.use(PREFIJO_API, seguridad.cors, seguridad.limiteApi);
++  app.use(seguridad.origen);
+   app.use(express.json({ limit: '1mb' }));
+   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
++  app.use(seguridad.cuerpoDemasiadoGrande);
+ 
+   // Archivos estáticos (sin CDN, §2)
+   const estaticos = { fallthrough: true, index: false, maxAge: entorno.produccion ? '7d' : 0 };
+@@ -96,6 +81,11 @@ export async function crearApp(deps, { directorioModulos } = {}) {
+   await montarRutas(app, deps, directorioModulos ? { directorio: directorioModulos } : {});
+ 
+   app.use(noEncontrado);
+-  app.use(manejadorErrores({ produccion: entorno.produccion }));
++  app.use(
++    manejadorErrores({
++      produccion: entorno.produccion,
++      ...(entorno.nodeEnv === 'test' ? {} : { registrar: crearRegistroErrores() }),
++    }),
++  );
+   return app;
+ }
+diff --git a/src/configuracion/entorno.js b/src/configuracion/entorno.js
+index 7aca859..488130c 100644
+--- a/src/configuracion/entorno.js
++++ b/src/configuracion/entorno.js
+@@ -20,7 +20,8 @@ function version() {
+ /**
+  * @param {Record<string, string|undefined>} [env]
+  * @returns {Readonly<{ raiz, puerto, nodeEnv, produccion, modoDatos, secretoSesion, contrasenaSemilla,
+- *   whatsappGeneral, databaseUrl, rutaFotos, rutaDatos, rutaSemilla, version }>}
++ *   whatsappGeneral, databaseUrl, origenesPermitidos, detrasDeProxy, limiteApiPorMinuto, rutaFotos, rutaDatos,
++ *   rutaSemilla, version }>}
+  */
+ export function leerEntorno(env = process.env) {
+   const nodeEnv = env.NODE_ENV || 'development';
+@@ -41,6 +42,11 @@ export function leerEntorno(env = process.env) {
+   const puerto = Number(env.PUERTO || 3000);
+   if (!Number.isInteger(puerto) || puerto <= 0) throw new Error(`PUERTO no es válido: ${env.PUERTO}`);
+   const whatsappGeneral = String(env.WHATSAPP_GENERAL || '').replace(/\D/g, '');
++  // backend/09 (los valida src/configuracion/arranque.js): orígenes extra para CORS y CSRF (el propio sitio
++  // siempre se permite), proxy de confianza (vacío = como antes: solo en producción) y límite de la API.
++  const origenesPermitidos = String(env.ORIGENES_PERMITIDOS || '').split(',').map((o) => o.trim()).filter(Boolean);
++  const detrasDeProxy = env.DETRAS_DE_PROXY ? env.DETRAS_DE_PROXY === '1' : produccion;
++  const limiteApiPorMinuto = env.LIMITE_API_POR_MINUTO ? Number(env.LIMITE_API_POR_MINUTO) : 300;
+ 
+   return Object.freeze({
+     raiz: RAIZ,
+@@ -52,6 +58,9 @@ export function leerEntorno(env = process.env) {
+     contrasenaSemilla: env.CONTRASENA_SEMILLA || '',
+     whatsappGeneral,
+     databaseUrl: env.DATABASE_URL || '',
++    origenesPermitidos,
++    detrasDeProxy,
++    limiteApiPorMinuto,
+     rutaFotos: path.resolve(RAIZ, env.RUTA_FOTOS || 'almacen/fotos'),
+     rutaDatos: path.resolve(RAIZ, env.RUTA_DATOS || 'datos/simulado.json'),
+     rutaSemilla: path.join(RAIZ, 'docs', 'datos-semilla.json'),
+diff --git a/src/presentacion/rutas/index.js b/src/presentacion/rutas/index.js
+index 9140f41..a9f2a6f 100644
+--- a/src/presentacion/rutas/index.js
++++ b/src/presentacion/rutas/index.js
+@@ -10,6 +10,7 @@ import fs from 'node:fs';
+ import path from 'node:path';
+ import { fileURLToPath, pathToFileURL } from 'node:url';
+ import express from 'express';
++import rutasApiSalud from '../modulos/salud/api.js';
+ 
+ export const DIRECTORIO_MODULOS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'modulos');
+ export const PREFIJO_API = '/api/v1';
+@@ -65,18 +66,12 @@ const PAGINA_EN_CONSTRUCCION = `<!DOCTYPE html>
+  * @returns {Promise<{ paginas: string[], api: string[] }>} módulos montados
+  */
+ export async function montarRutas(app, deps, { directorio = DIRECTORIO_MODULOS } = {}) {
+-  const modulos = listarModulos(directorio);
++  // SC-04: la salud tiene un solo dueño (backend/09, modulos/salud/). Se monta siempre y primero, aun con
++  // otra carpeta de módulos (pruebas), y no se vuelve a montar al recorrer los módulos.
++  const modulos = listarModulos(directorio).filter((m) => m.nombre !== 'salud');
+ 
+   const api = express.Router();
+-  api.get('/salud', async (req, res) => {
+-    let baseDatos = 'ok';
+-    try {
+-      if (!(await deps.contenedor.verificarConexion())) baseDatos = 'error';
+-    } catch {
+-      baseDatos = 'error';
+-    }
+-    res.status(baseDatos === 'ok' ? 200 : 503).json({ estado: baseDatos === 'ok' ? 'ok' : 'degradado', baseDatos, version: deps.entorno.version });
+-  });
++  await rutasApiSalud(api, deps);
+   const routersApi = await crearRouters(modulos, 'api', deps);
+   for (const r of routersApi) api.use(r.router);
+   app.use(PREFIJO_API, api);
+diff --git a/src/servidor.js b/src/servidor.js
+index ba26f4e..da2087a 100644
+--- a/src/servidor.js
++++ b/src/servidor.js
+@@ -1,12 +1,14 @@
+-// Arranque: lee el entorno, crea el contenedor (punto único de datos), monta la app,
+-// escucha el puerto e inicia las tareas programadas de los módulos.
++// Arranque: lee y valida el entorno, crea el contenedor (punto único de datos), monta la app,
++// escucha el puerto e inicia las tareas programadas de los módulos. Apagado ordenado con SIGTERM/SIGINT.
+ import { leerEntorno } from './configuracion/entorno.js';
++import { exigirEntornoValido, crearApagadoOrdenado } from './configuracion/arranque.js';
+ import { obtenerContenedor } from './configuracion/contenedor.js';
+ import { crearApp } from './app.js';
+ import { cargarTareas } from './presentacion/rutas/index.js';
+ 
+ try {
+   const entorno = leerEntorno();
++  exigirEntornoValido(entorno);
+   const contenedor = await obtenerContenedor();
+   const app = await crearApp({ contenedor, entorno });
+   const servidor = app.listen(entorno.puerto, () => {
+@@ -15,15 +17,7 @@ try {
+   const tareas = await cargarTareas({ contenedor, entorno });
+   if (tareas.tareas.length) console.log(`Tareas programadas: ${tareas.tareas.join(', ')}`);
+ 
+-  const apagar = (senal) => {
+-    console.log(`${senal}: cerrando…`);
+-    tareas.detener();
+-    servidor.close(async () => {
+-      await contenedor.cerrar();
+-      process.exit(0);
+-    });
+-    setTimeout(() => process.exit(1), 10000).unref();
+-  };
++  const { apagar } = crearApagadoOrdenado({ servidor, tareas, contenedor });
+   process.on('SIGINT', () => apagar('SIGINT'));
+   process.on('SIGTERM', () => apagar('SIGTERM'));
+ } catch (error) {

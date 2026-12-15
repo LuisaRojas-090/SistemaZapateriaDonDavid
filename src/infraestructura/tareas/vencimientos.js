@@ -31,6 +31,7 @@ export const CLAVE_BLOQUEO_VENCIMIENTOS = 6_060_606;
  */
 export async function conBloqueoConsultivo(pool, clave, trabajo) {
   const cliente = await pool.connect();
+  cliente.on('error', () => {}); // B-006: conexión perdida durante la tarea no tumba el proceso
   let danado;
   try {
     const { rows } = await cliente.query('SELECT pg_try_advisory_lock($1::bigint) AS obtenido', [clave]);

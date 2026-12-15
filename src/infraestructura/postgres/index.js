@@ -13,6 +13,7 @@ import { crearPool, verificarConexion as verificar, cerrarPool } from './pool.js
 import { crearUnidadDeTrabajo } from './unidad-de-trabajo.js';
 import { crearNoImplementado } from './repositorios/_comun.js';
 import { crearTareaVencimientos } from '../tareas/vencimientos.js';
+import { crearTareaLimpiezaOperaciones } from '../tareas/limpieza-operaciones.js';
 
 /**
  * Puerto → archivo, función fábrica y agente responsable (plan-backend §2).
@@ -119,7 +120,11 @@ export async function crearInfraestructura(config) {
     almacenLimites,
     modo: 'postgres',
     // Tareas programadas con exclusión entre instancias (pg_try_advisory_lock; backend/06, postgres.md §14.3).
-    tareas: Object.freeze({ vencimientos: crearTareaVencimientos({ pool, registro }) }),
+    // + limpieza diaria de registros de idempotencia (backend/08, §14.5).
+    tareas: Object.freeze({
+      vencimientos: crearTareaVencimientos({ pool, registro }),
+      limpiezaOperaciones: crearTareaLimpiezaOperaciones({ pool, registro }),
+    }),
     verificarConexion: () => verificar(pool),
     async cerrar() {
       if (cerrado) return;
