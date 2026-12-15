@@ -78,11 +78,44 @@ async function usarEntornoExterno(opciones) {
 }
 
 /**
+ * Modo PostgreSQL (frontend/15, integración). Solo con E2E_MODO_DATOS=postgres: el servidor propio de cada
+ * archivo arranca con MODO_DATOS=postgres contra E2E_DATABASE_URL (por omisión DATABASE_URL_PRUEBAS de .env),
+ * después de reiniciar esa base (esquema nuevo + migraciones + semilla con CONTRASENA_SEMILLA_E2E). Es el
+ * equivalente de "archivo JSON nuevo" del simulado. Hay una sola base: playwright.config.js pasa a 1 trabajador.
+ * Por seguridad, el nombre de la base debe contener "prueba", "test" o "e2e" (se borra entera).
+ * @returns {Promise<Record<string,string>>} variables de base para el servidor
+ */
+async function prepararPostgres() {
+  let url = process.env.E2E_DATABASE_URL;
+  if (!url) {
+    const { default: dotenv } = await import('dotenv');
+    const archivo = path.join(RAIZ, '.env');
+    const valores = fs.existsSync(archivo) ? dotenv.parse(fs.readFileSync(archivo)) : {};
+    url = process.env.DATABASE_URL_PRUEBAS || valores.DATABASE_URL_PRUEBAS;
+  }
+  if (!url) throw new Error('E2E_MODO_DATOS=postgres necesita E2E_DATABASE_URL o DATABASE_URL_PRUEBAS en .env.');
+  const nombre = decodeURIComponent(new URL(url).pathname.replace(/^\//, ''));
+  if (!/prueba|test|e2e/i.test(nombre)) {
+    throw new Error(`La base "${nombre}" no parece de pruebas (debe contener "prueba", "test" o "e2e"): no se borra.`);
+  }
+  const { reiniciarBase } = await import(pathToFileURL(path.join(RAIZ, 'db/reiniciar.js')).href);
+  await reiniciarBase({
+    databaseUrl: url,
+    entorno: { NODE_ENV: 'development', CONTRASENA_SEMILLA: CONTRASENA_SEMILLA_E2E },
+    registro: { log() {} },
+  });
+  return { MODO_DATOS: 'postgres', DATABASE_URL: url };
+}
+
+export const MODO_E2E = (process.env.E2E_MODO_DATOS || 'simulado').trim().toLowerCase();
+
+/**
  * Arranca un servidor con la semilla. Devuelve { url, puerto, avanzarReloj(ms), cerrar(), salida, contrasenas }.
  * @param {{ entorno?: Record<string,string> }} [opciones]
  */
 export async function arrancarServidor(opciones = {}) {
   if (process.env.E2E_URL_BASE) return usarEntornoExterno(opciones);
+  const base = MODO_E2E === 'postgres' ? await prepararPostgres() : { MODO_DATOS: 'simulado' };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-e2e-'));
   const puerto = await puertoLibre();
   const salida = [];
@@ -93,7 +126,7 @@ export async function arrancarServidor(opciones = {}) {
     env: {
       ...process.env,
       NODE_ENV: 'development',
-      MODO_DATOS: 'simulado',
+      ...base,
       PUERTO: String(puerto),
       SECRETO_SESION: crypto.randomBytes(24).toString('hex'),
       CONTRASENA_SEMILLA: CONTRASENA_SEMILLA_E2E,
