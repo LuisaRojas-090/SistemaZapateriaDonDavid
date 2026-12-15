@@ -90,7 +90,7 @@ if (!HAY_BASE) {
       assert.equal(await q1('SELECT count(*)::int FROM sucursales'), 5);
     });
 
-    test('CSRF: Origin ajeno en peticiones que cambian datos → 403 (sin_permiso) y nada cambia', { todo: 'B-002: el montaje de seguridad de 09 no está aplicado en src/app.js' }, async () => {
+    test('CSRF: Origin ajeno en peticiones que cambian datos → 403 (sin_permiso) y nada cambia', async () => {
       const { app } = await crearAppPg();
       const vend = await sesion(app, 'vendedor');
       const ajeno = 'https://malicioso.example';
@@ -288,13 +288,13 @@ if (!HAY_BASE) {
       assert.equal(img.headers['x-content-type-options'], 'nosniff');
     });
 
-    test('cuerpo JSON de más de 1 MB → 413 con el formato de la §11', { todo: 'B-002: cuerpoDemasiadoGrande de 09 no está montado' }, async () => {
+    test('cuerpo JSON de más de 1 MB → 413 con el formato de la §11', async () => {
       const { app } = await crearAppPg();
       const r = await request(app).post('/api/v1/sesion').send({ usuario: 'admin', contrasena: 'x'.repeat(1.1 * 1024 * 1024) });
       esError(r, 413, 'validacion');
     });
 
-    test('límite general de la API (300/min por IP) → 429 demasiadas_peticiones', { todo: 'B-002: limiteApi de 09 no está montado' }, async () => {
+    test('límite general de la API (300/min por IP) → 429 demasiadas_peticiones', async () => {
       const { app } = await crearAppPg();
       let ultimo;
       for (let i = 0; i < 305; i += 1) ultimo = await request(app).get('/api/v1/catalogo/filtros');
